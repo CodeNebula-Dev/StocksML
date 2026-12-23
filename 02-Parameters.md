@@ -50,7 +50,7 @@ These definitions make our choices explicit where providers differ. See [ACCA’
 | Liquidity | Median daily rupee value traded over 20 sessions, plus bid–ask spread when available | Helps assess whether transaction costs could overwhelm a short-term effect. |
 | Drawdown | Current total-return level ÷ highest level in the last 252 sessions including today − 1 | Shows the decline from a recent peak. A higher historical peak outside the window is excluded. |
 | News and guidance | Unique verified events by type and age, guidance revision and surprise where a dated prior estimate exists | Identify a possible source of impact. Tag repeat coverage and keep missing archive coverage explicit. |
-| Remaining impact | Compare the current level with a stated reference level and separately with the preceding observation. Track the gap over comparable periods. | A zero recent change can coexist with a lasting benefit or cost. Record the gap in the original units, or percentage points for margins. Check other explanations before attributing it to an event. |
+| [Remaining impact](05-Measuring-Impact.md) | Compare the current level with a stated reference level and separately with the preceding observation. Track the gap over comparable periods. | A zero recent change can coexist with a lasting benefit or cost. Record the gap in the original units, or percentage points for margins. Check other explanations before attributing it to an event. |
 
 Require complete windows for the first version. Use trading sessions and record the data cutoff. A bullish or bearish view is an interpretation to test. Feeding our own judgement back as a fact would make the test circular.
 

@@ -17,6 +17,7 @@ Start with the [Infosys case study](03-Case-Study.md). How much did the company 
 | [02 · Parameters](02-Parameters.md) | Calculate the eight ratios and growth measures in Pre, interpret price and volume, and spot misleading comparisons. |
 | [03 · Case study](03-Case-Study.md) | Compare Infosys, TCS and HCLTech, reconcile two headlines and write a judgement for each horizon. |
 | [04 · Implementation plan](04-Implementation-Plan.md) | Follow the build from manual research through data collection, testing and monitored forecasts. |
+| [05 · Measuring impact](05-Measuring-Impact.md) | Estimate how much of a benefit remains, when it fades and how sensitive the answer is to the comparison. |
 
 ## One company, three questions
 
@@ -36,4 +37,4 @@ Start with **INFY, TCS and HCLTECH**. Comparing three IT services businesses let
 
 The project folder holds the originals. After editing project Markdown, run `python3 scripts/sync_notes.py` from the project root. It copies the notes into `~/Obsidian/StocksML/`, keeps subfolders, and reports conflicting vault edits for review. It never removes vault notes. Run `python3 scripts/sync_notes.py --check` to verify the copies without writing.
 
-GitHub publication is pending the repository details. Keep credentials, downloaded market datasets and full news articles out of the repository and the notes.
+The project repository is [CodeNebula-Dev/StocksML](https://github.com/CodeNebula-Dev/StocksML). Keep credentials, downloaded market datasets and full news articles out of the repository and the notes.

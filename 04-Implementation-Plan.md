@@ -71,7 +71,7 @@ Consider competing explanations and show what evidence would distinguish them. S
 
 **Checks for the first build**
 
-- **Persistence.** Given unit costs of ₹60, ₹55 and ₹55 across three periods, the final report must show both a ₹5 saving per unit relative to the first period and zero change since the second. If cost returns to ₹60, the remaining gap falls to zero.
+- **Persistence.** Given unit costs of ₹60, ₹55 and ₹55 across three periods, the final report must show both a ₹5 saving per unit relative to the first period and zero change since the second. If cost returns to ₹60, the remaining gap against that fixed reference falls to zero. Repeat with the [six-quarter peer comparison](05-Measuring-Impact.md) to check duration and confirmation dates.
 - **Independence.** Hold the facts, dates and model settings fixed. Replace a positive prior assessment with a negative one, then remove it. Verify that the evidence and inputs supplied to the fresh analysis are identical. Only the comparison shown after saving may read the earlier opinion.
 - **New evidence.** Change an eligible financial figure in the test data. Verify that the relevant calculation and explanation reflect it. A later filing cannot rewrite the earlier report.
 
@@ -101,4 +101,4 @@ Start with regularised logistic regression for probabilities and ridge regressio
 
 ## Project workflow
 
-Edit the project notes, then run the [Obsidian sync](README.md). When the GitHub repository is supplied, inspect its existing branch and history first. Publish reviewed notes and project code while keeping credentials, restricted downloads and local sync state private.
+Edit the project notes, then run the [Obsidian sync](README.md). Review the changes against the current [GitHub repository](https://github.com/CodeNebula-Dev/StocksML) before publishing. Keep credentials, restricted downloads and local sync state private.
