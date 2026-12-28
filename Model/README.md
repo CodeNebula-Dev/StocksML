@@ -1,0 +1,43 @@
+# StocksML model card · owner-margin-v1
+
+[Project](../README.md) · [Training and activation](01-Training-and-Activation.md) · [Try another company and check news coverage](02-Stocks-and-News.md)
+
+**What does the model predict?** It estimates how much profit a company's shareholders will earn per ₹100 of revenue from operations in the next reported quarter. It also says whether that margin is expected to rise, fall or stay flat relative to the latest reported quarter. A forecast of 16% means about ₹16 of owner profit per ₹100 of sales. It says nothing about a 16% stock return.
+
+| Question | Answer for this version |
+| --- | --- |
+| What kind of model is it? | A supervised online ensemble. Three simple forecasting rules make estimates. The model learns how much weight to give each one. |
+| What does it train on? | Errors of earlier forecasts compared with the first eligible quarterly results for the **same company**. |
+| Which activation function does it use? | **None.** There are no neural layers. The output is a weighted average. The learning rule uses exponential weighting and a small adjustment toward equal weights. |
+| Can I enter any ticker? | A ticker alone cannot fetch data. The learning command accepts a new symbol in a properly formatted CSV with sufficient history. |
+| Does it know current prices or news? | No. It reads reviewed local filing data. News analysis currently exists as a manual exercise. |
+| What does “current” mean? | The latest filing eligible at the chosen historical cutoff. Check the quarter and its availability date. A later cutoff alone cannot refresh the archive. |
+
+## What counts as training data?
+
+The [bundled data](https://github.com/CodeNebula-Dev/StocksML/blob/c20d76afc5d7e19ac34a119d190c9b9cfdd1857f/stocksml/filings.csv) contains 31 quarterly statements from three IT companies. Each company starts with equal weights. A new company receives no learned weights from Infosys, TCS or HCLTech.
+
+| Company | Quarter ends covered | Filings | Forecasts | Outcomes used for learning | Pending in archive |
+| --- | --- | ---: | ---: | ---: | ---: |
+| INFY | Mar 2023 through Mar 2026 | 13 | 10 | 9 | 1 |
+| TCS | Mar 2023 through Mar 2025 | 9 | 6 | 5 | 1 |
+| HCLTECH | Mar 2023 through Mar 2025 | 9 | 6 | 5 | 1 |
+| Total | Through the 24 Apr 2026 replay cutoff | 31 | 22 | **19** | 3 |
+
+Why only 19 answers? The first three quarters of each company provide history. The fourth permits an initial prediction. The fifth provides the first answer, so the model can learn. The final forecast for each company lacks a matching outcome in these files. A pending status describes the archive, even if the quarter has long since ended.
+
+**What enters a forecast.** The learner takes four consecutive quarterly margins calculated from profit attributable to owners and revenue from operations. Dates determine which filing versions it can see. Earlier results influence the weights through past errors. The other financial ratios in [Pre](../Pre.md), market data and articles are outside this model's inputs.
+
+**What stays fixed.** The three formulas, tolerance range, learning rate, loss cap and recovery share are configured in the [algorithm](https://github.com/CodeNebula-Dev/StocksML/blob/c20d76afc5d7e19ac34a119d190c9b9cfdd1857f/stocksml/adaptive.py). A separate comparison model learns its own weights. The [learning note](01-Training-and-Activation.md) shows how to distinguish them.
+
+## Evidence so far
+
+In the [historical replay](../reports/Adaptive-2026-04-24.md), the direction of **margin** was correct on 16 of 19 scored cases. The adaptive model missed by 1.1219 percentage points on average. The simple mean of four quarters missed by 0.9610 points, so it did better on magnitude. The sample is small, concentrated in one sector and used during development. These numbers cannot establish future forecasting skill or support buy and sell decisions.
+
+Run the same experiment from the project root.
+
+```sh
+python3 -m stocksml.learn --as-of 2026-04-24
+```
+
+**Where the model lives.** The Python rules and chronological replay produce the learned weights. A normal command rebuilds them in memory. With `--db`, the local [ledger](https://github.com/CodeNebula-Dev/StocksML/blob/c20d76afc5d7e19ac34a119d190c9b9cfdd1857f/stocksml/ledger.py) preserves dated inputs and events, including the weights. There is no pretrained neural checkpoint to download. The [source register](../research/References.md) links the issuer filings and related research.

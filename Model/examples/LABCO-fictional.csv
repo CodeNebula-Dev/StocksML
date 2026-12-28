@@ -1,0 +1,6 @@
+symbol,quarter_end,published_on,eligible_on,revenue,owner_profit,prev_revenue,prev_profit,year_ago_revenue,year_ago_profit,source,scope,accounting_basis,unit
+LABCO,2024-03-31,2024-04-18,2024-04-19,1000,100,1000,98,1000,96,https://example.invalid/labco/2024-03,consolidated,IndAS,INR_crore
+LABCO,2024-06-30,2024-07-18,2024-07-19,1000,110,1000,100,1000,94,https://example.invalid/labco/2024-06,consolidated,IndAS,INR_crore
+LABCO,2024-09-30,2024-10-17,2024-10-18,1000,101,1000,110,1000,97,https://example.invalid/labco/2024-09,consolidated,IndAS,INR_crore
+LABCO,2024-12-31,2025-01-16,2025-01-17,1000,103.5,1000,101,1000,98,https://example.invalid/labco/2024-12,consolidated,IndAS,INR_crore
+LABCO,2025-03-31,2025-04-17,2025-04-21,1000,101,1000,103.5,1000,100,https://example.invalid/labco/2025-03,consolidated,IndAS,INR_crore

@@ -9,6 +9,8 @@ Start with the [Infosys case study](03-Case-Study.md). How much did the company 
 
 ## Watch a model learn
 
+The [model card](Model/README.md) explains the training data, why the learner needs no neural activation and which inputs affect the forecast. [Try a fictional fourth company](Model/02-Stocks-and-News.md) to see what a CSV import enables and where the current news coverage ends.
+
 Start with the [learning guide and worked lab](Docs/00-Start.md). A local data engine now replays **31 dated filings** for INFY, TCS and HCLTECH. The first numerical judgement estimates next-quarter owner profit margin. When its first reported result becomes eligible, the model measures the error, updates the weights of three rules for that company and freezes a new forecast. The older forecasting record stays unchanged.
 
 ```sh
