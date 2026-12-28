@@ -7,6 +7,25 @@ Indian equities on the NSE · Research and learning · No live forecasts
 
 Start with the [Infosys case study](03-Case-Study.md). How much did the company earn for its shareholders per ₹100 of sales? Use the financial statements to form a view on whether that level could last, then compare it with the headlines.
 
+## Run the first experiment
+
+From the project root, use Python 3.9 or later. The prototype runs offline with the standard library. Open the [example report](reports/INFY-2025-10-17.md) or run the following commands.
+
+```sh
+python3 -m stocksml INFY --as-of 2025-04-21
+python3 -m stocksml INFY --as-of 2025-10-17
+python3 -m stocksml INFY --as-of 2025-10-17 --threshold 0.20
+python3 -m stocksml demo --through 2
+python3 -m stocksml demo
+python3 -m unittest discover -s tests -v
+```
+
+**First question.** Did the March 2025 improvement in Infosys owner margin persist? Compare the first two reports. The program uses the December 2024 margin as a fixed reference and requires two successive quarters inside ±0.50 percentage points to confirm a fade. Try ±0.20 instead. The same filings lead to a different classification. These are test settings, and the reference is descriptive. It cannot isolate a cause.
+
+**Coverage.** The local sample contains five consecutive INFY quarters from March 2025 through March 2026, plus the March 2025 results for TCS and HCLTECH. Each report links to the original filings. Try 21 and 23 April 2025 to see when HCLTECH first appears as a peer. The cutoff is 18:00 IST. The input file `stocksml/filings.csv` assigns illustrative availability dates using the next trading session after each dated release, following the [Source rules](01-Source.md). See the [2025 NSE holiday calendar](https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf) and [January 2026 update](https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf). No intraday timestamps or live feed are assumed.
+
+**Second question.** What happens if the change is zero but a benefit remains? The fictional `demo` reproduces the [six-quarter example](05-Measuring-Impact.md). Its threshold is in rupees per unit. Reports print as Markdown. Save a new file for each cutoff to keep earlier reviews intact.
+
 ## Reading path
 
 | Note | What you will be able to do |

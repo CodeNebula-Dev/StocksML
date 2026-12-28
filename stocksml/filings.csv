@@ -1,0 +1,8 @@
+symbol,quarter_end,eligible_on,revenue,owner_profit,prev_revenue,prev_profit,year_ago_revenue,year_ago_profit,source
+TCS,2025-03-31,2025-04-11,64479,12224,63973,12380,61237,12434,https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1
+INFY,2025-03-31,2025-04-21,40925,7033,41764,6806,37923,7969,https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q4/documents/q4-and-12m-fy25-financial-results-auditorsreports.pdf#page=12
+HCLTECH,2025-03-31,2025-04-23,30246,4307,29890,4591,28499,3986,https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-04/Audited-Financial-Results-for-the-quarter-and-year-ended-March-31-2025.pdf#page=2
+INFY,2025-06-30,2025-07-24,42279,6921,40925,7033,39315,6368,https://www.infosys.com/investors/reports-filings/quarterly-results/2025-2026/q1/documents/q1-fy26-financial-results-auditorsreports.pdf#page=13
+INFY,2025-09-30,2025-10-17,44490,7364,42279,6921,40986,6506,https://www.infosys.com/investors/reports-filings/quarterly-results/2025-2026/q2/documents/q2-and-h1-fy26-financial-results-auditorsreports.pdf#page=13
+INFY,2025-12-31,2026-01-16,45479,6654,44490,7364,41764,6806,https://www.infosys.com/investors/reports-filings/quarterly-results/2025-2026/q3/documents/q3-and-9m-fy26-financial-results-auditorsreports.pdf#page=13
+INFY,2026-03-31,2026-04-24,46402,8501,45479,6654,40925,7033,https://www.infosys.com/investors/reports-filings/quarterly-results/2025-2026/q4/documents/q4-and-12m-fy26-financial-results-auditorsreports.pdf#page=13
