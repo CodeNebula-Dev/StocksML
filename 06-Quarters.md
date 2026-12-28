@@ -116,7 +116,7 @@ python3 -m stocksml INFY --as-of 2025-04-21
 python3 -m stocksml INFY --as-of 2025-10-17
 ```
 
-The first command finds no eligible INFY filing in this sample. The second reveals March’s results. The third produces the [October report](reports/INFY-2025-10-17.md) with follow-up observations for June and September.
+The first command finds no eligible INFY filing in the original study starting in March 2025. The [learning replay](Docs/00-Start.md) also uses earlier quarters. The second reveals March’s results. The third produces the [October report](reports/INFY-2025-10-17.md) with follow-up observations for June and September.
 
 ## 6 · How time fits into the wider tool
 

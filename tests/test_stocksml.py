@@ -78,7 +78,8 @@ class FilingTests(unittest.TestCase):
         cutoff = date(2025, 4, 21)
         original = company_report("INFY", cutoff, BAND)
         with FILINGS.open() as source:
-            row = next(r for r in csv.DictReader(source) if r["symbol"] == "INFY")
+            row = next(r for r in csv.DictReader(source)
+                       if r["symbol"] == "INFY" and r["quarter_end"] == "2025-03-31")
         with TemporaryDirectory() as folder:
             file = Path(folder) / "sample.csv"
             for opinion in ["positive", "negative", ""]:

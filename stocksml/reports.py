@@ -1,38 +1,10 @@
 """Generate Markdown from dated company filings and the fictional cost example."""
 
-import csv
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
+from .data import FILINGS, available, margin as _margin
 from .impact import track
-
-
-FILINGS = Path(__file__).with_name("filings.csv")
-
-
-def _available(path, cutoff):
-    """Keep the most recent eligible version of each filing in this sample."""
-    versions = {}
-    with path.open(encoding="utf-8", newline="") as source:
-        for row in csv.DictReader(source):
-            available = date.fromisoformat(row["eligible_on"])
-            if available > cutoff:
-                continue
-            key = row["symbol"], row["quarter_end"]
-            if date.fromisoformat(row["quarter_end"]) > available:
-                raise ValueError(f"Filing available before its period ended: {key}")
-            if key not in versions or row["eligible_on"] > versions[key]["eligible_on"]:
-                versions[key] = row
-    return [versions[k] for k in sorted(versions)]
-
-
-def _margin(row, period=""):
-    revenue = Decimal(row[period + "revenue"])
-    profit = Decimal(row[period + "profit" if period else "owner_profit"])
-    if not revenue.is_finite() or revenue <= 0 or not profit.is_finite():
-        raise ValueError("Owner margin requires positive revenue and finite profit.")
-    return 100 * profit / revenue
 
 
 def _retention(reading):
@@ -40,12 +12,13 @@ def _retention(reading):
 
 
 def company_report(symbol, cutoff, threshold, path=FILINGS):
-    filings = _available(path, cutoff)
+    # Keep this study pinned when the learning archive grows backwards.
+    filings = [r for r in available(path, cutoff) if r["quarter_end"] >= "2025-03-31"]
     rows = [r for r in filings if r["symbol"] == symbol]
     lines = [f"# {symbol} · Owner margin", "",
              f"Research cutoff **{cutoff} at 18:00 IST** · Historical sample", ""]
     if not rows:
-        return "\n".join(lines + ["No eligible filing in this sample by the cutoff."])
+        return "\n".join(lines + ["No eligible filing in the March 2025 study by the cutoff."])
 
     # The pilot follows the March 2025 quarter against the preceding December.
     # Do not bridge missing quarters or silently move the starting reference.

@@ -7,7 +7,23 @@ Indian equities on the NSE · Research and learning · No live forecasts
 
 Start with the [Infosys case study](03-Case-Study.md). How much did the company earn for its shareholders per ₹100 of sales? Use the financial statements to form a view on whether that level could last, then compare it with the headlines.
 
-## Run the first experiment
+## Watch a model learn
+
+Start with the [learning guide and worked lab](Docs/00-Start.md). A local data engine now replays **31 dated filings** for INFY, TCS and HCLTECH. The first numerical judgement estimates next-quarter owner profit margin. When its first reported result becomes eligible, the model measures the error, updates the weights of three rules for that company and freezes a new forecast. The older forecasting record stays unchanged.
+
+```sh
+python3 -m stocksml.learn --as-of 2024-07-18
+python3 -m stocksml.learn --as-of 2024-07-19
+python3 -m stocksml.learn --as-of 2026-04-24
+```
+
+Find the INFY forecast for June 2024. On the 18th it is pending. On the 19th the direction is correct, but the estimate is too high by 2.0726 percentage points. [Reproduce the update by hand](Docs/03-Online-Learning.md).
+
+**First replay.** The [report](reports/Adaptive-2026-04-24.md) scores 19 predictions and leaves three pending. The adaptive model's mean absolute error of 1.1219 pp exceeded the four-quarter mean's 0.9610 pp. These companies and dates are development examples. We have no independent evidence of predictive advantage.
+
+Use the [data engine guide](Docs/01-Data-Engine.md) for the CSV format, SQLite history, automatic local folder watcher and JSON export. Reviewed files supply the facts. There is no live feed. Keep private data inside `data/private/`.
+
+## Run the original impact experiment
 
 From the project root, use Python 3.9 or later. The prototype runs offline with the standard library. Open the [example report](reports/INFY-2025-10-17.md) or run the following commands.
 
@@ -22,7 +38,7 @@ python3 -m unittest discover -s tests -v
 
 **First question.** Did the March 2025 improvement in Infosys owner margin persist? Compare the first two reports. The program uses the December 2024 margin as a fixed reference and requires two successive quarters inside ±0.50 percentage points to confirm a fade. Try ±0.20 instead. The same filings lead to a different classification. These are test settings, and the reference is descriptive. It cannot isolate a cause.
 
-**Coverage.** The local sample contains five consecutive INFY quarters from March 2025 through March 2026, plus the March 2025 results for TCS and HCLTECH. Each report links to the original filings. Try 21 and 23 April 2025 to see when HCLTECH first appears as a peer. The cutoff is 18:00 IST. The input file `stocksml/filings.csv` assigns illustrative availability dates using the next trading session after each dated release, following the [Source rules](01-Source.md). See the [2025 NSE holiday calendar](https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf) and [January 2026 update](https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf). No intraday timestamps or live feed are assumed.
+**Coverage.** The original impact report stays anchored to March 2025 and uses five consecutive INFY quarters through March 2026, plus March 2025 results for TCS and HCLTECH. The learning replay also includes eight earlier quarters for each company, starting in March 2023. Each report links to the original filings. Try 21 and 23 April 2025 to see when HCLTECH first appears as a peer. The cutoff is 18:00 IST. The input file `stocksml/filings.csv` assigns illustrative availability dates using the next trading session after each dated release, following the [Source rules](01-Source.md). See the [2025 NSE holiday calendar](https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf) and [January 2026 update](https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf). No intraday timestamps or live feed are assumed.
 
 **Second question.** What happens if the change is zero but a benefit remains? The fictional `demo` reproduces the [six-quarter example](05-Measuring-Impact.md). Its threshold is in rupees per unit. The [quarter guide](06-Quarters.md) explains every column and why Q5 and Q6 appear. Reports print as Markdown. Save a new file for each cutoff to keep earlier reviews intact.
 
@@ -38,10 +54,13 @@ python3 -m unittest discover -s tests -v
 | [04 · Implementation plan](04-Implementation-Plan.md) | Follow the build from manual research through data collection, testing and monitored forecasts. |
 | [05 · Measuring impact](05-Measuring-Impact.md) | Estimate how much of a benefit remains, when it fades and how sensitive the answer is to the comparison. |
 | [06 · Financial quarters](06-Quarters.md) | Map fiscal and demo quarters, calculate QoQ and YoY growth, and identify when a filing becomes usable. |
+| [Adaptive model · Lessons and lab](Docs/00-Start.md) | Build a forecast, score it after the filing, calculate the next weights and test the model against simple rules. |
 
 ## Research paper
 
 **Does measuring persistence across a range of thresholds help predict next-quarter profitability?** The [paper plan](research/Paper-Plan.md) develops a candidate algorithm, gives its proof and a runnable check, and sets out the ML comparisons. Originality and predictive value remain open questions.
+
+The [adaptation study](Docs/05-Research-and-Novelty.md) separates the effect of changing inputs from the effect of earlier weight updates. It defines fixed-weight and adaptive controls.
 
 The [annotated reading list and filing register](research/References.md) connects each source to the research question. Import `research/references.bib` into a reference manager or LaTeX project to reuse the citations.
 

@@ -19,7 +19,13 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 5. Qualify the data | Source comparison with access terms, coverage, cost, timestamps and revision history | Confirm permitted use and inspect samples covering corrections, corporate actions and missing days. Record unresolved gaps. | Open |
 | 6. Freeze a first report | One report with a cutoff, a claim-by-claim evidence trail and a future review date | Every input was available by the cutoff. A later article or filing cannot alter it. | Open |
 
-### Next working session
+### First automated research experiment
+
+The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and replays availability dates. Its [adaptive learner](Docs/03-Online-Learning.md) predicts next-quarter owner margin and scores the first eligible result once. [The development replay](reports/Adaptive-2026-04-24.md) includes 19 observed answers. We are still in Source. Live collection, all eight measures, event analysis and independent forecast evaluation require more evidence.
+
+**Next data work.** Bring TCS and HCLTECH through the same end date as INFY, reconcile corrections and test a permitted timestamped source against the reviewed sample. Keep the first experiment frozen. Use a separate ledger when adding historical coverage to a previously completed period.
+
+### Remaining manual research
 
 1. Use the [TCS statement](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) to calculate revenue growth, owner profit growth and margin before opening the answer table. Inspect the earlier year’s legal settlement as a possible distortion.
 2. Repeat with [HCLTech](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-04/Audited-Financial-Results-for-the-quarter-and-year-ended-March-31-2025.pdf#page=22). Explain how a firm can lead in profit growth and still have the lowest margin among the three.

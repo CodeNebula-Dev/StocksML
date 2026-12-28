@@ -1,0 +1,59 @@
+# How StocksML learns from a mistake
+
+[Project](../README.md) · [Quarter basics](../06-Quarters.md) · [Replay results](../reports/Adaptive-2026-04-24.md) · [Paper](../research/Paper-Plan.md)
+
+**Start with a forecast that got the direction right and missed the size.** On 19 April 2024, a historical replay of Infosys results would have estimated that the next quarter's owner margin would fall from 21.01% to 18.27%. The reported figure was 16.20%. Our forecast was too high by 2.07 percentage points. What should change for the next prediction?
+
+Three rules had contributed to the estimate. One simply repeated 21.01%. Another estimated 17.09% using the last four quarters. A third estimated 16.71% using how much of an earlier change appeared to persist. When the June result became eligible on 19 July, the third rule had made the smallest mistake. Its weight rose from one third to **42.40%**. Each rule kept a chance to recover.
+
+These are simulated decisions reconstructed from filings. We did not publish predictions on those historical dates. The [source register](../research/References.md) links the original statements.
+
+## Follow the questions in order
+
+| Lesson | Question to answer by the end | Exercise |
+| --- | --- | --- |
+| [1 · The data engine](01-Data-Engine.md) | What could we know on this date? | Run the day before and the day of a release. |
+| [2 · Mathematics of an effect](02-Mathematics.md) | How can a change disappear while its effect stays? | Calculate exactly which thresholds still support one episode. |
+| [3 · Online machine learning](03-Online-Learning.md) | How much should a mistake change the model? | Calculate three new weights by hand. |
+| [4 · Statistics](04-Statistics.md) | How can a model call the direction correctly and still lose? | Compare the same forecasts with a simpler rule. |
+| [5 · The research question](05-Research-and-Novelty.md) | How much came from today's evidence and how much from earlier learning? | Separate those effects in a real forecast and design a test that could disprove the benefit. |
+| [6 · Lab notebook](06-Worked-Replay.md) | Can I trace each number from a filing to the next forecast? | Replay a sequence, explain each transition and verify the tests. |
+
+## What actually runs
+
+From the repository root, with Python 3.9 or newer, run this command. There are no extra packages.
+
+```sh
+python3 -m stocksml.learn --as-of 2026-04-24
+```
+
+Read the first table horizontally to compare fixed and learned weights. Read it vertically to see what changed when we added persistence. Then check the **four-quarter mean alone**. It has lower error than the adaptive forecast in this small replay. The model is allowed to lose.
+
+```mermaid
+flowchart TD
+    A[Reviewed filing becomes eligible] --> B{Pending forecast for this exact quarter?}
+    B -->|Yes| C[Measure the frozen forecast error once]
+    C --> D[Update this company's weights]
+    B -->|No| E[Keep current weights]
+    D --> F{Four consecutive quarters and target still open?}
+    E --> F
+    F -->|Yes| G[Save next forecast and input versions]
+    F -->|No| H[Record why we skipped]
+    G --> I[Wait for the next eligible filing]
+    H --> I
+```
+
+Corrections enter the evidence available for later windows. Only first releases can trigger a score or a new forecast. Missing results leave the forecast pending.
+
+## Four words we will use often
+
+- **Feature** means a number known when the forecast is made. Our persistence measure is one feature.
+- **Target** means the future number we want to estimate. Here it is next quarter's first reported profit attributable to owners divided by revenue from operations, expressed as a percentage.
+- **Parameter** means something the model learns. Our parameters are the three weights for each company. **Hyperparameters** are settings chosen before the run, such as how strongly to react to mistakes.
+- **Online learning** means updating in sequence as answers become available. It works offline on historical files. **Delayed feedback** means we must wait for the result before making that update.
+
+## What stays independent?
+
+This first model adapts only the weights for one numerical judgement. It learns from the errors of earlier numerical forecasts against filings. Previous opinions, ratings, news sentiment and later outcomes have no place in the current inputs. A numerical miss does not prove that an explanation was wrong. A direction hit does not prove why the margin moved.
+
+For a future written judgement, freeze the company, claim, metric, reference, unit, target period, version policy and evidence cutoff first. For example, “next quarter's margin will exceed this quarter's” has a clear test. “Management looks strong” needs a measurable definition before it can receive any feedback. Evaluate operating claims, stock returns and event attribution separately.

@@ -5,6 +5,35 @@ from decimal import Decimal
 from typing import Iterable, Iterator, Optional
 
 
+def episode_bounds(gaps):
+    """Return [low, high) of bands still supporting the original episode.
+
+    The caller supplies one complete, consecutive path. low >= high means
+    no band qualifies. A later restart cannot reopen this episode.
+    """
+    path = iter(gaps)
+    first = next(path, None)
+    if first is None or not first.is_finite():
+        raise ValueError("A complete finite path is required.")
+    direction = 1 if first >= 0 else -1
+    low, high, previous = Decimal(0), abs(first), abs(first)
+    for gap in path:
+        if gap is None or not gap.is_finite():
+            raise ValueError("A complete finite path is required.")
+        low = max(low, -direction * gap)
+        high = min(high, max(previous, abs(gap)))
+        previous = abs(gap)
+    return low, high
+
+
+def support(gaps, lower, upper):
+    """Uniform share of a tolerance range for which the episode stays open."""
+    if not (lower.is_finite() and upper.is_finite() and 0 <= lower < upper):
+        raise ValueError("Expected finite limits with 0 <= lower < upper.")
+    low, high = episode_bounds(gaps)
+    return max(Decimal(0), min(upper, high) - max(lower, low)) / (upper - lower)
+
+
 @dataclass(frozen=True)
 class Reading:
     gap: Optional[Decimal]

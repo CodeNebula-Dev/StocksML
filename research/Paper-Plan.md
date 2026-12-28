@@ -4,7 +4,7 @@
 
 **Working title** — *How long does a profitability shift last? An online threshold-sensitivity measure for quarterly equity research*
 
-**Stage** — Research proposal with a worked derivation and a small reproducibility check. The general problem of finding thresholds that satisfy a time-series rule has published solutions. Establishing originality and measuring predictive value are separate tasks. The current sample cannot settle either.
+**Stage** — Research proposal with a working [adaptive pilot](../Docs/00-Start.md), a derivation and reproducibility checks. The general problem of finding thresholds that satisfy a time-series rule has published solutions. Establishing originality and measuring predictive value are separate tasks. The current sample cannot settle either.
 
 ## 1 · The question behind the algorithm
 
@@ -133,7 +133,7 @@ Additional tests should cover irregular dates, duplicated releases, corrections,
 
 **Primary task.** Forecast next-quarter owner margin in percentage points. At each eligible filing $t$, take the three most recent quarterly margins $m_{t-2},m_{t-1},m_t$ and subtract $m_{t-3}$ from each. This gives a fixed-length path with a quarterly rolling origin. Predict the first reported $m_{t+1}$. Include every complete path, including paths with zero score. All four inputs must be available at the decision cutoff. Keep the outcome in a separate table until it is published.
 
-The rolling window resets the anchor for each sample. Within one sample the reference stays fixed. The demo’s December 2024 anchor illustrates one window. The existing CLI does not yet build the rolling panel.
+The rolling window resets the anchor for each sample. Within one sample the reference stays fixed. The demo’s December 2024 anchor illustrates one window. The learning command now builds these windows for the reviewed archive. The original impact report retains its fixed reference.
 
 | Experiment | Inputs and method | Question |
 | --- | --- | --- |
@@ -168,4 +168,15 @@ The score is a deterministic transformation of the same history. It can change w
 
 **Planned figures and tables.** Show the reporting timeline, the Infosys tolerance interval and the path of the two bounds. Tabulate cohort coverage, algorithm cost, forecast error by fold and threshold sensitivity. Archive the exact code revision, environment, configuration and source manifest. Release only material permitted for redistribution.
 
-**Current evidence.** The [prototype revision](https://github.com/CodeNebula-Dev/StocksML/tree/192c3d37c8f43a772c7b9cfe4a0bb2d62283207b) contains seven filings for three companies and an illustrative cost series. The interval calculation in this note is a research proposal. There is no trained forecasting model, verified trading advantage or established priority claim.
+## 7 · Dynamic adaptation study
+
+The [original prototype](https://github.com/CodeNebula-Dev/StocksML/tree/192c3d37c8f43a772c7b9cfe4a0bb2d62283207b) supplied seven observations and the single-threshold tracker. The extended [data register](References.md) covers 31 quarterly releases. The interval above now runs in the [impact module](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/impact.py). Repeat the 23,430-case check against the implementation with `python3 -m unittest discover -s tests -v`.
+
+**Extension hypothesis.** Using threshold support to blend the seasonal margin with the latest one improves forecasts under delayed expert weighting. The primary control for this extension runs the same update with a seasonal estimate in the third slot. Keep this experiment separate from D minus B in section 5.
+
+- [Mathematical motivation](../Docs/02-Mathematics.md) derives the seasonal forecast from the support measure and states the extra assumption.
+- [Online learning](../Docs/03-Online-Learning.md) explains the bounded training loss, exponential update, uniform recovery share and when learning occurs.
+- [Statistical design](../Docs/04-Statistics.md) distinguishes paired forecast errors, correct direction, missing outcomes and repeated observations.
+- [Adaptation and novelty](../Docs/05-Research-and-Novelty.md) gives a two-by-two comparison, a decomposition of forecast changes, a bound and falsification tests.
+
+**Exploratory result.** The [historical replay](../reports/Adaptive-2026-04-24.md) scores 19 company-quarters, with three outcomes still unavailable in the archive. Pooled adaptive MAE was 1.1219 pp against 1.0839 pp with the adaptive seasonal control and 0.9610 pp for the simple four-quarter mean. This comparison weights each observed case equally. The confirmatory design above gives decision quarters equal weight. No holdout, verified trading advantage or claim to priority follows from the pilot.
