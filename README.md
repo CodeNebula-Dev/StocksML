@@ -15,6 +15,8 @@ From the project directory, run the following with Python 3.9 or later. It opens
 python3 -m stocksml.dashboard
 ```
 
+Running the command again reopens the dashboard on the same port. The first process keeps monitoring results. Use `--no-browser` to print the address without opening a tab. If another app occupies port 8765, run `python3 -m stocksml.dashboard --port 0` to choose a free port. To change the results key, stop the original server with Ctrl+C before restarting.
+
 1. Select **Reveal result** on the fictional example. See how a missed forecast changes the next decision without changing the original.
 2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews automatically save a forecast of next quarter's **owner-margin direction**.
 3. Open **Feedback** to see the votes and **Track record** to see pending calls and grades by company. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.

@@ -4,7 +4,9 @@ import argparse
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal as D
+import errno
 from getpass import getpass
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -141,21 +143,58 @@ def server(tracker, port):
     return http
 
 
+def _is_dashboard(port):
+    """Recognise our local page without following redirects or requesting private records."""
+    client = HTTPConnection("127.0.0.1", port, timeout=2)
+    try:
+        expected = FILES["/"][0].read_bytes()
+        client.request("GET", "/")
+        response = client.getresponse()
+        return response.status == 200 and response.read(len(expected) + 1) == expected
+    except (OSError, HTTPException):
+        return False
+    finally:
+        client.close()
+
+
+def _tracker(ask_key):
+    key = getpass("TejHQ results key (hidden) · ").strip() if ask_key else None
+    return Tracker(key=key)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=8765, help="Local port (default 8765, 0 picks a free port)")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--check", action="store_true", help="Check tracked outcomes once and exit")
     parser.add_argument("--ask-key", action="store_true", help="Enter a TejHQ results key privately for this session")
     args = parser.parse_args()
-    key = getpass("TejHQ results key (hidden) · ").strip() if args.ask_key else None
-    tracker = Tracker(key=key)
     if args.check:
-        state = tracker.maintain()
+        state = _tracker(args.ask_key).maintain()
         print(encode(state))
         return int(bool(state["warnings"]))
+    if not 0 <= args.port <= 65535:
+        parser.error("Choose a port from 0 to 65535.")
+    # Bind first so repeat launches never prompt for a key or start a second monitor.
+    try:
+        http = server(None, args.port)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        if not _is_dashboard(args.port):
+            parser.error(f"Port {args.port} is busy and StocksML could not be verified. "
+                         "Use python3 -m stocksml.dashboard --port 0 to choose a free port.")
+        origin = f"http://127.0.0.1:{args.port}"
+        if args.ask_key:
+            parser.error(f"StocksML is already running at {origin}. "
+                         "Stop the existing dashboard before changing the results key.")
+        print(f"StocksML is already running at {origin}. Reusing the existing session.", flush=True)
+        if not args.no_browser:
+            webbrowser.open(origin)
+        return 0
     stop = Event()
-    with server(tracker, args.port) as http:
+    with http:
+        tracker = http.tracker = _tracker(args.ask_key)
         tracker.maintain()
         Thread(target=tracker.poll, args=(stop,), daemon=True).start()
         print("StocksML · " + http.origin + " · Ctrl+C to stop", flush=True)
