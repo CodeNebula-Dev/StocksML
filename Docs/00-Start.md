@@ -18,6 +18,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [4 · Statistics](04-Statistics.md) | How can a model call the direction correctly and still lose? | Compare the same forecasts with a simpler rule. |
 | [5 · The research question](05-Research-and-Novelty.md) | How much came from today's evidence and how much from earlier learning? | Separate those effects in a real forecast and design a test that could disprove the benefit. |
 | [6 · Lab notebook](06-Worked-Replay.md) | Can I trace each number from a filing to the next forecast? | Replay a sequence, explain each transition and verify the tests. |
+| [7 · Paper methods](07-Paper-Methods.md) | Which algorithms enter the paper, and what can we claim? | Use the paired comparisons to separate the effect of learning from the effect of persistence. |
 
 ## What actually runs
 

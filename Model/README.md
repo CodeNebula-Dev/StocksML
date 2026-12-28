@@ -1,6 +1,6 @@
 # StocksML model card · owner-margin-v1
 
-[Project](../README.md) · [Training and activation](01-Training-and-Activation.md) · [Try another company and check news coverage](02-Stocks-and-News.md)
+[Project](../README.md) · [Training and activation](01-Training-and-Activation.md) · [Try another company and check news coverage](02-Stocks-and-News.md) · [Paper methods](../Docs/07-Paper-Methods.md)
 
 **What does the model predict?** It estimates how much profit a company's shareholders will earn per ₹100 of revenue from operations in the next reported quarter. It also says whether that margin is expected to rise, fall or stay flat relative to the latest reported quarter. A forecast of 16% means about ₹16 of owner profit per ₹100 of sales. It says nothing about a 16% stock return.
 

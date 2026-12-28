@@ -170,6 +170,8 @@ The score is a deterministic transformation of the same history. It can change w
 
 ## 7 · Dynamic adaptation study
 
+The [draft methods section](../Docs/07-Paper-Methods.md) records the forecasting equations, delayed update algorithm, worked Infosys example, comparison table and citation keys for the manuscript. Use it with the [technical appendix material](../Docs/05-Research-and-Novelty.md) on the two sources of forecast disagreement.
+
 The [original prototype](https://github.com/CodeNebula-Dev/StocksML/tree/192c3d37c8f43a772c7b9cfe4a0bb2d62283207b) supplied seven observations and the single-threshold tracker. The extended [data register](References.md) covers 31 quarterly releases. The interval above now runs in the [impact module](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/impact.py). Repeat the 23,430-case check against the implementation with `python3 -m unittest discover -s tests -v`.
 
 **Extension hypothesis.** Using threshold support to blend the seasonal margin with the latest one improves forecasts under delayed expert weighting. The primary control for this extension runs the same update with a seasonal estimate in the third slot. Keep this experiment separate from D minus B in section 5.
