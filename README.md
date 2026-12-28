@@ -24,7 +24,7 @@ python3 -m unittest discover -s tests -v
 
 **Coverage.** The local sample contains five consecutive INFY quarters from March 2025 through March 2026, plus the March 2025 results for TCS and HCLTECH. Each report links to the original filings. Try 21 and 23 April 2025 to see when HCLTECH first appears as a peer. The cutoff is 18:00 IST. The input file `stocksml/filings.csv` assigns illustrative availability dates using the next trading session after each dated release, following the [Source rules](01-Source.md). See the [2025 NSE holiday calendar](https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf) and [January 2026 update](https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf). No intraday timestamps or live feed are assumed.
 
-**Second question.** What happens if the change is zero but a benefit remains? The fictional `demo` reproduces the [six-quarter example](05-Measuring-Impact.md). Its threshold is in rupees per unit. Reports print as Markdown. Save a new file for each cutoff to keep earlier reviews intact.
+**Second question.** What happens if the change is zero but a benefit remains? The fictional `demo` reproduces the [six-quarter example](05-Measuring-Impact.md). Its threshold is in rupees per unit. The [quarter guide](06-Quarters.md) explains every column and why Q5 and Q6 appear. Reports print as Markdown. Save a new file for each cutoff to keep earlier reviews intact.
 
 ## Reading path
 
@@ -37,6 +37,13 @@ python3 -m unittest discover -s tests -v
 | [03 · Case study](03-Case-Study.md) | Compare Infosys, TCS and HCLTech, reconcile two headlines and write a judgement for each horizon. |
 | [04 · Implementation plan](04-Implementation-Plan.md) | Follow the build from manual research through data collection, testing and monitored forecasts. |
 | [05 · Measuring impact](05-Measuring-Impact.md) | Estimate how much of a benefit remains, when it fades and how sensitive the answer is to the comparison. |
+| [06 · Financial quarters](06-Quarters.md) | Map fiscal and demo quarters, calculate QoQ and YoY growth, and identify when a filing becomes usable. |
+
+## Research paper
+
+**Does measuring persistence across a range of thresholds help predict next-quarter profitability?** The [paper plan](research/Paper-Plan.md) develops a candidate algorithm, gives its proof and a runnable check, and sets out the ML comparisons. Originality and predictive value remain open questions.
+
+The [annotated reading list and filing register](research/References.md) connects each source to the research question. Import `research/references.bib` into a reference manager or LaTeX project to reuse the citations.
 
 ## One company, three questions
 

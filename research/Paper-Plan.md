@@ -1,0 +1,171 @@
+# StocksML paper plan · Measuring persistence across thresholds
+
+[Project](../README.md) · [Quarter guide](../06-Quarters.md) · [Annotated references](References.md) · [Impact definitions](../05-Measuring-Impact.md)
+
+**Working title** — *How long does a profitability shift last? An online threshold-sensitivity measure for quarterly equity research*
+
+**Stage** — Research proposal with a worked derivation and a small reproducibility check. The general problem of finding thresholds that satisfy a time-series rule has published solutions. Establishing originality and measuring predictive value are separate tasks. The current sample cannot settle either.
+
+## 1 · The question behind the algorithm
+
+A rule that calls an effect “finished” at one tolerance may call it “ongoing” at another. Can we calculate exactly which tolerances still support the original episode, then test whether that information improves forecasts of next-quarter profitability?
+
+| Question | Evidence needed | What would count as a useful outcome? |
+| --- | --- | --- |
+| Algorithm | Agreement with independent, one-threshold-at-a-time replay, including ties and sign changes | Exact interval boundaries and an update cost independent of grid resolution |
+| Mathematics | Proof of the interval formula, a stability bound and an explicit comparison with existing monitoring algorithms | A correct specialisation with clear conditions. A stronger originality claim requires a demonstrated difference from published work. |
+| Machine learning | Out-of-time comparisons against models with the same financial history | Lower forecast error that survives checks across firms, periods and thresholds |
+| Market relevance | A separate test of subsequent stock returns relative to a benchmark | Evidence about market predictability, which may differ from the accounting result |
+
+The main outcome is a **future reported number**. A model trained to predict our own “fade confirmed” label could learn the rules we wrote and still tell us little about the business.
+
+## 2 · An example we can reproduce now
+
+Use the [October replay](../reports/INFY-2025-10-17.md). Define owner margin as 100 times profit attributable to owners divided by revenue from operations. Hold the December 2024 level fixed as a descriptive reference. Use unrounded values in every calculation.
+
+| Infosys quarter | Owner margin | Gap from December 2024 | At 0.20 pp | At 0.50 pp |
+| --- | ---: | ---: | --- | --- |
+| March 2025 | 17.1851% | +0.8888 pp | New run | New run |
+| June 2025 | 16.3698% | +0.0735 pp | Possible fade | Possible fade |
+| September 2025 | 16.5520% | +0.2557 pp | Resumed | Fade confirmed |
+
+The [March](https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q4/documents/q4-and-12m-fy25-financial-results-auditorsreports.pdf#page=12), [June](https://www.infosys.com/investors/reports-filings/quarterly-results/2025-2026/q1/documents/q1-fy26-financial-results-auditorsreports.pdf#page=13) and [September](https://www.infosys.com/investors/reports-filings/quarterly-results/2025-2026/q2/documents/q2-and-h1-fy26-financial-results-auditorsreports.pdf#page=13) consolidated results supply the figures. The choice of band and date-only eligibility convention are ours.
+
+With tolerances uniformly weighted between 0.20 and 0.50 percentage points, the original episode is still open in September for tolerances from 0.20 up to, but excluding, approximately 0.255702. This covers **18.57% of the tolerance range**. That percentage measures sensitivity to a design choice. It gives neither a probability of future persistence nor an estimate of causal impact.
+
+## 3 · Candidate mathematical contribution
+
+### Define one episode
+
+Take consecutive, available observations. Let $d_j$ be the observed margin minus the same reference margin, in percentage points. Anchor $j=0$ at a prespecified filing. Orient the path with $s=\operatorname{sign}(d_0)$ and $x_j=s d_j$. A zero initial gap supports no initial episode. Apply the following rules at each tolerance $b\geq 0$.
+
+1. The original episode starts only if $x_0>b$.
+2. It ends at a reversal if a later $x_j < -b$.
+3. It also ends when two adjacent readings both have absolute value at most $b$. One small reading alone leaves the episode open.
+4. Once ended, this **original** episode stays closed. A new run belongs to a separate study. A missing quarter ends observable follow-up without establishing a fade. Never join across the gap.
+
+This matches the first episode of the [existing single-band tracker](https://github.com/CodeNebula-Dev/StocksML/blob/192c3d37c8f43a772c7b9cfe4a0bb2d62283207b/stocksml/impact.py). Its run counter can reset to zero during a possible fade while the episode remains open.
+
+### Compute the full interval of tolerances
+
+Let $R_t$ be the largest opposing excursion, floored at zero. Let $F_t$ be the smallest band that contains at least one adjacent pair.
+
+$$
+R_t=\max(0,-\min_{0\le j\le t} x_j),\qquad
+F_t=\min_{1\le j\le t}\max(|x_{j-1}|,|x_j|),\qquad F_0=+\infty.
+$$
+
+**Proposed identity.** The original episode is open through $t$ exactly when
+
+$$
+R_t\leq b < \min(x_0,F_t).
+$$
+
+**Proof.** Opening requires $b<x_0$. Avoiding every reversal requires $x_j\geq-b$ at every reading, or $b\geq R_t$. An adjacent pair fits inside the band precisely when its larger absolute value is at most $b$. Avoiding all such pairs requires $b<F_t$. Intersecting the three conditions gives the interval, including its lower endpoint and excluding its upper endpoint. If the endpoints meet or cross, no tolerance qualifies.
+
+For fixed limits $0\leq L<U$, define $[z]_+=\max(0,z)$. The share of the chosen range supporting the episode is
+
+$$
+A_t=\frac{[\min(U,x_0,F_t)-\max(L,R_t)]_+}{U-L}.
+$$
+
+The denominator includes tolerances for which the episode never started. Thus $A_0$ can be below one. If we want the share conditional on opening, report $A_t/A_0$ only when $A_0>0$. Keep the two quantities distinct.
+
+### Update cost and sensitivity
+
+Keep the initial magnitude, direction, previous observation and the two running bounds. For the next oriented reading $x$, update
+
+$$
+R\gets\max(R,-x),\qquad F\gets\min(F,\max(|x_{\mathrm{prev}}|,|x|)).
+$$
+
+Each update uses constant time and space for a single active study. Scanning $T$ readings costs $O(T)$. Replaying $K$ independent bands directly costs $O(KT)$. This comparison is against direct replay. A complexity claim against the strongest published alternative needs separate benchmarks.
+
+**Checks implied by the formula**
+
+- The score lies in $[0,1]$ and cannot increase for a fixed original episode. $R$ can only increase and $F$ can only decrease. A resumed run at one band is consistent with this property.
+- For paths of the same length with the same orientation, reference convention and limits, perturbing every gap by at most $\varepsilon$ moves each endpoint by at most $\varepsilon$. Absolute value, minimum and maximum preserve this bound. The length can change by at most $2\varepsilon$, so $|A_t-A'_t|\leq\min(1,2\varepsilon/(U-L))$. This also explains why an extremely narrow band can give unstable summaries.
+- For a rule requiring $k$ small readings, replace the pair maximum with the maximum over each complete window of length $k$. Test that extension separately. The prototype uses $k=2$.
+
+**What may be original?** The proposed contribution is the exact, compact update for this particular two-sided accounting rule, its stability analysis and the empirical test of its usefulness. Parameter validity sets, recursive threshold monitoring and temporal classifiers already exist. Compare the rule against [Asarin et al.](https://doi.org/10.1007/978-3-642-29860-8_12), [Bakhirkin et al.](https://doi.org/10.1145/3178126.3178132) and [Bombara et al.](https://doi.org/10.1145/2883817.2883843). If an equivalent derivation exists, credit it and frame the paper as an application and evaluation. A short identity by itself is insufficient evidence of novelty.
+
+## 4 · Reproducible check before ML
+
+Run the following block as Python from the project root. It compares the identity with the existing state machine on every path of length one through five over five values. It checks exact threshold ties as well as points between them. The finite check complements the proof.
+
+```python
+from decimal import Decimal as D
+from itertools import product
+from stocksml.impact import track
+
+def bounds(path):
+    sign = 1 if path[0] >= 0 else -1
+    low, high, previous = D(0), abs(path[0]), abs(path[0])
+    for gap in path[1:]:
+        low = max(low, -sign * gap)
+        high = min(high, max(previous, abs(gap)))
+        previous = abs(gap)
+    return low, high
+
+def open_by_replay(path, band):
+    if abs(path[0]) <= band:
+        return False
+    return all(r.status not in {"Reversed", "Fade confirmed"}
+               for r in track(path, band))
+
+values = list(map(D, ("-0.60", "-0.30", "0", "0.30", "0.60")))
+bands = list(map(D, ("0", "0.15", "0.30", "0.45", "0.60", "0.75")))
+checked = 0
+for n in range(1, 6):
+    for path in product(values, repeat=n):
+        lo, hi = bounds(path)
+        for band in bands:
+            assert (lo <= band < hi) == open_by_replay(path, band)
+            checked += 1
+print(checked)  # 23,430 path and threshold combinations
+```
+
+**Verification result.** The interval and tracker agreed on all 23,430 combinations in the check above, using the [pinned prototype](https://github.com/CodeNebula-Dev/StocksML/tree/192c3d37c8f43a772c7b9cfe4a0bb2d62283207b). This tests implementation agreement on complete paths only. It provides no evidence of predictive performance.
+
+Additional tests should cover irregular dates, duplicated releases, corrections, missing quarters, tiny initial changes, repeated reversals and negative earnings. Benchmark runtime and peak memory against explicit grids of 10, 100, 1,000 and 10,000 bands. Report hardware, warm-up, repetitions and numerical error.
+
+## 5 · Machine learning experiment
+
+**Primary task.** Forecast next-quarter owner margin in percentage points. At each eligible filing $t$, take the three most recent quarterly margins $m_{t-2},m_{t-1},m_t$ and subtract $m_{t-3}$ from each. This gives a fixed-length path with a quarterly rolling origin. Predict the first reported $m_{t+1}$. Include every complete path, including paths with zero score. All four inputs must be available at the decision cutoff. Keep the outcome in a separate table until it is published.
+
+The rolling window resets the anchor for each sample. Within one sample the reference stays fixed. The demo’s December 2024 anchor illustrates one window. The existing CLI does not yet build the rolling panel.
+
+| Experiment | Inputs and method | Question |
+| --- | --- | --- |
+| A · Simple references | Last observed margin, same quarter last year and training-only mean reversion | Can any fitted model improve on a simple forecast? |
+| B · Raw history | Ridge regression on the same four margins, QoQ and YoY differences available at the cutoff, and quarter-of-year indicators | What can a linear model learn directly? |
+| C · Single tolerance | B plus the fixed-band status, current gap and run length | Does the original tracker help? |
+| D · Range across tolerances | B plus $A_t$ and $A_0$. Separately test the interval endpoints, a dense grid and the two-band average. | Does the compact summary help beyond single thresholds or direct sampling? |
+| E · Flexible competitor | Repeat B and D with a small gradient-boosted tree model and identical tuning budgets | Does a nonlinear learner already recover the pattern from the raw path? |
+
+The score is a deterministic transformation of the same history. It can change what a small learner captures. It cannot add information absent from that history. Freeze the primary comparison **D versus B with ridge**. Treat the other comparisons as diagnostics and report them even if they favour simpler models.
+
+**Data and validation**
+
+1. Assemble permitted, versioned quarterly records for historical NSE constituents, including exits. Start with non-financial companies. Record fiscal period, reporting scope, numerator, denominator, source URL, original publication time, first usable time and corrections. Track missing company-quarters and exclusions by sector. Keep earlier analyst verdicts and prior model conclusions out of the features.
+2. Audit enough history to reserve an untouched final date block. Split all firms by calendar decision date. Walk forward through earlier blocks. At each training cutoff discard samples whose outcomes had not yet been released. Fit preprocessing, peer selection and hyperparameters inside training folds. Reserve a separate unseen-company check if coverage permits.
+3. Use mean absolute error in percentage points as the primary metric. Compare paired errors on identical rows, averaged by decision quarter so a crowded quarter cannot dominate. Report D minus B, with negative values favouring D. Estimate uncertainty by resampling contiguous calendar-quarter blocks with all firms together. Predefine block length, sample adequacy, coverage requirements and a practically meaningful error reduction before viewing the holdout.
+4. Treat the current 0.20–0.50 pp range as exploratory. Freeze prospective limits on development data. Check different bands, reference choices, seasonality, exceptional items, delayed availability and missing follow-up. Publish the full sensitivity table. A wider range of settings is not a substitute for independent test data.
+5. Report inconclusive or adverse results. If the feature helps only on a selected threshold, sector or time period, narrow the claim. If the available independent history cannot support inference, present a methods demonstration.
+
+**Secondary studies.** Only after the primary analysis, test 63-session outperformance versus Nifty 50 TRI with logistic regression, Brier score and calibration under the [existing return clock](../04-Implementation-Plan.md). Evaluate deduplicated news on the same covered rows with and without the text features. Audit publication times and language-model memorisation. Keep one- and five-session reactions and one- and three-year returns as separate follow-ups. None of these tests establishes that an announcement caused a change.
+
+## 6 · Paper and implementation milestones
+
+| Order | Deliverable | Exit criterion |
+| --- | --- | --- |
+| 1 · Literature | Prior-work matrix and citation library | Read the closest full texts, compare definitions, complexity and assumptions, and follow cited and citing papers. Record any equivalent result. |
+| 2 · Mathematics | Algorithm, proof, edge cases and timed comparisons | Independent derivation review, verified boundaries and reproducible numerical checks |
+| 3 · Data | Versioned dataset manifest and replay tests | Usage rights checked, leakage tests passed, missingness and coverage reported |
+| 4 · Protocol | Locked targets, baselines, splits, metrics and hypotheses | Timestamp and version the plan before evaluating the holdout. Record deviations separately. |
+| 5 · Experiments | Matched predictions, uncertainty intervals, ablations and failures | A second run reproduces the tables from a pinned commit, data version and seeds. |
+| 6 · Manuscript | Abstract, motivation, related work, method, data, evaluation, results, limitations and reproducibility appendix | Every empirical claim links to a result and every borrowed method has a citation. Write the abstract last. |
+
+**Planned figures and tables.** Show the reporting timeline, the Infosys tolerance interval and the path of the two bounds. Tabulate cohort coverage, algorithm cost, forecast error by fold and threshold sensitivity. Archive the exact code revision, environment, configuration and source manifest. Release only material permitted for redistribution.
+
+**Current evidence.** The [prototype revision](https://github.com/CodeNebula-Dev/StocksML/tree/192c3d37c8f43a772c7b9cfe4a0bb2d62283207b) contains seven filings for three companies and an illustrative cost series. The interval calculation in this note is a research proposal. There is no trained forecasting model, verified trading advantage or established priority claim.
