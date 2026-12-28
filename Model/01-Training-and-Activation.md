@@ -2,6 +2,8 @@
 
 [Model card](README.md) · [Test company](02-Stocks-and-News.md) · [Full derivation](../Docs/03-Online-Learning.md)
 
+The [Softmax lab glossary](../Docs/11-Softmax-Lab-Glossary.md) explains each control, bar and table column using the Infosys replay.
+
 ## Prediction and learning are separate steps
 
 An **activation function** transforms the input to a neural layer. ReLU, sigmoid and tanh are common examples. StocksML has no neural layers, backpropagation or training epochs. It first combines three forecasts. Once the actual number becomes eligible, it updates each rule's influence using that rule's own error.

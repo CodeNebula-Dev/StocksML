@@ -6,6 +6,8 @@
 
 Open `Model/softmax-lab.html` in a browser from the local project. The [lab source](https://github.com/CodeNebula-Dev/StocksML/blob/main/Model/softmax-lab.html) works offline. Change the outcome, then the learning rate. Watch which weights move and which number stays frozen.
 
+New to the lab? Start with the [glossary and worked row](11-Softmax-Lab-Glossary.md). Select any dotted term inside the lab for a short explanation using your current settings.
+
 ## 1 · Which part does what?
 
 This lesson follows the historical numerical learner. The [dashboard example](10-Automated-Feedback-and-Outcomes.md) applies the same principle to three discrete votes, with a separate rule for sources that have no signal. Changing the lab sliders leaves both saved models untouched.

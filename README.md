@@ -59,7 +59,7 @@ Find the INFY forecast for June 2024. On the 18th it is pending. On the 19th the
 
 Use the [data engine guide](Docs/01-Data-Engine.md) for the CSV format, SQLite history, automatic local folder watcher and JSON export. Reviewed files supply the historical facts. Keep private data inside `data/private/`.
 
-Read [Softmax and activations](Docs/09-Softmax-and-Activations.md) and open `Model/softmax-lab.html` locally in a browser from the [project folder](https://github.com/CodeNebula-Dev/StocksML/tree/main/Model). Experiment with the reported outcome and learning rate to see which rule gains influence.
+Open `Model/softmax-lab.html` locally in a browser from the [project folder](https://github.com/CodeNebula-Dev/StocksML/tree/main/Model). Select a dotted label for an explanation or follow the [Softmax lab glossary and walkthrough](Docs/11-Softmax-Lab-Glossary.md) alongside the experiment. See [Softmax and activations](Docs/09-Softmax-and-Activations.md) for the derivation.
 
 ## Run the original impact experiment
 

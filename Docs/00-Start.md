@@ -22,6 +22,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [8 · Automated data and news](08-Automated-Data-and-News.md) | How does a ticker become a judgement? | Compare a company winning an order with a company placing one. |
 | [9 · Softmax and activations](09-Softmax-and-Activations.md) | Why does the learning update contain Softmax? | Change an outcome in the offline lab and calculate the new weights. |
 | [10 · Automated feedback and outcomes](10-Automated-Feedback-and-Outcomes.md) | How does a real call become a graded outcome? | Run `python3 -m stocksml.dashboard`, reveal the example result and trace the next vote. |
+| [11 · Softmax lab glossary](11-Softmax-Lab-Glossary.md) | What does each label, symbol and column mean? | Match the frozen forecast and see why each rule still has a loss. |
 
 ## What actually runs
 

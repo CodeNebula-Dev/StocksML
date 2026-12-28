@@ -14,17 +14,24 @@ nav,.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-w
 nav{border-bottom:1px solid #bdceca;padding-bottom:14px}
 button{background:var(--paper);color:var(--teal);border:1px solid #97b8b6;border-radius:8px;font:600 14px system-ui;padding:8px 14px;cursor:pointer}
 button:hover{background:#e0f3ed}
-button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
-header{margin:25px 0}h1,h2,p{margin:0}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+header{margin:24px 0 18px}h1,h2,p{margin:0}
 h1{font:500 clamp(32px,4.4vw,48px)/1.12 Georgia,serif;letter-spacing:-.035em;margin-bottom:10px}
 p{color:var(--muted);max-width:660px}h2{font-size:18px;font-weight:680}
-.frozen{border-left:3px solid var(--teal);padding:2px 0 2px 18px;flex:0 0 200px}
-.frozen b{display:block;font:500 32px Georgia,serif;margin:4px 0}
+header p{max-width:840px}
+.actions{display:flex;gap:8px}
+#guide{background:var(--teal);color:white;border-color:var(--teal)}
+.presets{display:grid;gap:8px}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.timeline>div{border-left:3px solid #91b9ae;padding:0 14px}
+.timeline>div:first-child{border-color:var(--teal)}
+.timeline b{display:block;font:500 30px Georgia,serif;margin:4px 0}
+.timeline small{display:block}
 small{color:var(--muted);font-size:13px}
 .grid{display:grid;grid-template-columns:290px 1fr;gap:16px}
 section,aside{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px}
 aside{display:flex;flex-direction:column;justify-content:space-between;gap:20px}
-label{display:block;font-size:14px;font-weight:580}
+.control{font-size:14px;font-weight:580}
 output{font-weight:700;color:var(--teal);font-size:16px}
 input{display:block;accent-color:var(--teal);width:100%;margin:9px 0 5px;cursor:pointer}
 small.row{font-weight:400;font-size:12px}
@@ -43,97 +50,368 @@ th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:la
 th{font-size:13px;color:var(--muted);font-weight:550}
 td:last-child{font-weight:bold;color:var(--teal)}
 code{font-size:14px}
+button[data-term]{color:inherit;border:0;border-radius:2px;background:transparent;padding:2px 0;font:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:underline dotted #589a95;text-underline-offset:4px;cursor:help}
+button[data-term]:hover{color:var(--teal);text-decoration-style:solid}
+.hint{font-size:13px;color:var(--teal);margin-top:8px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+summary{font-weight:650;cursor:pointer;color:var(--teal)}
+select,#search{font:inherit;padding:7px;border-radius:6px;border:1px solid #97b8b6;background:white;color:var(--ink)}
+#walkthrough{padding-left:23px;margin-bottom:0;font-size:15px}
+#walkthrough li{margin:9px 0}#walkthrough li::marker{font-weight:650;color:var(--teal)}
+dialog{width:min(620px,94vw);max-height:90vh;max-height:90dvh;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:0;box-shadow:0 18px 80px #09252c36}
+dialog::backdrop{background:#0c253269}
+dialog>.row{position:sticky;top:0;background:var(--paper);padding:14px 20px;border-bottom:1px solid var(--line)}
+.inside{padding:20px}
+#termName{font:500 28px/1.15 Georgia,serif;margin:0 0 9px}
+#termExample{margin:12px 0 20px}
+#search{margin:6px 0 0}
+#terms h3{font-size:13px;margin:14px 0 5px;color:var(--muted)}
+#terms button{font-size:13px;margin:3px 5px 3px 0;padding:7px 9px}
+#terms button[aria-pressed=true]{background:var(--teal);color:white}
+#empty{margin-top:14px}
 footer{font-size:13px;color:var(--muted);margin:16px 0}
-@media(max-width:750px){main{padding:18px 14px}header,.cap{display:block}.frozen{margin:16px 0 0}.grid{grid-template-columns:1fr}section,aside{padding:16px}aside{gap:16px}.cap small{display:block;margin-top:6px}nav{font-size:10px}}
+@media(max-width:750px){main{padding:18px 14px}header,.cap{display:block}.grid{grid-template-columns:1fr}section,aside{padding:16px}aside{gap:16px}.cap small{display:block;margin-top:6px}nav{font-size:10px;flex-wrap:wrap}.timeline{grid-template-columns:1fr;gap:10px}.timeline>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 0 0 12px}.timeline b{font-size:22px;margin:0}.timeline small{grid-column:1/-1}.actions button{font-size:13px;padding:8px 10px}.inside{padding:16px}.tableframe{margin-right:-10px}}
 @media(prefers-reduced-motion:reduce){.fill{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<nav><span>StocksML &nbsp; / &nbsp; Learning lab &nbsp; 01</span><button id="reset">Reset replay</button></nav>
+<nav><span>StocksML &nbsp; / &nbsp; Softmax lab</span><div class="actions">
+<button id="guide" aria-haspopup="dialog">Lab glossary</button><button id="reset">Reset replay</button>
+</div></nav>
 <header>
 <div><h1>Who gets more weight next time?</h1>
-<p>Three rules forecast Infosys owner profit margin for June 2024. Change the reported outcome below to see how the same forecast teaches a different lesson.</p></div>
-<div class="frozen"><span class="eyebrow">Frozen forecast</span><b>18.2700%</b><small>19 Apr 2024 · Replay</small></div>
+<p>In this <button data-term="replay">historical replay</button>, three rules estimate Infosys
+<button data-term="margin">owner profit margin</button> for the <button data-term="quarter">quarter</button> ending 30 June 2024.
+The original prediction stays fixed so we can measure the mistake fairly.</p>
+<p class="hint">Select any dotted term for a definition and an example. Move the sliders to try a different outcome.</p></div>
 </header>
+<div class="timeline" aria-label="From forecast to feedback">
+<div><span class="eyebrow"><button data-term="frozen">Frozen forecast</button></span><b id="frozen">18.2700%</b><small>19 Apr 2024 · Locked before the result</small></div>
+<div><span class="eyebrow"><button data-term="actual">Actual margin</button></span><b id="actualReading"></b><small><button data-term="eligible" id="actualNote"></button></small></div>
+<div><span class="eyebrow"><button data-term="miss">Forecast miss</button></span><b id="missReading"></b><small id="missNote"></small></div>
+</div>
 <div class="grid">
 <aside aria-label="Experiment controls">
-<div><h2>Change the evidence</h2><small id="mode">19 Jul 2024 · Reported outcome</small></div>
-<label><span class="row">Actual margin <output id="actualValue" for="actual"></output></span>
-<input id="actual" type="range" min="14" max="23" step="0.0001" value="16.1974">
-<small class="row"><span>14%</span><span>23%</span></small></label>
-<label><span class="row">Learning rate η <output id="rateValue" for="rate"></output></span>
-<input id="rate" type="range" min="0" max="3" step=".05" value="1">
-<small class="row"><span>Ignore this loss</span><span>React strongly</span></small></label>
-<label><span class="row">Recovery share ρ <output id="shareValue" for="share"></output></span>
-<input id="share" type="range" min="0" max="1" step=".01" value=".10">
-<small class="row"><span>No sharing</span><span>Equal weights</span></small></label>
-<button id="cap">Try three large misses</button>
+<div><h2>Try a different result</h2><small><button data-term="replay" id="mode">Historical replay</button></small></div>
+<div class="control"><div class="row"><button data-term="actual">Actual margin</button><output id="actualValue" for="actual"></output></div>
+<input id="actual" aria-label="Actual margin in percent" type="range" min="14" max="23" step="0.0001" value="16.1974">
+<small class="row"><span>14%</span><span>23%</span></small></div>
+<div class="control"><div class="row"><button data-term="eta">Learning rate η</button><output id="rateValue" for="rate"></output></div>
+<input id="rate" aria-label="Learning rate, eta" type="range" min="0" max="3" step=".05" value="1">
+<small class="row"><span>Ignore this loss</span><span>React strongly</span></small></div>
+<div class="control"><div class="row"><button data-term="rho">Recovery share ρ</button><output id="shareValue" for="share"></output></div>
+<input id="share" aria-label="Recovery share, rho" type="range" min="0" max="1" step=".01" value=".10">
+<small class="row"><span>No sharing</span><span>Equal weights</span></small></div>
+<div class="presets"><button id="match">Match frozen forecast</button>
+<button id="cap">Try three large misses</button></div>
 </aside>
 <section>
-<div class="cap"><h2>Influence on the next estimate</h2><small>Dashed line · initial ⅓ each</small></div>
+<div class="cap"><h2><button data-term="weight">Influence on the next estimate</button></h2><small><button data-term="initial">Dashed line · initial ⅓ each</button></small></div>
 <div id="bars"></div>
 <div class="row"><small>0%</small><small>100%</small></div>
 <p class="lead" id="message" aria-live="polite"></p>
 </section>
 </div>
 <section class="notes">
-<div class="cap"><h2>Trace the calculation</h2><small>pp means percentage points</small></div>
+<div class="cap"><h2>Trace the calculation</h2><small><button data-term="pp">pp means percentage points</button></small></div>
 <div class="tableframe" tabindex="0" role="region" aria-label="Expert update details">
 <table>
-<thead><tr><th>Rule</th><th>Estimate</th><th>Miss (pp)</th><th>Loss</th><th>Score</th><th>Softmax</th><th>Next weight</th></tr></thead>
+<thead><tr>
+<th><button data-term="rule">Rule</button></th><th><button data-term="estimate">Estimate</button></th>
+<th><button data-term="miss">Miss (pp)</button></th><th><button data-term="loss">Loss</button></th>
+<th><button data-term="score">Score</button></th><th><button data-term="softmax">Softmax</button></th>
+<th><button data-term="weight">Next weight</button></th>
+</tr></thead>
 <tbody id="rows"></tbody>
 </table>
 </div>
-<small>Divide each absolute miss by 2 pp and cap at 1. Score = ln(⅓) − η × loss. Apply Softmax across scores. Then mix each share with the starting weight using <code>(1 − ρ) × share + ρ/3</code>.</small>
+<small>Divide each miss by 2 pp and <button data-term="cap">cap the loss at 1</button>.
+Score = <button data-term="log">ln(⅓)</button> − η × loss. Apply <button data-term="softmax">Softmax</button> across scores.
+The <button data-term="rho">recovery step</button> then gives each rule its next weight.</small>
+<details id="worked">
+<summary>Work through one row with my settings</summary>
+<div class="row" style="margin-top:12px"><label for="rulePicker">Choose a rule</label><select id="rulePicker"></select></div>
+<ol id="walkthrough"></ol>
+<small>Calculations use the four-decimal estimates above. Intermediate values are rounded for display.</small>
+</details>
 </section>
-<footer><strong>How this connects to the dashboard</strong> · This historical example combines three numerical forecasts. The dashboard applies the same weighting idea to three direction votes from business, market and news. Each uses its own errors. A weight measures influence, never the probability of a stock return. The lab uses rounded figures and cannot change saved forecasts.</footer>
+<footer><strong><button data-term="learning">How the model learns</button></strong> · This historical example combines three numerical forecasts. The dashboard applies the same weighting idea to three direction votes from business, market and news. Each uses its own errors. A weight measures influence, never the probability of a stock return. The lab uses rounded figures and cannot change saved forecasts.</footer>
 </main>
+<dialog id="glossary" aria-labelledby="guideTitle">
+<div class="row"><h2 id="guideTitle">Lab glossary</h2><button id="close" autofocus>Close</button></div>
+<div class="inside">
+<div aria-live="polite" aria-atomic="true">
+<h3 id="termName"></h3><p id="termMeaning"></p><p class="lead" id="termExample"></p>
+</div>
+<label for="search"><strong>Find a term</strong></label>
+<input id="search" type="search" placeholder="Try frozen, eta, pp or Softmax" autocomplete="off">
+<div id="terms"></div><p id="empty" hidden>No match. Try a shorter word or clear the search.</p>
+</div>
+</dialog>
 <script>
 "use strict";
 const find = id => document.getElementById(id);
 const rules = ["Latest quarter", "Four-quarter mean", "Persistence"];
-const estimates = [21.0136,17.0863,16.7101];
+const ruleKeys = ["latest", "mean", "persistence"];
+const estimates = [21.0136, 17.0863, 16.7101];
+const frozen = estimates.reduce((sum, x) => sum + x, 0) / estimates.length;
 const pct = n => (100*n).toFixed(2)+"%";
-const controls = ["actual","rate","share"].map(find);
-const figures = rules.map(name=>{
+const margin = n => n.toFixed(4)+"%";
+const controls = ["actual", "rate", "share"].map(find);
+let current;
+
+function termButton(key, label) {
+  const button = document.createElement("button");
+  button.dataset.term = key;
+  button.textContent = label;
+  return button;
+}
+
+const figures = rules.map((name,i) => {
   const el = document.createElement("figure");
-  el.innerHTML = '<div class="row"><span>'+name+'</span><strong></strong></div><div class="track"><div class="fill"></div></div>';
+  el.innerHTML = '<div class="row"><strong></strong></div><div class="track"><div class="fill"></div></div>';
+  el.querySelector(".row").prepend(termButton(ruleKeys[i], name));
   find("bars").appendChild(el);
-  return el;
+  find("rulePicker").add(new Option(name, i, i===2, i===2));
+  const row = find("rows").insertRow();
+  const heading = document.createElement("th");
+  heading.scope = "row";
+  heading.appendChild(termButton(ruleKeys[i], name));
+  row.appendChild(heading);
+  const cells = Array.from({length:6}, () => row.insertCell());
+  return {bar:el.querySelector(".fill"), amount:el.querySelector("strong"), cells};
 });
-function update(){
-  const [actual,eta,rho] = controls.map(input=>Number(input.value));
-  find("mode").textContent = actual===16.1974 && eta===1 && rho===.1 ? "19 Jul 2024 · Historical replay" : "Hypothetical experiment";
-  find("actualValue").textContent = actual.toFixed(4)+"%";
+
+function calculate(actual, eta, rho) {
+  const errors = estimates.map(x => Math.abs(x-actual));
+  const loss = errors.map(x => Math.min(1,x/2));
+  const scores = loss.map(x => Math.log(1/3)-eta*x);
+  const mass = scores.map(x => Math.exp(x-Math.max(...scores)));
+  const total = mass.reduce((a,b) => a+b,0);
+  const q = mass.map(x => x/total);
+  const after = q.map(x => (1-rho)*x+rho/3);
+  return {actual, eta, rho, errors, loss, scores, mass, total, q, after};
+}
+
+function explainRow() {
+  const {actual, eta, rho, errors, loss, scores, mass, total, q, after} = current;
+  const i = find("rulePicker").selectedIndex;
+  const shift = Math.max(...scores);
+  const steps = [
+    "Estimate. "+rules[i]+" predicted "+margin(estimates[i])+" before the result was known.",
+    "Miss. The distance between "+margin(estimates[i])+" and "+margin(actual)+" is "+errors[i].toFixed(4)+" pp.",
+    "Loss. Divide "+errors[i].toFixed(4)+" by 2"+(errors[i]>2?" and limit the result to 1":"")+". The penalty is "+loss[i].toFixed(5)+".",
+    "Score. Start at ln(⅓) and subtract "+eta.toFixed(2)+" × "+loss[i].toFixed(5)+". The score is "+scores[i].toFixed(5)+".",
+    "Softmax. Subtract the largest score ("+shift.toFixed(5)+") from all three scores, then apply exp. This rule gets "+mass[i].toFixed(5)+" out of "+total.toFixed(5)+", or "+pct(q[i])+".",
+    "Next weight. Keep "+pct(1-rho)+" of that share and add one third of "+pct(rho)+". The result is "+pct(after[i])+" of the next forecast."
+  ];
+  find("walkthrough").replaceChildren(...steps.map(text => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    return li;
+  }));
+}
+
+function update() {
+  current = calculate(...controls.map(input => Number(input.value)));
+  const {actual, eta, rho, errors, loss, scores, q, after} = current;
+  const original = controls.every(input => Number(input.value)===Number(input.defaultValue));
+  const reported = actual===Number(controls[0].defaultValue);
+  const gap = Number((frozen-actual).toFixed(4));
+  find("mode").textContent = original ? "Historical replay" : "Hypothetical experiment";
+  find("mode").dataset.term = original ? "replay" : "hypothetical";
+  find("frozen").textContent = margin(frozen);
+  find("actualReading").textContent = margin(actual);
+  find("actualNote").dataset.term = reported ? "eligible" : "hypothetical";
+  find("actualNote").textContent = reported ? "19 Jul 2024 · Result eligible in replay" : "Practice value · You chose this outcome";
+  find("missReading").textContent = Math.abs(gap).toFixed(4)+" pp";
+  find("missNote").textContent = gap===0 ? "The forecast matches the result" : "The forecast was too "+(gap>0?"high":"low");
+  find("actualValue").textContent = margin(actual);
   find("rateValue").textContent = eta.toFixed(2);
   find("shareValue").textContent = Math.round(100*rho)+"%";
-  const errors = estimates.map(p=>Math.abs(p-actual));
-  const loss = errors.map(x=>Math.min(1,x/2));
-  const scores = loss.map(x=>Math.log(1/3)-eta*x);
-  const mass = scores.map(x=>Math.exp(x-Math.max(...scores)));
-  const total = mass.reduce((a,b)=>a+b,0);
-  const q = mass.map(x=>x/total);
-  const after = q.map(x=>(1-rho)*x+rho/3);
-  find("rows").innerHTML = after.map((x,i)=>{
-    figures[i].querySelector("strong").textContent = pct(x);
-    figures[i].querySelector(".fill").style.width = pct(x);
-    const cells = [rules[i], estimates[i].toFixed(4)+"%",errors[i].toFixed(4),loss[i].toFixed(5),
-                   scores[i].toFixed(5),pct(q[i]),pct(x)];
-    return "<tr><td>"+cells.join("</td><td>")+"</td></tr>";
-  }).join("");
+  controls[0].setAttribute("aria-valuetext", margin(actual));
+  controls[2].setAttribute("aria-valuetext", pct(rho));
+  figures.forEach(({bar,amount,cells},i) => {
+    amount.textContent = pct(after[i]);
+    bar.style.width = pct(after[i]);
+    const values = [margin(estimates[i]), errors[i].toFixed(4), loss[i].toFixed(5),
+                    scores[i].toFixed(5), pct(q[i]), pct(after[i])];
+    cells.forEach((cell,j) => {cell.textContent = values[j]});
+  });
   const best = after.indexOf(Math.max(...after));
-  const winners = rules.filter((name,i)=>Math.abs(after[i]-after[best])<1e-10);
+  const winners = rules.filter((name,i) => Math.abs(after[i]-after[best])<1e-10);
   const why = rho===1 ? "Full recovery resets all three weights to one third, regardless of the errors."
     : eta===0 ? "The learning rate is zero. New errors have no effect on the equal starting weights."
     : loss.every(x=>x===1) ? "Every miss reached the 2 pp cap. All three rules receive the same penalty, so their weights stay equal."
     : winners.length>1 ? winners.join(" and ")+" tie for the largest weight."
     : rules[best]+" has the smallest miss. Its Softmax share of "+pct(q[best])+" becomes "+pct(after[best])+" after recovery.";
-  find("message").textContent = why+" The frozen forecast missed by "+Math.abs(18.27-actual).toFixed(4)+" pp.";
+  find("message").textContent = (gap===0 ? "The combined forecast is exact, yet each rule missed. " : "")+why;
+  explainRow();
 }
+
+const glossary = [
+  ["Forecast and result", {
+    frozen: ["Frozen forecast",
+      "The model records its prediction before it sees the answer. We keep that prediction and the inputs used to make it unchanged so we can grade the original decision fairly.",
+      s => "On 19 April the replay combined three equally weighted estimates into "+margin(frozen)+". Your outcome is "+margin(s.actual)+". Moving a slider changes the comparison or the next weights. The April forecast stays at "+margin(frozen)+"."],
+    replay: ["Historical replay",
+      "We step through old filings in date order, allowing the model to see only what was available at each step. These dates reconstruct a past decision.",
+      "19 April 2024 is the simulated forecast date. The quarter ended on 30 June. Infosys reported on 18 July and the replay allowed the result on 19 July."],
+    quarter: ["Quarter and target",
+      "A quarter is three months of business activity. The target is the quantity and time period we are trying to predict.",
+      "Here the target is owner profit margin from April through June 2024. March 2024 is the last quarter with a result available at the forecast date."],
+    margin: ["Owner profit margin",
+      "The share of revenue from operations that remains as profit attributable to the parent company's shareholders. Divide that profit by revenue and multiply by 100.",
+      "In the June filing, ₹6,368 crore of owner profit divided by ₹39,315 crore of revenue gives 16.1974%. That is about ₹16.20 of profit per ₹100 of sales."],
+    actual: ["Actual margin and reported outcome",
+      "The filing gives the answer against which we check the forecast. The slider lets you substitute a practice answer without editing any filing.",
+      s => "The June filing gives 16.1974%. The value being tested now is "+margin(s.actual)+". Reset replay restores the reported value and both learning settings."],
+    eligible: ["Eligible result and delayed feedback",
+      "A result becomes eligible when the rules allow the model to use it. The delay between the prediction and that moment is why we have to save the forecast.",
+      "The quarter ended on 30 June, but its result came later. Grading in this replay waits until 19 July 2024."],
+    hypothetical: ["Hypothetical experiment",
+      "A what-if calculation using a different outcome, learning rate or recovery share. Each change starts again with the three original estimates and equal weights.",
+      "Select Match frozen forecast to set the actual margin to 18.2700%. The combined forecast is exactly right, although each individual rule still misses."],
+    reset: ["Reset replay",
+      "Return the lab to its starting values. This page runs locally and cannot change the dashboard's saved forecasts.",
+      "Actual margin returns to 16.1974%, learning rate to 1.00 and recovery share to 10%."]
+  }],
+  ["The three rules", {
+    rule: ["Rule or expert",
+      "A formula that makes its own prediction. An ensemble combines several such predictions. Each rule earns a separate weight based on its own error.",
+      "The three rules here are Latest quarter, Four-quarter mean and Persistence. Their formulas stay fixed while the model learns how much to rely on each."],
+    estimate: ["Estimate",
+      "One rule's prediction for the target quarter. This column stays fixed when you change the outcome because the estimates came first.",
+      "The estimates are 21.0136%, 17.0863% and 16.7101%. Their average is the frozen forecast of 18.2700%."],
+    latest: ["Latest quarter",
+      "Assume the most recently reported margin continues for one more quarter. A one-time jump can make this rule too optimistic.",
+      s => "March 2024 gave 21.0136%. Repeating it for June misses your chosen outcome by "+s.errors[0].toFixed(4)+" pp."],
+    mean: ["Four-quarter mean",
+      "Add the four most recent quarterly margins and divide by four. Every quarter has the same influence even if its sales were different.",
+      "The margins were about 15.6724%, 15.9307%, 15.7286% and 21.0136%. The mean using the full figures was 17.0863%."],
+    persistence: ["Persistence",
+      "This rule asks how much of a past margin shift may last. It starts with the same quarter a year earlier and adds a fraction of the gap to the latest margin.",
+      s => "The rule carries about 19.43% of the gap from 15.6724% to 21.0136% into a June estimate of 16.7101%. Its next weight is "+pct(s.after[2])+". Those two percentages answer different questions."],
+    support: ["Support and tolerance",
+      "A tolerance says how small a margin difference we treat as noise. Support is the fraction of tested tolerances that still treat the original change as ongoing. Two small gaps in a row or a material reversal end it.",
+      "Between 0.20 and 0.50 pp, the initial shift stayed open for about 19.43% of the range. Persistence uses this fraction inside its estimate."],
+    initial: ["Initial weight and dashed line",
+      "The lab starts with one third of the total influence per rule. The vertical dashed line marks that starting share on every bar.",
+      "A bar extending past 33⅓% shows a rule gained influence. Three displayed values of 33.33% add to 99.99% only because of rounding."],
+    weight: ["Next weight and influence",
+      "A rule's share of the next combined forecast after the recovery step. A larger share gives that rule more influence. All shares together total 100%.",
+      s => "Persistence gets "+pct(s.after[2])+" of the next estimate. This number tells you how to mix the new estimates. It gives no probability of earning a stock return."],
+    blend: ["Weighted average or ensemble",
+      "Multiply each estimate by its share of the total and add the products. With equal shares, this is the ordinary average.",
+      "The first combination is (21.0136 + 17.0863 + 16.7101) ÷ 3 = 18.2700%. After learning, the model uses updated shares with fresh estimates for the next quarter."]
+  }],
+  ["Errors and learning controls", {
+    pp: ["Percent (%) and percentage points (pp)",
+      "Percent expresses a share out of 100. Percentage points measure the difference between two percentages. A rise from 10% to 12% is 2 pp, or 20% relative to the starting value.",
+      s => "The distance between "+margin(frozen)+" and "+margin(s.actual)+" is "+Math.abs(frozen-s.actual).toFixed(4)+" pp."],
+    miss: ["Forecast miss or absolute error",
+      "Take the distance between a prediction and the result, ignoring the sign. The top of the page uses the combined forecast. Each table row uses that rule's estimate.",
+      s => "The combined miss is "+Math.abs(frozen-s.actual).toFixed(4)+" pp. The Persistence rule alone misses by "+s.errors[2].toFixed(4)+" pp. Only its own miss determines its loss."],
+    loss: ["Loss or penalty",
+      "A measure of the cost of a mistake for learning. In this lab divide a rule's absolute miss by 2 pp and limit the result to 1. A smaller loss is better.",
+      s => "Persistence misses by "+s.errors[2].toFixed(4)+" pp. Its loss is "+s.loss[2].toFixed(5)+". A perfect rule has loss 0."],
+    cap: ["Loss cap and three large misses",
+      "The largest learning penalty is 1. A miss of 2 pp or more reaches this cap. The table still shows the full size of every miss.",
+      "Try three large misses sets the outcome to 14% and resets both learning controls. Even the closest estimate, 16.7101%, misses by more than 2 pp. All losses equal 1, so the starting weights stay equal."],
+    eta: ["Learning rate η (eta)",
+      "Controls how strongly the latest losses affect the scores. At zero, new errors have no influence. Higher values give a larger advantage to rules with smaller losses.",
+      s => "At η = "+s.eta.toFixed(2)+", Persistence subtracts "+(s.eta*s.loss[2]).toFixed(5)+" from its starting score. Try zero, then 3. The original estimates never change."],
+    rho: ["Recovery share ρ (rho)",
+      "The fraction of the final mixture that we split equally between all rules. This lets a rule recover from earlier mistakes. At 0% we keep the Softmax shares. At 100% all rules return to one third.",
+      s => "With recovery at "+pct(s.rho)+", Persistence keeps "+pct(1-s.rho)+" of its "+pct(s.q[2])+" Softmax share and receives "+pct(s.rho/3)+" of the whole mixture from the equal split. Its next weight is "+pct(s.after[2])+"."]
+  }],
+  ["The maths behind the table", {
+    log: ["ln or natural logarithm",
+      "The natural logarithm asks which power of e gives a number. Using it here lets us start from the rule's previous influence and subtract a penalty.",
+      "The starting share is ⅓, so ln(⅓) is about −1.09861. The negative value simply means the share is between zero and one."],
+    score: ["Score",
+      "A number used to compare rules before converting them into shares. Start with the natural logarithm of the initial weight and subtract the learning rate times the loss. A larger score gets more influence.",
+      s => "For Persistence, ln(⅓) − "+s.eta.toFixed(2)+" × "+s.loss[2].toFixed(5)+" gives "+s.scores[2].toFixed(5)+". A score of −1 is higher than −2."],
+    exp: ["exp and the exponential",
+      "exp(x) means e raised to the power x, where e is about 2.71828. It reverses ln. It turns any score into a positive number while preserving the order.",
+      "Subtracting the highest score from all three gives the best rule a shifted score of 0. Its exponential is 1. Applying the same shift to all scores leaves their final shares unchanged."],
+    softmax: ["Softmax and normalisation",
+      "Apply exp to each score and divide each result by the sum of all three. This converts competing scores into shares adding up to 100%. These are the intermediate shares before recovery.",
+      s => "After shifting the scores, Persistence gets "+s.mass[2].toFixed(5)+" out of "+s.total.toFixed(5)+", or "+pct(s.q[2])+". After recovery its share is "+pct(s.after[2])+"."],
+    learning: ["Machine learning (ML) and feedback",
+      "The model learns by changing the influence of its rules when a verified result arrives. A frozen call is graded once. This exercise repeats one example from the same starting point.",
+      "The historical model mixes numerical estimates of margin. The dashboard mixes business, market and news votes for up, stable or down. The two models keep separate histories."]
+  }]
+];
+
+const entries = new Map(glossary.flatMap(([,group])=>Object.entries(group)));
+const glossaryBox = find("glossary");
+const chips = new Map();
+function showTerm(key) {
+  const [name, meaning, example] = entries.get(key);
+  find("termName").textContent = name;
+  find("termMeaning").textContent = meaning;
+  find("termExample").textContent = typeof example==="function" ? example(current) : example;
+  for (const [id,button] of chips) button.setAttribute("aria-pressed",String(id===key));
+  glossaryBox.scrollTop = 0;
+}
+function filterTerms() {
+  const query = find("search").value.toLowerCase().trim();
+  let count = 0;
+  for (const [key,button] of chips) {
+    const [name,meaning] = entries.get(key);
+    button.hidden = !(key+" "+name+" "+meaning).toLowerCase().includes(query);
+    if (!button.hidden) count++;
+  }
+  for (const group of find("terms").children) {
+    group.hidden = !group.querySelector("button:not([hidden])");
+  }
+  find("empty").hidden = count>0;
+}
+for (const [title,terms] of glossary) {
+  const group = document.createElement("div");
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  group.appendChild(heading);
+  for (const [key,[label]] of Object.entries(terms)) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = () => showTerm(key);
+    chips.set(key,button);
+    group.appendChild(button);
+  }
+  find("terms").appendChild(group);
+}
+function openTerm(button) {
+  // A pointer or assistive click may leave focus elsewhere. Return to this label on close.
+  button.focus({preventScroll:true});
+  find("search").value = "";
+  filterTerms();
+  showTerm(button.dataset.term || "frozen");
+  glossaryBox.showModal();
+  glossaryBox.scrollTop = 0;
+}
+document.querySelectorAll("[data-term]").forEach(button => {
+  button.setAttribute("aria-haspopup","dialog");
+  button.onclick = () => openTerm(button);
+});
+find("guide").onclick = event => openTerm(event.currentTarget);
+find("close").onclick = () => glossaryBox.close();
+find("search").oninput = filterTerms;
+find("search").onkeydown = event => {
+  if (event.key==="Enter") find("terms").querySelector("button:not([hidden])")?.click();
+};
+find("rulePicker").onchange = explainRow;
 controls.forEach(input=>input.addEventListener("input",update));
-find("reset").onclick = ()=>{controls.forEach(input=>input.value=input.defaultValue);update()};
-find("cap").onclick = ()=>{find("reset").click();find("actual").value="14";update()};
+function reset(outcome) {
+  controls.forEach(input=>input.value=input.defaultValue);
+  if (outcome!==undefined) controls[0].value=outcome;
+  update();
+}
+find("reset").onclick = () => reset();
+find("match").onclick = () => reset(frozen.toFixed(4));
+find("cap").onclick = () => reset(14);
 update();
 </script>
 </body>
