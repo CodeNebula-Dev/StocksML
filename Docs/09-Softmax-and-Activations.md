@@ -8,6 +8,8 @@ Open `Model/softmax-lab.html` in a browser from the local project. The [lab sour
 
 ## 1 · Which part does what?
 
+This lesson follows the historical numerical learner. The [dashboard example](10-Automated-Feedback-and-Outcomes.md) applies the same principle to three discrete votes, with a separate rule for sources that have no signal. Changing the lab sliders leaves both saved models untouched.
+
 | Part | Question it answers | In StocksML today |
 | --- | --- | --- |
 | Forecast | What margin do we expect? | Average the latest, four-quarter mean and persistence estimates using current weights. |

@@ -65,6 +65,18 @@ def _growth(x, y):
     return 100 * (x / y - 1)
 
 
+def persistence(view):
+    """Measure the same four-quarter path for both the browser and the CLI."""
+    data = view.financials
+    if not data or data.financing or business(view)[0] in {"Insufficient evidence", "Stale financials"}:
+        return None
+    _, first, second, prior, latest = _periods(data)
+    if not (first and second and prior):
+        return None
+    path = [q.margin - first.margin for q in (second, prior, latest)]
+    return dict(reference=first.end, gap=path[-1], fraction=support(path, D("0.20"), D("0.50")))
+
+
 def _profit_change(current, earlier):
     if earlier.profit > 0 and current.profit >= 0:
         return f"{_growth(current.profit, earlier.profit):+.1f}%"
@@ -174,12 +186,10 @@ def render(view):
                          f"Net profit {_profit_change(latest, prior)}.")
         if data.missing:
             lines.append("Excluded incomplete columns · " + ", ".join(map(str, data.missing)) + ".")
-        if (first and second and prior and not data.financing
-                and label not in {"Insufficient evidence", "Stale financials"}):
-            path = [q.margin - first.margin for q in (second, prior, latest)]
-            fraction = support(path, D("0.20"), D("0.50"))
-            lines.append(f"Against {first.end}, the margin gap is {path[-1]:+.2f} pp. "
-                         f"The original shift remains open across {fraction:.1%} of the "
+        effect = persistence(view)
+        if effect:
+            lines.append(f"Against {effect['reference']}, the margin gap is {effect['gap']:+.2f} pp. "
+                         f"The original shift remains open across {effect['fraction']:.1%} of the "
                          "0.20–0.50 pp tolerance range. This measures rule sensitivity.")
         lines += ["", "Net profit may include minority interests. The historical owner-margin "
                   "learner uses a different accounting measure."]
@@ -214,5 +224,6 @@ def render(view):
         lines += ["", "Labels use headline text only. Check the linked reporting and company disclosures."]
     else:
         lines.append(view.issues["news"])
-    lines += ["", "Personal research snapshot. No price target, trade instruction or live model training."]
+    lines += ["", "Personal research snapshot. No price target or trade instruction. "
+                  "Tracked calls require independent owner results for grading."]
     return "\n".join(lines)

@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 62 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 63 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -110,12 +110,13 @@ For HCLTech September 2024, check [the issuer's three-quarter comparison on page
 
 For each new filing, retain its version, publication time with timezone, availability rule, original units, consolidation basis, source page and retrieval date. Preserve corrections separately. The current sample lacks a full archive of timestamped versions. Do not infer a historical publication minute from the PDF name.
 
-## 8 · News matching and the Softmax appendix
+## 8 · News matching, Softmax and abstaining experts
 
 | Citation key | Primary source | Why it matters |
 | --- | --- | --- |
 | `Broder1997` | [Broder · On the resemblance and containment of documents](https://doi.org/10.1109/SEQUEN.1997.666900) | Set overlap for identifying similar documents. We compare exact token sets in short headlines. The 48-hour window, number check and similarity threshold are our experimental choices. |
 | `Blanchard2019` | [Blanchard, Higham & Higham · Accurate computation of the log-sum-exp and softmax functions](https://arxiv.org/abs/1909.03469) | Numerical stability and shifting for the lab. The production update uses bounded losses and direct multiplication. |
+| `FreundSpecialists1997` | [Freund et al. · Using and combining predictors that specialize](https://doi.org/10.1145/258533.258616) | Background on experts that abstain. Our [forward experiment](../Docs/10-Automated-Feedback-and-Outcomes.md) preserves their mass during the evidence update and applies uniform sharing afterwards. |
 | `Guo2017` | [Guo et al. · On calibration of modern neural networks](https://proceedings.mlr.press/v70/guo17a.html) | Distinguish normalisation from calibration. A future classifier needs out-of-sample checks. Current expert weights quantify influence. |
 
 The [review protocol](../Docs/08-Automated-Data-and-News.md) links the current provider interfaces, permissions and limitations. They are operational references. The historical study sample remains the filing register in section 7.

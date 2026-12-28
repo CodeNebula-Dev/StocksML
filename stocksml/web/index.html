@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StocksML · Company research</title>
+<link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="shell bar">
+  <a href="/" class="brand" aria-label="StocksML home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#126952"/><path d="M8 24V16M14 24V11M20 24V15M26 24V7" stroke="#d1f5be" stroke-width="3" stroke-linecap="round"/></svg>Stocks<span>ML</span></a>
+  <nav aria-label="Workspace"><button id="research" class="active">Research</button><button id="record">Track record</button></nav>
+  <a class="lab" target="_blank" rel="noopener" href="/softmax">Softmax lab ↗</a>
+</div></header>
+<main class="shell">
+  <div class="searchrow">
+    <form id="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
+      <input id="symbol" aria-label="NSE symbol" required maxlength="36" autocomplete="off" placeholder="Enter an NSE symbol" spellcheck="false">
+      <button class="primary" id="submit">Review stock <span>→</span></button>
+    </form>
+    <div class="quick"><span>Try</span><button data-symbol="INFY">INFY</button><button data-symbol="RELIANCE">RELIANCE</button><button data-symbol="M&amp;M">M&amp;M</button></div>
+    <button class="link" id="walk">Learning example</button>
+  </div>
+  <div role="status" aria-live="polite" id="message"></div>
+  <div id="panel"></div>
+  <noscript>Enable JavaScript to run this local dashboard.</noscript>
+  <footer><span>StocksML · Personal research only</span><span>Forecasts are experimental. No trading recommendations.</span></footer>
+</main>
+</body>
+</html>

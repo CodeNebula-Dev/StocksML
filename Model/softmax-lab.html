@@ -87,7 +87,7 @@ footer{font-size:13px;color:var(--muted);margin:16px 0}
 </div>
 <small>Divide each absolute miss by 2 pp and cap at 1. Score = ln(⅓) − η × loss. Apply Softmax across scores. Then mix each share with the starting weight using <code>(1 − ρ) × share + ρ/3</code>.</small>
 </section>
-<footer>Rounded numbers from the StocksML historical replay. A weight measures influence on a margin estimate. It gives no stock return probability. Changes here affect only this page.</footer>
+<footer><strong>How this connects to the dashboard</strong> · This historical example combines three numerical forecasts. The dashboard applies the same weighting idea to three direction votes from business, market and news. Each uses its own errors. A weight measures influence, never the probability of a stock return. The lab uses rounded figures and cannot change saved forecasts.</footer>
 </main>
 <script>
 "use strict";

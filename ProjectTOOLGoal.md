@@ -2,7 +2,7 @@
 
 [Project home](README.md) · [Source](01-Source.md) · [Parameters](02-Parameters.md) · [Case study](03-Case-Study.md) · [Implementation plan](04-Implementation-Plan.md)
 
-**Phase 1 · Source** — Product proposal for Indian equities on the NSE. The interface and models described here are planned work.
+**Phase 1 · Source** — Product proposal for Indian equities on the NSE. Launch the implemented [dashboard and direction tracker](Docs/10-Automated-Feedback-and-Outcomes.md) with `python3 -m stocksml.dashboard`. The broader valuation, comparison and return experiments below remain planned work.
 
 ## Our goal
 
@@ -107,7 +107,7 @@ Use one Python calculation engine for the command line, the dashboard and the ex
 | Prepare data | Python, pandas and pytest | Standardise company IDs, periods, currency, units and timestamps. Check ratios against hand calculations and test splits, dividends and corrections. |
 | Keep historical versions | Parquet files and [DuckDB](https://duckdb.org/docs/current/guides/file_formats/parquet_import) | Store dated observations locally. Query the latest version of each fact that was available at the requested cutoff. |
 | Analyse news | Manual labels and matching rules first, then an optional language model | Extract the company, event, metric, comparison period and supporting passage. Group repeated coverage and flag claims requiring review. Python performs the arithmetic. |
-| Build the interface | [Streamlit and Plotly](https://docs.streamlit.io/develop/api-reference/charts/st.plotly_chart) | Start with a local browser app. Connect chart selections to the event list and reuse the report calculations in every tab. |
+| Build the interface | Local Python server, HTML, CSS, JavaScript and SVG | Reuse the report calculations in a private browser app. The current version needs no additional packages. |
 | Test predictions | [scikit-learn linear models](https://scikit-learn.org/stable/modules/linear_model.html) | Use logistic regression for probabilities and ridge regression for longer-term return estimates. Compare against simple reference forecasts. |
 | Preserve the research | Markdown, Obsidian and Git | Save each dated report with its sources, assumptions, formula version and next review. Mirror project notes using the [existing sync workflow](README.md). Keep credentials and restricted data out of Git. |
 

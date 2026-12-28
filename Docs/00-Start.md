@@ -21,6 +21,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [7 · Paper methods](07-Paper-Methods.md) | Which algorithms enter the paper, and what can we claim? | Use the paired comparisons to separate the effect of learning from the effect of persistence. |
 | [8 · Automated data and news](08-Automated-Data-and-News.md) | How does a ticker become a judgement? | Compare a company winning an order with a company placing one. |
 | [9 · Softmax and activations](09-Softmax-and-Activations.md) | Why does the learning update contain Softmax? | Change an outcome in the offline lab and calculate the new weights. |
+| [10 · Automated feedback and outcomes](10-Automated-Feedback-and-Outcomes.md) | How does a real call become a graded outcome? | Run `python3 -m stocksml.dashboard`, reveal the example result and trace the next vote. |
 
 ## What actually runs
 
@@ -59,4 +60,4 @@ Corrections enter the evidence available for later windows. Only first releases 
 
 This first model adapts only the weights for one numerical judgement. It learns from the errors of earlier numerical forecasts against filings. Previous opinions, ratings, news sentiment and later outcomes have no place in the current inputs. A numerical miss does not prove that an explanation was wrong. A direction hit does not prove why the margin moved.
 
-For a future written judgement, freeze the company, claim, metric, reference, unit, target period, version policy and evidence cutoff first. For example, “next quarter's margin will exceed this quarter's” has a clear test. “Management looks strong” needs a measurable definition before it can receive any feedback. Evaluate operating claims, stock returns and event attribution separately.
+The dashboard now freezes a separate directional call based on business, market and headline signals. A claim like “management looks strong” still needs a measurable definition before it can receive feedback. Evaluate operating claims, stock returns and event attribution separately.

@@ -1,13 +1,29 @@
 # StocksML
 
 **Phase 1 · Source**  
-Indian equities on the NSE · Current company reviews and historical forecast experiments
+Indian equities on the NSE · Company reviews, forward tracking and historical forecast experiments
 
 **What impact did a change leave behind, how long has it lasted, and what does it mean at the price being paid?** StocksML aims to form a fresh judgement from the evidence available on each research date. We will evaluate forecast performance separately on unseen data.
 
 Start with the [Infosys case study](03-Case-Study.md). How much did the company earn for its shareholders per ₹100 of sales? Use the financial statements to form a view on whether that level could last, then compare it with the headlines.
 
-## Look up a company now
+## Open the dashboard
+
+From the project directory, run the following with Python 3.9 or later. It opens a private browser interface at `http://127.0.0.1:8765`.
+
+```sh
+python3 -m stocksml.dashboard
+```
+
+1. Select **Reveal result** on the fictional example. See how a missed forecast changes the next decision without changing the original.
+2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews automatically save a forecast of next quarter's **owner-margin direction**.
+3. Open **Feedback** to see the votes and **Track record** to see pending calls and grades by company. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
+
+**To grade real calls**, keep the app running and supply reviewed [filing CSVs](Docs/01-Data-Engine.md) in `data/private/outcomes/` or set `TEJHQ_API_KEY` in the launching environment for [online quarterly results](https://tejhq.dev/results). The free key supplies only the latest quarter. Capture the reference quarter before the next release. Missing results leave calls pending. A new eligible outcome triggers scoring, reweighting and a fresh review when the following quarter is open. Press Ctrl+C to stop and rerun to resume.
+
+For a temporary connection, use `python3 -m stocksml.dashboard --ask-key` and enter the key at the hidden terminal prompt. It stays in memory for the session. The [feedback methods and worked example](Docs/10-Automated-Feedback-and-Outcomes.md) explain the thresholds, scope, data requirements, limitations and paper evaluation. Records stay in `data/private/forward.sqlite3`. No key or internet connection is needed to explore the fictional example.
+
+## Look up a company in the terminal
 
 From the project directory, use Python 3.9 or newer with internet access. No packages or API keys are required. Enter a single NSE company symbol at the prompt or supply it directly.
 
@@ -16,6 +32,8 @@ python3 -m stocksml
 python3 -m stocksml RELIANCE
 python3 -m stocksml 'M&M'
 ```
+
+Add `--track` to save a current call to the dashboard ledger. Run `python3 -m stocksml.dashboard --check` for one results check. The default terminal lookup stays transient.
 
 The [automated review](Docs/08-Automated-Data-and-News.md) compares quarterly sales, net profit and margins, checks closing prices and volume, and identifies risks or opportunities in the last seven days of headlines. Start with the dated figures, then follow the specific question and article links. Coverage varies. The judgement uses transparent rules and can withhold a conclusion. It provides no price target or trading signal.
 

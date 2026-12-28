@@ -1,5 +1,7 @@
 # StocksML model card · owner-margin-v1
 
+For the dashboard's **owner-direction-v1** model, read the [forward model specification](../Docs/10-Automated-Feedback-and-Outcomes.md). It predicts up, stable or down from business, market and headline votes. This page covers the separate numerical replay.
+
 [Project](../README.md) · [Training and activation](01-Training-and-Activation.md) · [Try another company and check news coverage](02-Stocks-and-News.md) · [Paper methods](../Docs/07-Paper-Methods.md)
 
 **What does the model predict?** It estimates how much profit a company's shareholders will earn per ₹100 of revenue from operations in the next reported quarter. It also says whether that margin is expected to rise, fall or stay flat relative to the latest reported quarter. A forecast of 16% means about ₹16 of owner profit per ₹100 of sales. It says nothing about a 16% stock return.
@@ -10,7 +12,7 @@
 | What does it train on? | Errors of earlier forecasts compared with the first eligible quarterly results for the **same company**. |
 | Which activation function does it use? | **None.** There are no neural layers. The output is a weighted average. The learning rule uses exponential weighting and a small adjustment toward equal weights. |
 | Can I enter any ticker? | Try `python3 -m stocksml RELIANCE` for a current review subject to source coverage. Training a new company requires a CSV with dated, reviewed filings. |
-| Does the forecast use current prices or news? | Only the [separate on-demand review](../Docs/08-Automated-Data-and-News.md) uses prices and headlines. The forecast reads the local archive. |
+| Does this numerical forecast use current prices or news? | It reads the local filing archive. The [current review](../Docs/08-Automated-Data-and-News.md) and the dashboard's separate direction forecast use market evidence and headlines. |
 | What does “current” mean? | The latest filing eligible at the chosen historical cutoff. Check the quarter and its availability date. A later cutoff alone cannot refresh the archive. |
 
 ## What counts as training data?

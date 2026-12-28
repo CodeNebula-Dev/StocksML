@@ -113,6 +113,8 @@ The [data and headline algorithm](08-Automated-Data-and-News.md) specifies issue
 
 ## Reproduce the draft
 
+The [forward feedback supplement](10-Automated-Feedback-and-Outcomes.md) describes the newer three-class target, specialist votes, delayed updates, equal-vote comparison and missing outcomes. Keep its real-time record, clocks and denominators separate from this numerical replay.
+
 Run from the project root at the linked revision. The tests include 23,430 comparisons of the [interval algorithm](https://github.com/CodeNebula-Dev/StocksML/blob/8ecfbe328f9ce60c45b36cdcbe543d25d6f62c65/stocksml/impact.py) against direct tracking. These check implementation agreement. The forecast experiment addresses a separate empirical question.
 
 ```sh

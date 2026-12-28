@@ -32,17 +32,37 @@ def main():
                         help="Last quarter for the fictional DEMO (default 6)")
     parser.add_argument("--threshold",
                         help="Band in percentage points, or rupees for DEMO (default 0.50)")
+    parser.add_argument("--track", action="store_true",
+                        help="Save a prospective owner-margin direction call in the dashboard ledger")
     args = parser.parse_args()
     if not args.symbol:
         if sys.stdin.isatty():
             args.symbol = input("NSE symbol · ").strip().upper()
         if not args.symbol:
             parser.error("Enter an NSE company symbol.")
+    if args.track and (args.as_of is not None or args.symbol == "DEMO"):
+        parser.error("--track requires a current company review.")
     try:
         if args.symbol != "DEMO" and args.as_of is None:
             if args.through is not None or args.threshold is not None:
                 parser.error("--through and --threshold apply only to offline research.")
             from .judgement import lookup, render
+            if args.track:
+                from .feedback import direction
+                from .tracker import Tracker
+                review, state, record = Tracker().review(args.symbol)
+                _display(render(review))
+                print("\n## Forecast tracking\n")
+                for warning in state["warnings"]:
+                    print(warning)
+                if record:
+                    print(record["note"] or "No new call.")
+                    if record["history"]:
+                        call = record["history"][0]
+                        print(f"Latest saved call · {call['target']} · Owner margin {direction(call['call'])}")
+                        print(f"{record['pending']} pending · {record['hits']} correct in {record['graded']} graded.")
+                print("Run python3 -m stocksml.dashboard to monitor results.")
+                return 0 if review.financials and not state["failed"] else 1
             review = lookup(args.symbol)
             _display(render(review))
             return 0 if review.financials else 1

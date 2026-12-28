@@ -31,6 +31,8 @@ The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and r
 
 ### Remaining manual research
 
+The [local dashboard and feedback experiment](Docs/10-Automated-Feedback-and-Outcomes.md) now freeze directional calls, ingest eligible owner results and update company weights. The next validation milestone is a prospective cohort with complete reference filings, a verified release calendar and prespecified equal-weight and no-news controls.
+
 1. Use the [TCS statement](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) to calculate revenue growth, owner profit growth and margin before opening the answer table. Inspect the earlier year’s legal settlement as a possible distortion.
 2. Repeat with [HCLTech](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-04/Audited-Financial-Results-for-the-quarter-and-year-ended-March-31-2025.pdf#page=22). Explain how a firm can lead in profit growth and still have the lowest margin among the three.
 3. For each company, locate a dated disclosure and a contemporaneous news report. Write the claims in comparable units and record the prior expectation if available. Complete the remaining ratios, including the share-count and quote dates.

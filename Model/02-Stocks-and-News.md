@@ -8,6 +8,7 @@
 
 | What you want | What works today |
 | --- | --- |
+| Review, freeze and grade a forecast | Run `python3 -m stocksml.dashboard` or add `--track` to a current terminal review. Follow the [results setup](../Docs/10-Automated-Feedback-and-Outcomes.md). |
 | See how a past margin change persisted | `python3 -m stocksml INFY --as-of 2025-10-17` runs the original impact study. Its company choices are INFY, TCS and HCLTECH. DEMO runs a fictional cost example. |
 | Replay all companies in the bundled filing archive | `python3 -m stocksml.learn --as-of 2026-04-24` estimates margins and grades each result once it becomes eligible. |
 | Replay a different company | Use `--data` with a CSV containing its reviewed filings. The learning command reads the symbols from the file. |

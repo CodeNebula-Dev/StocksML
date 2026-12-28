@@ -38,7 +38,7 @@ class SameOrigin(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch(url):
+def fetch(url, *, results_key=None):
     """Retrieve a bounded response from a fixed provider with certificate checks."""
     parsed = urlsplit(url)
     if parsed.scheme != "https" or parsed.netloc not in HOSTS:
@@ -50,6 +50,11 @@ def fetch(url):
         opener = build_opener(SameOrigin(), HTTPSHandler(context=context))
         req = Request(url, headers={"User-Agent": "StocksML/1.0 (personal quarterly research)",
                                     "Accept-Encoding": "identity"})
+        if results_key:
+            if parsed.netloc != "api.tejhq.dev" or parsed.path != "/v1/results":
+                raise Unavailable("Unexpected quarterly results endpoint.")
+            # Never forward credentials on a redirect, even on the same host.
+            req.add_unredirected_header("Authorization", "Bearer " + results_key)
         with opener.open(req, timeout=10) as response:
             raw = response.read(LIMIT + 1)
         if len(raw) > LIMIT:

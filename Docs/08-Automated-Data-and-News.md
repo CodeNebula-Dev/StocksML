@@ -6,6 +6,8 @@
 
 ## Try it
 
+For a browser interface with optional online results, run `python3 -m stocksml.dashboard`. The [feedback guide](10-Automated-Feedback-and-Outcomes.md) explains how a tracked review freezes a separate directional forecast and how independent owner results grade it. The following standalone review commands keep no forecast ledger.
+
 From the project folder, use Python 3.9+ with internet access. The command prompts for a symbol if you leave it out in a terminal. Each run makes a fresh request for one company. There is no background polling, API key or installation step.
 
 ```sh
