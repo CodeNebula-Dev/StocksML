@@ -25,6 +25,10 @@ The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and r
 
 **Next data work.** Bring TCS and HCLTECH through the same end date as INFY, reconcile corrections and test a permitted timestamped source against the reviewed sample. Keep the first experiment frozen. Use a separate ledger when adding historical coverage to a previously completed period.
 
+### On-demand company review
+
+`python3 -m stocksml RELIANCE` now collects quarterly results, daily closes, volume and dated headlines for a [personal review](Docs/08-Automated-Data-and-News.md). The next step is to verify issuer matches and event roles against labelled disclosures and measure missed events. For a forecasting study, obtain permission to archive timestamped versions and [test the extra information on matched dates](research/Paper-Plan.md).
+
 ### Remaining manual research
 
 1. Use the [TCS statement](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) to calculate revenue growth, owner profit growth and margin before opening the answer table. Inspect the earlier year’s legal settlement as a possible distortion.

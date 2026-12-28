@@ -58,6 +58,8 @@ $$
 
 This is a way to write the **intermediate weight normalisation**. The code computes it by multiplication and division. The 10% sharing step comes afterwards. The margin forecast itself is a weighted average. These weights measure influence on a numerical forecast, so 35.17% does not mean a 35.17% chance of success.
 
+Try the [Softmax and activation lesson](../Docs/09-Softmax-and-Activations.md) for the sigmoid relationship, temperature, gradients and a Python check against the actual update. Open `Model/softmax-lab.html` locally to experiment without changing the model.
+
 ## Step 3 · Apply the weights to new evidence
 
 The next window drops 10.00% and adds 10.10%. The new estimates are 10.1000%, 10.3875% and 10.1000%. The new weights produce **10.1929%** for the following quarter. The earlier 10.2958% forecast stays on record. One observation can change the input window and the weights at the same time.

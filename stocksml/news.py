@@ -1,0 +1,212 @@
+"""Company-specific headline evidence. No article downloads, ratings or price targets."""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+import re
+from urllib.parse import urlencode, urlsplit
+import xml.etree.ElementTree as ET
+
+from .market import Unavailable, fetch
+
+WINDOW = timedelta(days=7)
+ALIASES = {
+    "TCS": ("TCS",), "HCLTECH": ("HCLTech", "HCL Tech"), "RELIANCE": ("RIL",),
+    "LT": ("L&T",), "M&M": ("M&M",), "SBIN": ("SBI",), "ITC": ("ITC",),
+    "HINDUNILVR": ("HUL",), "BHARTIARTL": ("Airtel",), "WIPRO": ("Wipro",),
+}
+# Patterns describe questions to check. Direction is deliberately conservative.
+RULES = (
+    ("Regulation", r"penalt(?:y|ies)|fined|probe|lawsuit|investigation|fraud|tax demand|recall|sanction|ban|show cause",
+     "Check the filing for the amount, status and potential cash cost."),
+    ("Operations", r"shutdown|outage|strike|disruption|explosion|breach|fire|layoffs?",
+     "Check delivery delays, downtime and remediation costs."),
+    ("Orders", r"contracts?|orders?|tender|deals?|mandate",
+     "Identify buyer and supplier, delivery dates and costs before inferring a sales impact."),
+    ("Earnings", r"earnings|revenue|sales|profit|guidance|results|margin|losses?|pat|ebitda",
+     "Check the comparison period, operating margin and exceptional items."),
+    ("Investment", r"acqui\w+|merger|stake|invests?|investment|expands?|expansion|capex|partnership|launch\w*|divest\w*",
+     "Check funding needs and the timing of any new cash flow."),
+    ("Capital", r"dividends?|buyback|rights issue|bonus issue|stock split|fundrais\w*",
+     "Check the payout, share count and ex-date before interpreting price changes."),
+    ("Leadership", r"resigns?|resignation|steps down|ceo|cfo|chief executive|appoint\w*",
+     "Check the effective date and any change to guidance."),
+)
+CHECKS = {topic: question for topic, _, question in RULES}
+CHECKS["Context"] = "Look for a dated company disclosure before drawing a conclusion."
+OPINION = re.compile(r"\b(?:price target|target price|should you|buy or sell|stocks? to (?:buy|watch)|"
+                     r"technical analysis|brokerage|analysts?|top picks?|multibagger|rating|buy call)\b", re.I)
+BOILERPLATE = re.compile(r"\b(?:stock price, news|share price (?:today|live)|live updates?|"
+                         r"open interest|option chain|put options?|call options?|(?:above|below) strike|strike price|"
+                         r"stock price today|share price target|52.week (?:high|low)|historical prices)\b", re.I)
+UNCERTAIN = re.compile(r"\b(?:not|no|never|denies|denied|deny|unlikely|may|might|could|rumou?rs?|"
+                       r"plans?|eyes?|weighs?|expected|consider\w*|talks|reportedly|likely|preview|seeks?|"
+                       r"quash\w*|withdraw\w*|dismiss\w*|overturn\w*|cleared|avoids?|refutes?)\b|\?", re.I)
+# Require a direct grammatical subject for a directional label. Ambiguity stays visible.
+SUBJECT = r"\bissuer (?:s )?(?:(?:q[1-4]|fy[0-9]+|quarterly|consolidated|net|reports?|posts?|a|an) ){0,5}"
+DECLINE = re.compile(r"\b(?:profit|revenue|sales|margin|pat) (?:fall\w*|drop\w*|declin\w*|slip\w*|down|plung\w*)\b")
+INCREASE = re.compile(r"\b(?:profit|revenue|sales|margin|pat) (?:ris\w*|surge\w*|grow\w*|up|jump\w*|climb\w*)\b")
+RISK = re.compile(SUBJECT + r"(?:(?:faces |gets |receives |under |hit by |served |a |rs |crore |[0-9]+ ){0,7}"
+                  r"(?:fined|fraud|shutdown|outage|tax demand|penalt(?:y|ies)|investigation|"
+                  r"probe|lawsuit|recall|show cause|breach|layoffs?|cuts? guidance|loses? (?:a )?contract)|"
+                  + DECLINE.pattern + r")\b")
+SUPPORT = re.compile(SUBJECT + r"(?:(?:wins?|bags?|secures?|lands?)\b.{0,55}\b(?:orders?|contracts?|deals?|mandate)|"
+                     r"raises? guidance|" + INCREASE.pattern + r")\b")
+OTHER = {
+    "M&M": r"mahindra and mahindra (?:financial|finance)|m and m (?:financial|finance)",
+    "SBIN": r"sbi (?:life|cards?|mutual|general)|sbi mf",
+    "TCS": r"tcs (?:london |new york )?marathon|tax collected at source",
+    "ITC": r"itc hotels|input tax credit",
+    "HDFCBANK": r"hdfc bank subsidiary",
+    "LT": r"l and t (?:finance|technology|tech services|mutual|semiconductor)",
+}
+CONFLICT = re.compile(r"\b(?:despite|but|irregularities|while|amid|however|allegations|recap|whereas)\b", re.I)
+
+
+@dataclass(frozen=True)
+class Item:
+    published: datetime
+    title: str
+    publisher: str
+    url: str
+    topic: str
+    signal: str
+
+
+@dataclass(frozen=True)
+class News:
+    items: tuple
+    source: str
+    duplicates: int
+    excluded: int
+
+
+def _words(text):
+    return " ".join(re.findall(r"[^\W_]+", text.casefold().replace("&", " and ").replace("’", "")))
+
+
+def names_for(symbol, name):
+    primary = re.sub(r"\s+(?:Ltd\.?|Limited)$", "", name, flags=re.I).strip()
+    return tuple(dict.fromkeys((primary, *ALIASES.get(symbol, ()))))
+
+
+def _matches(title, aliases):
+    text = " " + _words(title) + " "
+    for name in aliases:
+        term = _words(name)
+        if not term or " " + term + " " not in text:
+            continue
+        if len(term) < 4 and not re.search(r"(?<!\w)" + re.escape(name.upper()) + r"(?!\w)", title):
+            continue
+        return True
+    return False
+
+
+def classify(title, aliases):
+    text = _words(title)
+    for alias in sorted(aliases, key=len, reverse=True):
+        text = re.sub(r"\b" + re.escape(_words(alias)) + r"\b", "issuer", text)
+    topic = next((label for label, pattern, _ in RULES
+                  if re.search(r"\b(?:" + pattern + r")\b", title, re.I)), "Context")
+    if UNCERTAIN.search(title):
+        return topic, "Unconfirmed"
+    risk, support = bool(RISK.search(text)), bool(SUPPORT.search(text))
+    if (risk or support) and CONFLICT.search(title):
+        return topic, "Mixed"
+    if (risk and support) or (risk and INCREASE.search(text)) or (support and DECLINE.search(text)):
+        return topic, "Mixed"
+    if risk:
+        return topic, "Risk to check"
+    if support:
+        return topic, "Potential support"
+    return topic, "Context"
+
+
+def _signature(title, aliases):
+    text = " " + _words(title) + " "
+    for name in aliases:
+        text = text.replace(" " + _words(name) + " ", " ")
+    return frozenset(text.split()) - {"a", "an", "in", "at", "by", "the", "on", "of", "for", "to", "and"}
+
+
+def _duplicates(item, words, kept):
+    for other, previous in kept:
+        if other.url == item.url or _words(item.title) == _words(other.title):
+            return True
+        if (other.published - item.published > timedelta(hours=48)
+                or other.topic != item.topic or other.signal != item.signal):
+            continue
+        if {w for w in words if w.isdigit()} != {w for w in previous if w.isdigit()}:
+            continue
+        if len(words & previous) >= 3 and len(words & previous) / len(words | previous) >= 0.65:
+            return True
+    return False
+
+
+def parse_feed(body, aliases, now, url, symbol):
+    if re.search(r"<!DOCTYPE|<!ENTITY", body, re.I):
+        raise Unavailable("Unsupported news document.")
+    try:
+        channel = ET.fromstring(body).find("channel")
+    except ET.ParseError as exc:
+        raise Unavailable("News feed could not be read.") from exc
+    if channel is None:
+        raise Unavailable("News feed did not contain an RSS channel.")
+    rows = channel.findall("item")
+    relevant = []
+    valid = 0
+    for row in rows:
+        try:
+            instant = parsedate_to_datetime(row.findtext("pubDate", ""))
+            if instant.tzinfo is None:
+                continue
+            published = instant.astimezone(timezone.utc)
+            link = row.findtext("link", "").strip()
+            parts = urlsplit(link)
+            if (parts.scheme != "https" or parts.netloc != "news.google.com"
+                    or not parts.path.startswith(("/rss/articles/", "/articles/", "/read/"))
+                    or not link.isascii() or not link.isprintable() or re.search(r'[\s()<>"]', link)):
+                continue
+        except (TypeError, ValueError, OverflowError):
+            continue
+        publisher = " ".join(row.findtext("source", "").split())
+        title = " ".join(row.findtext("title", "").removesuffix(" - " + publisher).split())
+        if not title or not publisher or len(title) > 400 or len(publisher) > 120:
+            continue
+        valid += 1
+        if (not now - WINDOW <= published <= now or not _matches(title, aliases)
+                or (symbol in OTHER and re.search(OTHER[symbol], _words(title)))
+                or OPINION.search(title) or BOILERPLATE.search(title)):
+            continue
+        relevant.append(Item(published, title, publisher, link, *classify(title, aliases)))
+    if rows and not valid:
+        raise Unavailable("No readable timestamped items in returned feed.")
+    kept = []
+    for item in sorted(relevant, key=lambda i: (i.published, i.url), reverse=True):
+        words = _signature(item.title, aliases)
+        if not _duplicates(item, words, kept):
+            kept.append((item, words))
+    return News(tuple(i for i, _ in kept), url, len(relevant) - len(kept), len(rows) - len(relevant))
+
+
+def headlines(symbol, name, now, get=fetch):
+    names = names_for(symbol, name)
+    query = " OR ".join('"' + alias.replace('"', '') + '"' for alias in names)
+    url = "https://news.google.com/rss/search?" + urlencode(
+        {"q": query + " when:7d", "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
+    return parse_feed(get(url), names, now, url, symbol)
+
+
+def selected(items):
+    """Make the headline evidence used by the judgement fully visible."""
+    latest = items[:2]
+    rest = sorted(items[2:], key=lambda i: (i.signal not in {"Risk to check", "Mixed", "Potential support"},
+                                            i.topic == "Context"))
+    visible = list(latest)
+    for item in rest:
+        if len(visible) == 6:
+            break
+        if item.signal in {"Context", "Unconfirmed"} and any(x.topic == item.topic for x in visible):
+            continue
+        visible.append(item)
+    return tuple(visible)

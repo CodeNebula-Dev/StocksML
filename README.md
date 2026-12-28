@@ -1,11 +1,25 @@
 # StocksML
 
 **Phase 1 · Source**  
-Indian equities on the NSE · Research and learning · No live forecasts
+Indian equities on the NSE · Current company reviews and historical forecast experiments
 
 **What impact did a change leave behind, how long has it lasted, and what does it mean at the price being paid?** StocksML aims to form a fresh judgement from the evidence available on each research date. We will evaluate forecast performance separately on unseen data.
 
 Start with the [Infosys case study](03-Case-Study.md). How much did the company earn for its shareholders per ₹100 of sales? Use the financial statements to form a view on whether that level could last, then compare it with the headlines.
+
+## Look up a company now
+
+From the project directory, use Python 3.9 or newer with internet access. No packages or API keys are required. Enter a single NSE company symbol at the prompt or supply it directly.
+
+```sh
+python3 -m stocksml
+python3 -m stocksml RELIANCE
+python3 -m stocksml 'M&M'
+```
+
+The [automated review](Docs/08-Automated-Data-and-News.md) compares quarterly sales, net profit and margins, checks closing prices and volume, and identifies risks or opportunities in the last seven days of headlines. Start with the dated figures, then follow the specific question and article links. Coverage varies. The judgement uses transparent rules and can withhold a conclusion. It provides no price target or trading signal.
+
+The lookup sends the symbol to Screener and TejHQ and the verified name and aliases to Google News. Use it for personal viewing under the [source conditions](01-Source.md). It keeps responses in memory. Current tables and headlines never enter historical training.
 
 ## Watch a model learn
 
@@ -23,11 +37,13 @@ Find the INFY forecast for June 2024. On the 18th it is pending. On the 19th the
 
 **First replay.** The [report](reports/Adaptive-2026-04-24.md) scores 19 predictions and leaves three pending. The adaptive model's mean absolute error of 1.1219 pp exceeded the four-quarter mean's 0.9610 pp. These companies and dates are development examples. We have no independent evidence of predictive advantage.
 
-Use the [data engine guide](Docs/01-Data-Engine.md) for the CSV format, SQLite history, automatic local folder watcher and JSON export. Reviewed files supply the facts. There is no live feed. Keep private data inside `data/private/`.
+Use the [data engine guide](Docs/01-Data-Engine.md) for the CSV format, SQLite history, automatic local folder watcher and JSON export. Reviewed files supply the historical facts. Keep private data inside `data/private/`.
+
+Read [Softmax and activations](Docs/09-Softmax-and-Activations.md) and open `Model/softmax-lab.html` locally in a browser from the [project folder](https://github.com/CodeNebula-Dev/StocksML/tree/main/Model). Experiment with the reported outcome and learning rate to see which rule gains influence.
 
 ## Run the original impact experiment
 
-From the project root, use Python 3.9 or later. The prototype runs offline with the standard library. Open the [example report](reports/INFY-2025-10-17.md) or run the following commands.
+The historical experiments run offline with the standard library. Open the [example report](reports/INFY-2025-10-17.md) or run the following commands.
 
 ```sh
 python3 -m stocksml INFY --as-of 2025-04-21

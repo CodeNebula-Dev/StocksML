@@ -4,6 +4,8 @@
 
 **A quarter ends before we can use its results.** For the Infosys quarter ending 30 June 2024, the [company announced results](https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q1.html) on 18 July. With date-only evidence, the research convention waits until 18:00 IST on the next trading day. On 18 July our June target is pending. On 19 July its [first result](https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q1/documents/q1-fy25-financial-results-auditorsreports.pdf#page=11) can teach the model.
 
+For an online review of a single ticker, see [Automated data and news](08-Automated-Data-and-News.md). The rest of this lesson covers the offline filing archive and the learner's historical information limits.
+
 ## Run two cutoffs
 
 ```sh

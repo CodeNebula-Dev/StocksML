@@ -19,6 +19,8 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [5 · The research question](05-Research-and-Novelty.md) | How much came from today's evidence and how much from earlier learning? | Separate those effects in a real forecast and design a test that could disprove the benefit. |
 | [6 · Lab notebook](06-Worked-Replay.md) | Can I trace each number from a filing to the next forecast? | Replay a sequence, explain each transition and verify the tests. |
 | [7 · Paper methods](07-Paper-Methods.md) | Which algorithms enter the paper, and what can we claim? | Use the paired comparisons to separate the effect of learning from the effect of persistence. |
+| [8 · Automated data and news](08-Automated-Data-and-News.md) | How does a ticker become a judgement? | Compare a company winning an order with a company placing one. |
+| [9 · Softmax and activations](09-Softmax-and-Activations.md) | Why does the learning update contain Softmax? | Change an outcome in the offline lab and calculate the new weights. |
 
 ## What actually runs
 

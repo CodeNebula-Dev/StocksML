@@ -1,25 +1,52 @@
-"""Run historical research examples from the project root."""
+"""Look up one NSE company now, or run the original offline research examples."""
 
 import argparse
+import csv
+import os
+import re
+import sys
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from .reports import company_report, cost_report
 
 
+def _display(report):
+    """Keep long article URLs clickable in terminals and intact in plain Markdown."""
+    if sys.stdout.isatty() and os.environ.get("TERM") != "dumb":
+        def hyperlink(match):
+            label, url = match.groups()
+            return f"\033]8;;{url}\033\\{label} ↗\033]8;;\033\\"
+        report = re.sub(r"(?<!\\)\[((?:\\.|[^\[\]\\\n])+)\]\((https://[!-~]+?)\)", hyperlink, report)
+    print(report)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="python3 -m stocksml",
-                                     description="Generate a StocksML Markdown report offline.")
-    parser.add_argument("symbol", type=str.upper, choices=("INFY", "TCS", "HCLTECH", "DEMO"))
+                                     description=__doc__)
+    parser.add_argument("symbol", type=str.upper, nargs="?",
+                        help="NSE equity symbol for a current lookup, or DEMO for fictional costs")
     parser.add_argument("--as-of", type=date.fromisoformat, metavar="YYYY-MM-DD",
-                        help="Research cutoff at 18:00 IST, required for a company")
+                        help="Offline impact study only (INFY, TCS, HCLTECH) at 18:00 IST")
     parser.add_argument("--through", type=int, choices=range(1, 7),
                         help="Last quarter for the fictional DEMO (default 6)")
-    parser.add_argument("--threshold", default="0.50",
+    parser.add_argument("--threshold",
                         help="Band in percentage points, or rupees for DEMO (default 0.50)")
     args = parser.parse_args()
+    if not args.symbol:
+        if sys.stdin.isatty():
+            args.symbol = input("NSE symbol · ").strip().upper()
+        if not args.symbol:
+            parser.error("Enter an NSE company symbol.")
     try:
-        threshold = Decimal(args.threshold)
+        if args.symbol != "DEMO" and args.as_of is None:
+            if args.through is not None or args.threshold is not None:
+                parser.error("--through and --threshold apply only to offline research.")
+            from .judgement import lookup, render
+            review = lookup(args.symbol)
+            _display(render(review))
+            return 0 if review.financials else 1
+        threshold = Decimal(args.threshold if args.threshold is not None else "0.50")
         if not threshold.is_finite() or threshold < 0:
             parser.error("Threshold must be finite and non-negative.")
         if args.symbol == "DEMO":
@@ -27,13 +54,13 @@ def main():
                 parser.error("Use --through for DEMO.")
             report = cost_report(args.through or 6, threshold)
         else:
-            if args.as_of is None or args.through is not None:
-                parser.error("A company requires --as-of YYYY-MM-DD and does not use --through.")
+            if args.symbol not in ("INFY", "TCS", "HCLTECH") or args.through is not None:
+                parser.error("The offline --as-of study covers INFY, TCS and HCLTECH without --through.")
             report = company_report(args.symbol, args.as_of, threshold)
-    except (InvalidOperation, ValueError, OSError) as error:
+    except (InvalidOperation, ValueError, OSError, csv.Error) as error:
         parser.error(str(error))
     print(report)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -105,7 +105,11 @@ Use these keys from the [BibTeX library](https://github.com/CodeNebula-Dev/Stock
 | Proposed contribution | Test the connection between threshold support, seasonal blending and adaptation. Include the [decomposition of current input and weight history](05-Research-and-Novelty.md) in the technical appendix. Originality remains open. |
 | Worked example | Cite `INFY202403` and `INFY202406` for the March and June statements, alongside the earlier inputs in the lab notebook. |
 | Further experiments | The [paper plan](../research/Paper-Plan.md) retains the separate ridge regression comparison with and without persistence. Before testing on fresh data, freeze the settings, group errors by decision quarter and specify uncertainty and minimum improvement criteria. |
-| Future work | Automated news analysis, share-price prediction and live data collection were outside this pilot. The fictional LABCO tutorial is excluded from the empirical sample. |
+| Outside this pilot | The subsequent on-demand company review, news labels, market prices and fictional LABCO tutorial are excluded from the empirical sample. |
+
+### Additional methods for the paper
+
+The [data and headline algorithm](08-Automated-Data-and-News.md) specifies issuer matching, timestamp filters, duplicate handling, financial comparisons, abstention rules and proposed validation. Describe it in a separate methods appendix while its predictive value remains untested. The [Softmax derivation](09-Softmax-and-Activations.md) explains the expert normalisation in section 3. Exponential weighting and sharing have established precedents. The activation examples illustrate future design choices.
 
 ## Reproduce the draft
 

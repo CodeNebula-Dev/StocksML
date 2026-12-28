@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StocksML · Softmax lab</title>
+<style>
+:root{color-scheme:light;--ink:#152e3b;--teal:#006c68;--orange:#b35225;--muted:#506773;--line:#d7e0df;--paper:#fffefa}
+*{box-sizing:border-box}
+body{background:#f3f5f0;color:var(--ink);font:16px/1.48 system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:32px 24px}
+nav,header,.row,.cap{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav,.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750;color:var(--teal)}
+nav{border-bottom:1px solid #bdceca;padding-bottom:14px}
+button{background:var(--paper);color:var(--teal);border:1px solid #97b8b6;border-radius:8px;font:600 14px system-ui;padding:8px 14px;cursor:pointer}
+button:hover{background:#e0f3ed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+header{margin:25px 0}h1,h2,p{margin:0}
+h1{font:500 clamp(32px,4.4vw,48px)/1.12 Georgia,serif;letter-spacing:-.035em;margin-bottom:10px}
+p{color:var(--muted);max-width:660px}h2{font-size:18px;font-weight:680}
+.frozen{border-left:3px solid var(--teal);padding:2px 0 2px 18px;flex:0 0 200px}
+.frozen b{display:block;font:500 32px Georgia,serif;margin:4px 0}
+small{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:290px 1fr;gap:16px}
+section,aside{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px}
+aside{display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+label{display:block;font-size:14px;font-weight:580}
+output{font-weight:700;color:var(--teal);font-size:16px}
+input{display:block;accent-color:var(--teal);width:100%;margin:9px 0 5px;cursor:pointer}
+small.row{font-weight:400;font-size:12px}
+figure{margin:20px 0 10px}
+.track{height:16px;border-radius:4px;position:relative;background:#e7eeec;overflow:hidden;margin-top:6px}
+.track:after{position:absolute;left:33.33333%;top:0;bottom:0;border-left:2px dashed #1a3546;content:""}
+.fill{height:100%;background:var(--teal);width:33.33333%;transition:width .13s}
+figure .row{font-size:14px}
+figure strong{font-size:20px;line-height:1}
+.lead{padding:15px 16px;margin-top:18px;border-radius:9px;background:#e6f3ee;color:#134d4b;font-size:14px}
+.notes{margin-top:16px}
+.tableframe{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;margin:12px 0 6px}
+th,td{text-align:right;border-top:1px solid var(--line);padding:9px 10px}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+th{font-size:13px;color:var(--muted);font-weight:550}
+td:last-child{font-weight:bold;color:var(--teal)}
+code{font-size:14px}
+footer{font-size:13px;color:var(--muted);margin:16px 0}
+@media(max-width:750px){main{padding:18px 14px}header,.cap{display:block}.frozen{margin:16px 0 0}.grid{grid-template-columns:1fr}section,aside{padding:16px}aside{gap:16px}.cap small{display:block;margin-top:6px}nav{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<nav><span>StocksML &nbsp; / &nbsp; Learning lab &nbsp; 01</span><button id="reset">Reset replay</button></nav>
+<header>
+<div><h1>Who gets more weight next time?</h1>
+<p>Three rules forecast Infosys owner profit margin for June 2024. Change the reported outcome below to see how the same forecast teaches a different lesson.</p></div>
+<div class="frozen"><span class="eyebrow">Frozen forecast</span><b>18.2700%</b><small>19 Apr 2024 · Replay</small></div>
+</header>
+<div class="grid">
+<aside aria-label="Experiment controls">
+<div><h2>Change the evidence</h2><small id="mode">19 Jul 2024 · Reported outcome</small></div>
+<label><span class="row">Actual margin <output id="actualValue" for="actual"></output></span>
+<input id="actual" type="range" min="14" max="23" step="0.0001" value="16.1974">
+<small class="row"><span>14%</span><span>23%</span></small></label>
+<label><span class="row">Learning rate η <output id="rateValue" for="rate"></output></span>
+<input id="rate" type="range" min="0" max="3" step=".05" value="1">
+<small class="row"><span>Ignore this loss</span><span>React strongly</span></small></label>
+<label><span class="row">Recovery share ρ <output id="shareValue" for="share"></output></span>
+<input id="share" type="range" min="0" max="1" step=".01" value=".10">
+<small class="row"><span>No sharing</span><span>Equal weights</span></small></label>
+<button id="cap">Try three large misses</button>
+</aside>
+<section>
+<div class="cap"><h2>Influence on the next estimate</h2><small>Dashed line · initial ⅓ each</small></div>
+<div id="bars"></div>
+<div class="row"><small>0%</small><small>100%</small></div>
+<p class="lead" id="message" aria-live="polite"></p>
+</section>
+</div>
+<section class="notes">
+<div class="cap"><h2>Trace the calculation</h2><small>pp means percentage points</small></div>
+<div class="tableframe" tabindex="0" role="region" aria-label="Expert update details">
+<table>
+<thead><tr><th>Rule</th><th>Estimate</th><th>Miss (pp)</th><th>Loss</th><th>Score</th><th>Softmax</th><th>Next weight</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<small>Divide each absolute miss by 2 pp and cap at 1. Score = ln(⅓) − η × loss. Apply Softmax across scores. Then mix each share with the starting weight using <code>(1 − ρ) × share + ρ/3</code>.</small>
+</section>
+<footer>Rounded numbers from the StocksML historical replay. A weight measures influence on a margin estimate. It gives no stock return probability. Changes here affect only this page.</footer>
+</main>
+<script>
+"use strict";
+const find = id => document.getElementById(id);
+const rules = ["Latest quarter", "Four-quarter mean", "Persistence"];
+const estimates = [21.0136,17.0863,16.7101];
+const pct = n => (100*n).toFixed(2)+"%";
+const controls = ["actual","rate","share"].map(find);
+const figures = rules.map(name=>{
+  const el = document.createElement("figure");
+  el.innerHTML = '<div class="row"><span>'+name+'</span><strong></strong></div><div class="track"><div class="fill"></div></div>';
+  find("bars").appendChild(el);
+  return el;
+});
+function update(){
+  const [actual,eta,rho] = controls.map(input=>Number(input.value));
+  find("mode").textContent = actual===16.1974 && eta===1 && rho===.1 ? "19 Jul 2024 · Historical replay" : "Hypothetical experiment";
+  find("actualValue").textContent = actual.toFixed(4)+"%";
+  find("rateValue").textContent = eta.toFixed(2);
+  find("shareValue").textContent = Math.round(100*rho)+"%";
+  const errors = estimates.map(p=>Math.abs(p-actual));
+  const loss = errors.map(x=>Math.min(1,x/2));
+  const scores = loss.map(x=>Math.log(1/3)-eta*x);
+  const mass = scores.map(x=>Math.exp(x-Math.max(...scores)));
+  const total = mass.reduce((a,b)=>a+b,0);
+  const q = mass.map(x=>x/total);
+  const after = q.map(x=>(1-rho)*x+rho/3);
+  find("rows").innerHTML = after.map((x,i)=>{
+    figures[i].querySelector("strong").textContent = pct(x);
+    figures[i].querySelector(".fill").style.width = pct(x);
+    const cells = [rules[i], estimates[i].toFixed(4)+"%",errors[i].toFixed(4),loss[i].toFixed(5),
+                   scores[i].toFixed(5),pct(q[i]),pct(x)];
+    return "<tr><td>"+cells.join("</td><td>")+"</td></tr>";
+  }).join("");
+  const best = after.indexOf(Math.max(...after));
+  const winners = rules.filter((name,i)=>Math.abs(after[i]-after[best])<1e-10);
+  const why = rho===1 ? "Full recovery resets all three weights to one third, regardless of the errors."
+    : eta===0 ? "The learning rate is zero. New errors have no effect on the equal starting weights."
+    : loss.every(x=>x===1) ? "Every miss reached the 2 pp cap. All three rules receive the same penalty, so their weights stay equal."
+    : winners.length>1 ? winners.join(" and ")+" tie for the largest weight."
+    : rules[best]+" has the smallest miss. Its Softmax share of "+pct(q[best])+" becomes "+pct(after[best])+" after recovery.";
+  find("message").textContent = why+" The frozen forecast missed by "+Math.abs(18.27-actual).toFixed(4)+" pp.";
+}
+controls.forEach(input=>input.addEventListener("input",update));
+find("reset").onclick = ()=>{controls.forEach(input=>input.value=input.defaultValue);update()};
+find("cap").onclick = ()=>{find("reset").click();find("actual").value="14";update()};
+update();
+</script>
+</body>
+</html>

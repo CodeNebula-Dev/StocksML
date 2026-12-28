@@ -9,8 +9,8 @@
 | What kind of model is it? | A supervised online ensemble. Three simple forecasting rules make estimates. The model learns how much weight to give each one. |
 | What does it train on? | Errors of earlier forecasts compared with the first eligible quarterly results for the **same company**. |
 | Which activation function does it use? | **None.** There are no neural layers. The output is a weighted average. The learning rule uses exponential weighting and a small adjustment toward equal weights. |
-| Can I enter any ticker? | A ticker alone cannot fetch data. The learning command accepts a new symbol in a properly formatted CSV with sufficient history. |
-| Does it know current prices or news? | No. It reads reviewed local filing data. News analysis currently exists as a manual exercise. |
+| Can I enter any ticker? | Try `python3 -m stocksml RELIANCE` for a current review subject to source coverage. Training a new company requires a CSV with dated, reviewed filings. |
+| Does the forecast use current prices or news? | Only the [separate on-demand review](../Docs/08-Automated-Data-and-News.md) uses prices and headlines. The forecast reads the local archive. |
 | What does “current” mean? | The latest filing eligible at the chosen historical cutoff. Check the quarter and its availability date. A later cutoff alone cannot refresh the archive. |
 
 ## What counts as training data?

@@ -1,0 +1,218 @@
+"""On-demand research judgement. The historical learner never imports this module."""
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal as D
+from typing import Optional
+import re
+
+from .data import shift_quarter
+from .impact import support
+from .market import Financials, Prices, Unavailable, fetch, financials, nse_symbol, prices
+from .news import CHECKS, News, headlines, selected
+
+IST = timezone(timedelta(hours=5, minutes=30))
+VERSION = "company-review-v1"
+
+
+@dataclass(frozen=True)
+class Review:
+    symbol: str
+    observed: datetime
+    financials: Optional[Financials]
+    prices: Optional[Prices]
+    news: Optional[News]
+    issues: dict
+
+
+def _observation(fn, *args):
+    try:
+        return fn(*args), None
+    except (Unavailable, ValueError, ArithmeticError, OSError, RecursionError) as exc:
+        return None, str(exc) if isinstance(exc, Unavailable) else "Provider response unavailable or invalid."
+
+
+def lookup(raw, *, get=fetch, clock=lambda: datetime.now(IST)):
+    """Only on-demand current requests. The injected clock and transport are for tests."""
+    symbol = nse_symbol(raw)
+    start = clock().astimezone(IST)
+    issues = {}
+    feed = None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        price_job = pool.submit(_observation, prices, symbol, start.date(), get)
+        data, why = _observation(financials, symbol, start.date(), get)
+        if not data:
+            issues["financials"] = why
+            issues["news"] = "Company name unverified. Headline matching withheld."
+        else:
+            feed, why = _observation(headlines, symbol, data.name, start, get)
+            if not feed:
+                issues["news"] = why
+        market, why = price_job.result()
+        if not market:
+            issues["prices"] = why
+    return Review(symbol, start, data, market, feed, issues)
+
+
+def _periods(data):
+    by_date = {q.end.isoformat(): q for q in data.quarters}
+    last = data.quarters[-1].end.isoformat()
+    return [by_date.get(shift_quarter(last, k)) for k in range(-4, 1)]
+
+
+def _growth(x, y):
+    return 100 * (x / y - 1)
+
+
+def _profit_change(current, earlier):
+    if earlier.profit > 0 and current.profit >= 0:
+        return f"{_growth(current.profit, earlier.profit):+.1f}%"
+    return f"₹{current.profit - earlier.profit:+,.2f} cr"
+
+
+def business(view):
+    data = view.financials
+    if not data:
+        return "Insufficient evidence", view.issues["financials"]
+    year, _, _, prior, latest = _periods(data)
+    if data.missing and data.missing[-1] > latest.end:
+        return "Insufficient evidence", "The latest reported column lacks usable figures."
+    if (view.observed.date() - latest.end).days > 155:
+        return "Stale financials", "The latest usable quarter ended over 155 days ago."
+    if not year:
+        return "Limited history", "The matching quarter one year earlier is unavailable."
+    growth = _growth(latest.revenue, year.revenue)
+    gap = latest.margin - year.margin
+    evidence = (f"Revenue {growth:+.1f}% and net profit {_profit_change(latest, year)} year on year. "
+                f"Net margin moved {gap:+.2f} percentage points (pp).")
+    if prior:
+        evidence += f" Margin changed {latest.margin - prior.margin:+.2f} pp since the previous quarter."
+    if data.financing:
+        return "Financial business · sector review needed", (
+            evidence + " Check asset quality, funding costs and capital adequacy separately.")
+    if latest.profit < 0:
+        label = "Loss-making"
+    elif growth >= 2 and gap >= D("0.50"):
+        label = "Improving revenue and margin"
+    elif growth <= -2 and gap <= D("-0.50"):
+        label = "Revenue and margin under pressure"
+    elif abs(growth) < 2 and abs(gap) < D("0.50"):
+        label = "Little year-on-year change"
+    elif abs(gap) < D("0.50"):
+        label = "Revenue growing" if growth > 0 else "Revenue falling"
+        label += ", margin broadly stable"
+    elif abs(growth) < 2:
+        label = "Margin rising" if gap > 0 else "Margin falling"
+        label += ", revenue broadly stable"
+    else:
+        label = "Mixed financial signals"
+    return label, evidence
+
+
+def synthesis(view):
+    """Use only displayed news, never turn story volume into a directional score."""
+    label, evidence = business(view)
+    items = selected(view.news.items) if view.news else ()
+    risks = [x for x in items if x.signal in {"Risk to check", "Mixed"}]
+    upside = [x for x in items if x.signal in {"Potential support", "Mixed"}]
+    if not view.news:
+        news = "News unavailable. No conclusion about recent events."
+    elif not items:
+        news = "No matching recent headlines passed the filters. Coverage may be incomplete."
+    elif risks and upside:
+        news = "Recent headlines are mixed. Verify both the reported risks and possible benefits."
+    elif risks:
+        news = "A recent risk headline warrants a check before relying on the financial trend."
+    elif upside:
+        news = "A possible benefit appears in the headlines. Its financial impact is unverified."
+    else:
+        news = "The selected headlines give context without a clear directional signal."
+    focus = next(iter(risks or upside), None)
+    if not focus:
+        focus = next((x for x in items if x.topic != "Context"), None)
+    followup = CHECKS[focus.topic] if focus else "Check the next filing for revenue, margins and cash conversion."
+    if focus:
+        followup = f"Headline {items.index(focus) + 1} · {followup}"
+    if risks and label == "Improving revenue and margin":
+        news += " Check whether the new exposure could erode the reported margin gain."
+    elif upside and label in {"Revenue and margin under pressure", "Loss-making"}:
+        news += " Look for evidence of a recovery in the next results before revising the weak assessment."
+    market = view.prices
+    if market and (view.observed.date() - market.end).days <= 7 and market.change20 is not None:
+        news += f" The raw close moved {market.change20:+.1f}% over 20 observations."
+        if ((label == "Improving revenue and margin" and market.change20 < 0)
+                or (label == "Revenue and margin under pressure" and market.change20 > 0)):
+            news += " Price and business trends diverge over different time windows. Check corporate actions."
+    return label, evidence, news, followup
+
+
+def _safe(text):
+    # Keep provider text from adding terminal controls, Markdown links or headings.
+    text = " ".join("".join(c for c in text if c.isprintable()).split())
+    return re.sub(r"([\\`*_{}\[\]<>|])", r"\\\1", text)
+
+
+def render(view):
+    data, market, feed = view.financials, view.prices, view.news
+    label, evidence, news, followup = synthesis(view)
+    name = f" · {_safe(data.name)}" if data else ""
+    lines = [f"# {view.symbol}{name}", "",
+             f"Lookup started {view.observed:%d %b %Y, %H:%M} IST · {VERSION}",
+             "", f"## {label}", "", evidence, "", news, "", f"**Next check** · {followup}",
+             "", "## Financial history", ""]
+    if data:
+        year, first, second, prior, latest = _periods(data)
+        lines += [f"[{data.scope} quarterly results]({data.source}) · Screener · ₹ crore",
+                  "", "| Quarter end | Revenue | Net profit | Net margin |",
+                  "| --- | ---: | ---: | ---: |"]
+        for q in data.quarters[-5:]:
+            lines.append(f"| {q.end} | {q.revenue:,.2f} | {q.profit:,.2f} | {q.margin:.2f}% |")
+        lines.append("")
+        if prior:
+            lines.append(f"Quarter on quarter · Revenue {_growth(latest.revenue, prior.revenue):+.1f}% · "
+                         f"Net profit {_profit_change(latest, prior)}.")
+        if data.missing:
+            lines.append("Excluded incomplete columns · " + ", ".join(map(str, data.missing)) + ".")
+        if (first and second and prior and not data.financing
+                and label not in {"Insufficient evidence", "Stale financials"}):
+            path = [q.margin - first.margin for q in (second, prior, latest)]
+            fraction = support(path, D("0.20"), D("0.50"))
+            lines.append(f"Against {first.end}, the margin gap is {path[-1]:+.2f} pp. "
+                         f"The original shift remains open across {fraction:.1%} of the "
+                         "0.20–0.50 pp tolerance range. This measures rule sensitivity.")
+        lines += ["", "Net profit may include minority interests. The historical owner-margin "
+                  "learner uses a different accounting measure."]
+    else:
+        lines.append("Financials unavailable. Check the symbol and provider coverage.")
+    lines.extend(["", "## Market context", ""])
+    if market:
+        stale = (view.observed.date() - market.end).days > 7
+        lines.append(f"[TejHQ · NSE close]({market.source}) · {market.end} · ₹{market.close:,.2f}")
+        if stale:
+            lines.append("Stale price. Market movement withheld.")
+        elif market.change20 is not None:
+            lines.append(f"20-observation price change {market.change20:+.2f}%. "
+                         "Raw closes can reflect splits, bonuses and dividends.")
+            if market.volume_ratio is not None:
+                lines.append(f"Last volume was {market.volume_ratio:.2f}× the preceding 20-observation average.")
+        else:
+            lines.append("Fewer than 21 usable closing observations.")
+    else:
+        lines.append("Price feed unavailable. " + view.issues["prices"])
+    lines += ["", "## Recent news · 7 days", ""]
+    if feed:
+        items = selected(feed.items)
+        lines.append(f"[Google News India RSS]({feed.source}) · Showing {len(items)} of "
+                     f"{len(feed.items)} retained headlines · {feed.duplicates} duplicates grouped · "
+                     f"{feed.excluded} excluded.")
+        lines.append("")
+        for i, item in enumerate(items, 1):
+            when = item.published.astimezone(IST)
+            lines.append(f"{i}. **{item.topic} · {item.signal}** · {when:%d %b %Y %H:%M} IST · "
+                         f"{_safe(item.publisher)} · [{_safe(item.title)}]({item.url})")
+        lines += ["", "Labels use headline text only. Check the linked reporting and company disclosures."]
+    else:
+        lines.append(view.issues["news"])
+    lines += ["", "Personal research snapshot. No price target, trade instruction or live model training."]
+    return "\n".join(lines)
