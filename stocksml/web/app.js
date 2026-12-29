@@ -89,14 +89,37 @@ function financials(r){
   <p class="small">Raw closes can reflect splits, bonuses and dividends.</p>`:`<p>${escapeHTML(r.issues.prices)}</p>`}
   <details><summary>How is persistence measured?</summary><p>Compare the last three quarters with the fourth-most-recent margin. Check how much of the 0.20 to 0.50 pp range keeps the first shift open. Two small readings or a material reversal close that shift.</p></details></div></div>`;
 }
+function comparisons(c){
+  const stats=c.comparison, p=c.history[0];
+  if(!stats||!p?.controls)return "";
+  const calls={...p.controls,adaptive:p.call,equal:p.equal_call};
+  const labels={adaptive:"Adaptive",equal:"Equal weights",no_news:"Adaptive without news",
+    equal_no_news:"Equal without news",business:"Business only",stable:"Always stable"};
+  const delta=key=>signed(Number(stats.methods.adaptive.loss)-Number(stats.methods[key].loss),3);
+  const rows=Object.entries(labels).map(([key,label])=>{
+    const m=stats.methods[key];
+    return [label,direction(calls[key]),stats.graded?m.hits+" / "+stats.graded:"—",
+      fmt(m.loss,3),stats.graded&&key!=="adaptive"?m.disagreements:"—"];
+  });
+  return `<details><summary>Did changing the weights help?</summary>
+    <p>Compare Adaptive with Equal weights to test learning. Compare each with its version without news to test what headlines add. The two adaptive models learn separately.</p>
+    ${table(["Method","Call for "+day(p.target),"Correct / graded","Mean loss","Different from Adaptive"],rows)}
+    ${stats.graded?`<p>Adaptive minus equal weights <b>${delta("equal")}</b> · Adaptive minus adaptive without news <b>${delta("no_news")}</b>. Negative values mean lower average loss for Adaptive.</p>`:""}
+    <p class="small">${stats.graded?`Graded targets shared by all methods · ${stats.graded}. News voted on ${stats.news_active} of them.`:"No graded targets yet. Pending calls do not count towards performance."}
+    Lower loss is better. An exact match costs 0, one step away costs 0.5 and opposite directions cost 1.</p>
+    ${stats.reconstructed?`<p class="small">Extra comparisons reconstructed from saved votes · ${stats.reconstructed}. The original calls are unchanged.</p>`:""}
+  </details>`;
+}
 function history(c){
   if(!c?.history.length)return "";
   return `<div class="card"><h3>Frozen calls · ${escapeHTML(c.symbol)}</h3>
     ${table(["Target","Issued","Call","Outcome","Change","Grade"],c.history.map(p=>[day(p.target),day(p.issued),direction(p.call),p.score?direction(p.score.actual):"Pending",p.score?signed(p.score.change_pp,2)+" pp":"—",p.score?tag(p.score.correct?"Correct":"Miss",p.score.correct?"":"miss"):tag("Waiting","wait")]))}
     <p class="small">${c.hits} correct out of ${c.graded} graded · ${c.pending} pending. ${c.graded?`Average directional loss ${fmt(c.loss,3)} vs ${fmt(c.equal_loss,3)} with equal weights. Lower is better.`:"Accuracy requires observed outcomes."}</p>
+    ${comparisons(c)}
     ${c.history.map(p=>`<details><summary>${day(p.target)} · Evidence and assumptions</summary>
       <p>Frozen ${stamp(p.issued)} · ${escapeHTML(p.config.version)}. ${escapeHTML(p.assessment)}. Reference quarter ending ${day(p.base)}. Equal weights would call ${direction(p.equal_call).toLowerCase()}.</p>
       ${table(["Expert","Vote","At issue","Loss","After result"],expertNames.map((name,i)=>[name,direction(p.votes[i]),pct(p.weights[i]),p.score?fmt(p.score.losses[i]):"—",p.score?pct(p.score.after[i]):"—"]))}
+      ${p.controls?`<p class="small">Without news · ${p.reconstructed?"Reconstructed from saved votes":"Saved at issue"} · Business weight ${pct(p.controls.pair_weights[0])}, Market weight ${pct(p.controls.pair_weights[1])}. Adaptive called ${direction(p.controls.no_news)}, equal weights called ${direction(p.controls.equal_no_news)}. Only active votes count.</p>`:""}
       ${p.score?`<p>Checked ${stamp(p.score.checked)}. Owner margin moved from ${fmt(p.score.base.value)}% to ${fmt(p.score.result.value)}%. ${link(p.score.base.source,"Reference filing")} · ${link(p.score.result.source,"Outcome filing")}</p>`:`<p>${p.has_base?"Reference margin on file.":"Awaiting a verified reference margin."} ${p.has_result?"Target on file.":"Awaiting a verified target margin."}</p>`}
     </details>`).join("")}</div>`;
 }

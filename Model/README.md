@@ -2,6 +2,8 @@
 
 For the dashboard's **owner-direction-v1** model, read the [forward model specification](../Docs/10-Automated-Feedback-and-Outcomes.md). It predicts up, stable or down from business, market and headline votes. This page covers the separate numerical replay.
 
+Both learners use exponential weights and fixed sharing. [Dynamic weights and GARCH](../Docs/12-Dynamic-Weights-and-GARCH.md) explains how prediction errors change influence. The [FY26 comparison](../reports/Validation-FY26.md) extends the original 19 scored examples below to 27 without changing the original experiment.
+
 [Project](../README.md) · [Training and activation](01-Training-and-Activation.md) · [Try another company and check news coverage](02-Stocks-and-News.md) · [Paper methods](../Docs/07-Paper-Methods.md)
 
 **What does the model predict?** It estimates how much profit a company's shareholders will earn per ₹100 of revenue from operations in the next reported quarter. It also says whether that margin is expected to rise, fall or stay flat relative to the latest reported quarter. A forecast of 16% means about ₹16 of owner profit per ₹100 of sales. It says nothing about a 16% stock return.

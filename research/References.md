@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 63 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 73 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -110,7 +110,24 @@ For HCLTech September 2024, check [the issuer's three-quarter comparison on page
 
 For each new filing, retain its version, publication time with timezone, availability rule, original units, consolidation basis, source page and retrieval date. Preserve corrections separately. The current sample lacks a full archive of timestamped versions. Do not infer a historical publication minute from the PDF name.
 
-## 8 · News matching, Softmax and abstaining experts
+### FY26 extension · eight additional releases
+
+The [supplemental CSV](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/filings-fy26.csv) extends TCS and HCLTECH to March 2026 for the [matched comparison](../reports/Validation-FY26.md). Figures are consolidated quarterly amounts in ₹ crore. We checked the statements on 29 December 2026. Each row links to the financial table and the TCS board approval note or HCLTech's dated exchange letter. Those dates serve as release proxies. The next NSE trading day at 18:00 IST is our assumed eligibility time. No first-capture archive is available. The September HCLTech statement, for instance, has an October letter inside a November URL.
+
+| Key | Quarter and filing | Revenue | Owner profit | Eligible from | Document date |
+| --- | --- | ---: | ---: | --- | --- |
+| `TCS202506` | [TCS · 2025-06-30 · p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q1/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) | 63,437 | 12,760 | 2025-07-11 | [2025-07-10](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q1/IND%20AS/Consolidated%20and%20Standalone.pdf#page=3) |
+| `HCLTECH202506` | [HCLTECH · 2025-06-30 · p. 2](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-07/audited-financial-results-for-the-quarter-ended-June-30-2025.pdf#page=2) | 30,349 | 3,843 | 2025-07-15 | [2025-07-14](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-07/audited-financial-results-for-the-quarter-ended-June-30-2025.pdf#page=1) |
+| `TCS202509` | [TCS · 2025-09-30 · p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q2/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) | 65,799 | 12,075 | 2025-10-10 | [2025-10-09](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q2/IND%20AS/Consolidated%20and%20Standalone.pdf#page=4) |
+| `HCLTECH202509` | [HCLTECH · 2025-09-30 · p. 2](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-11/Audited-Financial-Results-for-the-quarter-ended-September-30-2025%20%281%29.pdf#page=2) | 31,942 | 4,235 | 2025-10-14 | [2025-10-13](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-11/Audited-Financial-Results-for-the-quarter-ended-September-30-2025%20%281%29.pdf#page=1) |
+| `TCS202512` | [TCS · 2025-12-31 · p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q3/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) | 67,087 | 10,657 | 2026-01-13 | [2026-01-12](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q3/IND%20AS/Consolidated%20and%20Standalone.pdf#page=3) |
+| `HCLTECH202512` | [HCLTECH · 2025-12-31 · p. 2](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2026-01/Audited-Financial-Results-for-the-quarter-ended-December-31-2025.pdf#page=2) | 33,872 | 4,076 | 2026-01-13 | [2026-01-12](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2026-01/Audited-Financial-Results-for-the-quarter-ended-December-31-2025.pdf#page=1) |
+| `TCS202603` | [TCS · 2026-03-31 · p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) | 70,698 | 13,718 | 2026-04-10 | [2026-04-09](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=4) |
+| `HCLTECH202603` | [HCLTECH · 2026-03-31 · p. 2](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2026-04/audited-financial-results-for-the-quarter-ended-march-31-2026.pdf#page=2) | 33,981 | 4,488 | 2026-04-22 | [2026-04-21](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2026-04/audited-financial-results-for-the-quarter-ended-march-31-2026.pdf#page=1) |
+
+**Calendar.** Use `NSECalendar2025`, the [2026 holiday circular](https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf) (`NSECalendar2026`) and `NSEJanuary2026` for the release dates in this experiment. The calendar check applies to these rows only. The online provider still uses a weekday approximation.
+
+## 8 · News matching, Softmax, abstaining experts and volatility
 
 | Citation key | Primary source | Why it matters |
 | --- | --- | --- |
@@ -118,6 +135,7 @@ For each new filing, retain its version, publication time with timezone, availab
 | `Blanchard2019` | [Blanchard, Higham & Higham · Accurate computation of the log-sum-exp and softmax functions](https://arxiv.org/abs/1909.03469) | Numerical stability and shifting for the lab. The production update uses bounded losses and direct multiplication. |
 | `FreundSpecialists1997` | [Freund et al. · Using and combining predictors that specialize](https://doi.org/10.1145/258533.258616) | Background on experts that abstain. Our [forward experiment](../Docs/10-Automated-Feedback-and-Outcomes.md) preserves their mass during the evidence update and applies uniform sharing afterwards. |
 | `Guo2017` | [Guo et al. · On calibration of modern neural networks](https://proceedings.mlr.press/v70/guo17a.html) | Distinguish normalisation from calibration. A future classifier needs out-of-sample checks. Current expert weights quantify influence. |
+| `Bollerslev1986` | [Bollerslev · Generalized autoregressive conditional heteroskedasticity](https://public.econ.duke.edu/~boller/Published_Papers/joe_86.pdf#page=3) | Section 2 defines GARCH. [Lesson 12](../Docs/12-Dynamic-Weights-and-GARCH.md) separates conditional variance from influence learned using relative prediction errors. |
 
 The [review protocol](../Docs/08-Automated-Data-and-News.md) links the current provider interfaces, permissions and limitations. They are operational references. The historical study sample remains the filing register in section 7.
 

@@ -23,7 +23,9 @@ The first milestone is a report another reader can reproduce. The first pass is 
 
 The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and replays availability dates. Its [adaptive learner](Docs/03-Online-Learning.md) predicts next-quarter owner margin and scores the first eligible result once. [The development replay](reports/Adaptive-2026-04-24.md) includes 19 observed answers. We are still in Source. Live collection, all eight measures, event analysis and independent forecast evaluation require more evidence.
 
-**Next data work.** Bring TCS and HCLTECH through the same end date as INFY, reconcile corrections and test a permitted timestamped source against the reviewed sample. Keep the first experiment frozen. Use a separate ledger when adding historical coverage to a previously completed period.
+**FY26 coverage.** The [separate replay](reports/Validation-FY26.md) brings TCS and HCLTECH through March 2026 alongside INFY, with 39 releases and 27 graded forecasts. All eight added filings reconcile to their prior-quarter and year-ago figures. The pilot stays frozen.
+
+**Next data work.** Check actual release times, first available versions and corrections against a permitted timestamped source. Reconcile the reference margin for each prospective target before grading. Keep each expanded historical replay separate.
 
 ### On-demand company review
 
@@ -31,7 +33,7 @@ The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and r
 
 ### Remaining manual research
 
-The [local dashboard and feedback experiment](Docs/10-Automated-Feedback-and-Outcomes.md) now freeze directional calls, ingest eligible owner results and update company weights. The next validation milestone is a prospective cohort with complete reference filings, a verified release calendar and prespecified equal-weight and no-news controls.
+The [local dashboard and feedback experiment](Docs/10-Automated-Feedback-and-Outcomes.md) freeze directional calls, ingest eligible owner results and update company weights. [Six methods](Docs/12-Dynamic-Weights-and-GARCH.md) now share the same graded targets. The next validation milestone is a prospective cohort with prespecified companies and issue dates, complete reference filings and a verified release calendar.
 
 1. Use the [TCS statement](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) to calculate revenue growth, owner profit growth and margin before opening the answer table. Inspect the earlier year’s legal settlement as a possible distortion.
 2. Repeat with [HCLTech](https://www.hcltech.com/sites/default/files/document/open/quarter-results/2025-04/Audited-Financial-Results-for-the-quarter-and-year-ended-March-31-2025.pdf#page=22). Explain how a firm can lead in profit growth and still have the lowest margin among the three.

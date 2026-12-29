@@ -23,6 +23,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [9 · Softmax and activations](09-Softmax-and-Activations.md) | Why does the learning update contain Softmax? | Change an outcome in the offline lab and calculate the new weights. |
 | [10 · Automated feedback and outcomes](10-Automated-Feedback-and-Outcomes.md) | How does a real call become a graded outcome? | Run `python3 -m stocksml.dashboard`, reveal the example result and trace the next vote. |
 | [11 · Softmax lab glossary](11-Softmax-Lab-Glossary.md) | What does each label, symbol and column mean? | Match the frozen forecast and see why each rule still has a loss. |
+| [12 · Dynamic weights and GARCH](12-Dynamic-Weights-and-GARCH.md) | What changes when a rule gets an answer right? | Compare identical votes before and after feedback, then test whether the weights help. |
 
 ## What actually runs
 

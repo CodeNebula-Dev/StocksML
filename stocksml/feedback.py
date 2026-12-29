@@ -23,6 +23,9 @@ VERSION = "owner-direction-v1"
 BAND = D("0.50")
 CUTOFF = D("0.25")
 EXPERTS = ("Business", "Market", "News")
+CONTROL_VERSION = "paired-direction-v1"
+PAIR_INITIAL = (D("0.5"), D("0.5"))
+METHODS = ("adaptive", "equal", "no_news", "equal_no_news", "business", "stable")
 CONFIG = dict(version=VERSION, review=REVIEW_VERSION, band_pp=BAND, cutoff=CUTOFF,
               change20_pct=2, eta=RATE, share=SHARE, order=EXPERTS)
 
@@ -101,6 +104,58 @@ def grade(prediction, base, target, weights, now):
                 losses=losses, before=weights, after=after, base=base, result=target)
 
 
+def _control_calls(prediction, pair_weights):
+    """Freeze the extra controls without changing the main forecast or its weights."""
+    pair = prediction["votes"][:2]
+    threshold = D(prediction["config"]["cutoff"])
+    return dict(version=CONTROL_VERSION, pair_weights=list(map(str, pair_weights)),
+                no_news=sign(combine(pair_weights, pair), threshold),
+                equal_no_news=sign(combine(PAIR_INITIAL, pair), threshold),
+                business=pair[0], stable=0)
+
+
+def paired_controls(calls, scores):
+    """Replay one company's two-expert learner on its own feedback clock.
+
+    A score becomes knowable when checked, even if its target quarter ended much
+    earlier. In a shared check, scoring precedes issue. Retain stored controls
+    for new calls and reconstruct only those absent from older ledgers.
+    """
+    if any(score["checked"] <= calls[key]["issued"] for key, score in scores.items()):
+        raise ValueError("Every result must follow its forecast.")
+    updates = iter(sorted(scores.items(), key=lambda item: item[1]["checked"]))
+    next_update = next(updates, None)
+    weights = PAIR_INITIAL
+    rows = {}
+    for target, prediction in sorted(calls.items(), key=lambda item: item[1]["issued"]):
+        while next_update and next_update[1]["checked"] <= prediction["issued"]:
+            key, score = next_update
+            _, weights = learn(weights, calls[key]["votes"][:2], score["actual"])
+            next_update = next(updates, None)
+        controls = prediction.get("controls") or _control_calls(prediction, weights)
+        rows[target] = controls
+    return rows
+
+
+def comparison(calls, scores, controls):
+    """Compare predictions on identical graded targets, including market abstentions."""
+    n = len(scores)
+    totals = {key: dict(hits=0, loss=D(0), disagreements=0) for key in METHODS}
+    for target, score in scores.items():
+        p = calls[target]
+        predictions = dict(controls[target], adaptive=p["call"], equal=p["equal_call"])
+        for name, stats in totals.items():
+            call = predictions[name]
+            stats["hits"] += call == score["actual"]
+            stats["loss"] += D(abs(call - score["actual"])) / 2
+            stats["disagreements"] += call != p["call"]
+    for stats in totals.values():
+        stats["loss"] = stats["loss"] / n if n else None
+    return dict(methods=totals, graded=n,
+                news_active=sum(calls[t]["votes"][2] is not None for t in scores),
+                reconstructed=sum("controls" not in p for p in calls.values()))
+
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY, spec TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS observations (
@@ -114,8 +169,9 @@ CREATE TABLE IF NOT EXISTS scores (
 
 def _records(conn, table, symbol):
     column = "period" if table == "observations" else "target"
+    order = "rowid" if table == "scores" else column
     return {k: json.loads(v) for k, v in conn.execute(
-        f"SELECT {column}, payload FROM {table} WHERE symbol=? ORDER BY {column}", (symbol,))}
+        f"SELECT {column}, payload FROM {table} WHERE symbol=? ORDER BY {order}", (symbol,))}
 
 
 def _append(conn, table, symbol, period, payload):
@@ -131,9 +187,7 @@ def _refresh(conn, symbol, now, view):
         raise ValueError("Clock predates a recorded decision.")
     # More than one delayed outcome can arrive at exactly the same check.
     # The insertion order is the order of learning, even for older targets.
-    last = conn.execute("SELECT payload FROM scores WHERE symbol=? ORDER BY rowid DESC LIMIT 1",
-                        (symbol,)).fetchone()
-    latest = json.loads(last[0]) if last else None
+    latest = next(reversed(scores.values()), None)
     weights = tuple(map(D, latest["after"])) if latest else INITIAL
     for period, prediction in calls.items():
         if period in scores or period not in facts or prediction["base"] not in facts:
@@ -145,7 +199,7 @@ def _refresh(conn, symbol, now, view):
         _append(conn, "scores", symbol, period, score)
         scores[period] = json.loads(encode(score))
         weights = score["after"]
-    note = None
+    note = new_target = None
     if view:
         prediction, note = propose(view, weights, now)
         if prediction:
@@ -155,13 +209,19 @@ def _refresh(conn, symbol, now, view):
             elif period in facts or (calls and period <= max(calls)) or (facts and period <= max(facts)):
                 note = "This review is behind the recorded evidence."
             else:
-                _append(conn, "calls", symbol, period, prediction)
+                new_target = period
                 calls[period] = json.loads(encode(prediction))
                 note = "New forecast saved on this device."
-    history = [dict(**p, score=scores.get(t), has_base=p["base"] in facts,
+    controls = paired_controls(calls, scores)
+    if new_target:
+        calls[new_target]["controls"] = controls[new_target]
+        _append(conn, "calls", symbol, new_target, calls[new_target])
+    history = [dict(p, controls=controls[t], reconstructed="controls" not in p,
+                    score=scores.get(t), has_base=p["base"] in facts,
                     has_result=t in facts) for t, p in reversed(list(calls.items()))]
     n = len(scores)
     return dict(symbol=symbol, weights=weights, history=history, note=note,
+                comparison=comparison(calls, scores, controls),
                 pending=len(history) - n, graded=n, hits=sum(s["correct"] for s in scores.values()),
                 loss=sum(D(s["loss"]) for s in scores.values()) / n if n else None,
                 equal_loss=sum(D(s["equal_loss"]) for s in scores.values()) / n if n else None)

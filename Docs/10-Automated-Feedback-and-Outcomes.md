@@ -137,10 +137,10 @@ On a review or eligible results check
     insert each newly observed eligible company-quarter once
     for each pending forecast with matching reference and target
         calculate realised change and class
-        grade the original votes and the equal-weight control
+        grade the original votes and compare all methods on this target
         update that company's current weights and append a unique score
     if a fresh review exists and a future target is eligible
-        freeze the decision, votes, settings, horizon and control
+        freeze the decision, votes, settings, horizon and comparison calls
     commit together or roll back on conflict
 After a new grade, request a fresh review if another quarter is open
 Never issue a retrospective call to fill a gap
@@ -162,8 +162,10 @@ For a single session, launch with `python3 -m stocksml.dashboard --ask-key` and 
 
 ## F · What the paper should measure
 
+In **Feedback** or **Track record**, expand **Did changing the weights help?** to inspect [six matched methods](12-Dynamic-Weights-and-GARCH.md). The additional two-expert learner starts at equal weights and updates Business and Market independently of News. New forecasts store the comparison calls. Earlier records keep their original fields and show a reconstruction label for the extra comparisons.
+
 Report the number issued, eligible, waiting, abstained and graded, grouped by company, sector, lead time and data coverage. For $n$ graded forecasts, report $\sum_k 1[\hat y_k=y_k]/n$ and $\sum_k L_k/n$. With zero outcomes both measures are undefined. Add the three-by-three confusion matrix, per-class recall and the signed paired difference in average loss versus equal voting on the identical calls. A negative paired difference favours learning.
 
-Before a confirmatory trial, fix the sampling calendar and company universe, run the same histories with news removed and include always-stable and single-expert controls. Investigate whether selective ticker lookups, missing outcomes or abstentions explain any apparent gain. Use a chronological holdout and account for dependence across common quarters. The current dashboard tracks a user-selected sample. Simulations and unit tests establish software behaviour only.
+Before a confirmatory trial, fix the sampling calendar and company universe. Separate reconstructed comparisons from those saved at issue. Investigate whether selective ticker lookups, missing outcomes or abstentions explain any apparent gain. Use a chronological holdout and account for dependence across common quarters. The current dashboard tracks a user-selected sample. Simulations and unit tests establish software behaviour only.
 
 **Prior work.** Cite [Freund and Schapire](https://doi.org/10.1006/jcss.1997.1504) for exponential weighting, [Freund et al.](https://doi.org/10.1145/258533.258616) for abstaining specialists and [Herbster and Warmuth](https://doi.org/10.1023/A:1007424614876) for sharing. These precedents motivate the design. No regret guarantee or mathematical novelty is claimed for this combination of delayed labels, thresholds and signals. See the [reference register](../research/References.md).

@@ -14,7 +14,7 @@ from unittest.mock import Mock
 from stocksml.adaptive import INITIAL, update
 from stocksml.dashboard import example, present
 from stocksml.data import FIELDS
-from stocksml.feedback import advance, combine, learn, opinions, propose, sign
+from stocksml.feedback import advance, combine, learn, opinions, paired_controls, propose, sign
 from stocksml.judgement import IST, Review
 from stocksml.market import Financials, Prices, Quarter, Unavailable, fetch
 from stocksml.news import News, Item
@@ -95,6 +95,25 @@ class TestVotes(unittest.TestCase):
         self.assertEqual(c["loss"], 1)
         self.assertEqual(c["pending"], 1)
 
+    def test_no_news_uses_only_feedback_already_received(self):
+        def call(when):
+            return dict(issued=when.isoformat(), votes=[1, -1, 1], config={"cutoff": "0.25"})
+
+        calls = {"first": call(ISSUE), "before": call(CHECK - timedelta(seconds=1)),
+                 "after": call(CHECK)}
+        scores = {"first": {"checked": CHECK.isoformat(), "actual": -1}}
+        rows = paired_controls(calls, scores)
+        self.assertEqual(rows["first"], rows["before"])
+        self.assertEqual(rows["before"]["no_news"], 0)
+        self.assertEqual(rows["after"]["no_news"], -1)
+        self.assertEqual(rows["after"]["equal_no_news"], 0)
+        self.assertAlmostEqual(float(rows["after"]["pair_weights"][0]), 0.2920473)
+        calls["first"]["votes"][2] = -1
+        self.assertEqual(paired_controls(calls, scores), rows)
+        scores["first"]["checked"] = ISSUE.isoformat()
+        with self.assertRaises(ValueError):
+            paired_controls(calls, scores)
+
 
 class TestForwardLedger(unittest.TestCase):
     def setUp(self):
@@ -131,6 +150,43 @@ class TestForwardLedger(unittest.TestCase):
         done = self.snapshot(CHECK, [BASE])
         self.assertEqual(done["graded"], 1)
         self.assertEqual(done["history"][0]["score"]["change_pp"], "-1")
+
+    def test_controls_exclude_pending_and_keep_separate_weights(self):
+        def conflicting(view):
+            return replace(view, prices=replace(view.prices, change20=D(-2)), news=None)
+
+        c = self.snapshot(ISSUE, [BASE], conflicting(self.case))
+        self.assertFalse(c["history"][0]["reconstructed"])
+        self.assertTrue(all(r["loss"] is None for r in c["comparison"]["methods"].values()))
+        c = self.snapshot(CHECK, [TARGET], conflicting(review(True)))
+        new, old = c["history"]
+        self.assertEqual((old["controls"]["no_news"], new["controls"]["no_news"]), (0, -1))
+        self.assertEqual(new["controls"]["equal_no_news"], 0)
+        self.assertEqual(c["comparison"]["graded"], 1)
+        self.assertEqual(c["comparison"]["news_active"], 0)
+        m = c["comparison"]["methods"]
+        self.assertEqual(m["adaptive"]["loss"], c["loss"])
+        self.assertEqual(m["equal"]["loss"], c["equal_loss"])
+        self.assertEqual(m["stable"], dict(hits=0, loss=D("0.5"), disagreements=0))
+        self.assertEqual(m["business"], dict(hits=0, loss=D(1), disagreements=1))
+        self.assertEqual(self.snapshot(CHECK)["history"], c["history"])
+
+    def test_legacy_controls_do_not_rewrite_frozen_records(self):
+        self.snapshot(ISSUE, [BASE], replace(self.case, prices=None))
+        with closing(sqlite3.connect(self.db)) as con, con:
+            row = json.loads(con.execute("SELECT payload FROM calls").fetchone()[0])
+            del row["controls"]
+            original = json.dumps(row)
+            con.execute("UPDATE calls SET payload=?", (original,))
+        c = self.snapshot(CHECK, [TARGET], review(True))
+        self.assertEqual(c["comparison"]["reconstructed"], 1)
+        self.assertEqual(c["comparison"]["news_active"], 1)
+        self.assertEqual(c["comparison"]["methods"]["stable"]["hits"], 0)
+        self.assertEqual([p["reconstructed"] for p in c["history"]], [False, True])
+        self.assertEqual(c["history"][1]["controls"]["no_news"], 1)
+        with closing(sqlite3.connect(self.db)) as con:
+            self.assertEqual(con.execute("SELECT payload FROM calls WHERE target=?",
+                                         (TARGET.period,)).fetchone()[0], original)
 
     def test_update_before_next_forecast_and_corrections(self):
         self.snapshot(ISSUE, [BASE], self.case)

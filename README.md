@@ -19,7 +19,7 @@ Running the command again reopens the dashboard on the same port. The first proc
 
 1. Select **Reveal result** on the fictional example. See how a missed forecast changes the next decision without changing the original.
 2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews automatically save a forecast of next quarter's **owner-margin direction**.
-3. Open **Feedback** to see the votes and **Track record** to see pending calls and grades by company. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
+3. Open **Feedback** to see the votes and **Track record** to see pending calls and grades by company. Expand **Did changing the weights help?** to compare six methods on the same targets. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
 
 **To grade real calls**, keep the app running and supply reviewed [filing CSVs](Docs/01-Data-Engine.md) in `data/private/outcomes/` or set `TEJHQ_API_KEY` in the launching environment for [online quarterly results](https://tejhq.dev/results). The free key supplies only the latest quarter. Capture the reference quarter before the next release. Missing results leave calls pending. A new eligible outcome triggers scoring, reweighting and a fresh review when the following quarter is open. Press Ctrl+C to stop and rerun to resume.
 
@@ -56,6 +56,15 @@ python3 -m stocksml.learn --as-of 2026-04-24
 Find the INFY forecast for June 2024. On the 18th it is pending. On the 19th the direction is correct, but the estimate is too high by 2.0726 percentage points. [Reproduce the update by hand](Docs/03-Online-Learning.md).
 
 **First replay.** The [report](reports/Adaptive-2026-04-24.md) scores 19 predictions and leaves three pending. The adaptive model's mean absolute error of 1.1219 pp exceeded the four-quarter mean's 0.9610 pp. These companies and dates are development examples. We have no independent evidence of predictive advantage.
+
+**FY26 extension.** The [expanded comparison](reports/Validation-FY26.md) includes eight additional TCS and HCLTECH filings. On 27 scored targets, adaptive and equal weights both got 21 directions right. The four-quarter mean predicted margin size more accurately. [Dynamic weights and GARCH](Docs/12-Dynamic-Weights-and-GARCH.md) explains what learns, what stays fixed and how the dashboard tests news separately.
+
+Reproduce the comparison or inspect all 39 releases and forecast events in memory. These commands leave the original study and private dashboard records untouched.
+
+```sh
+python3 -m stocksml.validation
+python3 -m stocksml.learn --as-of 2026-04-24 --feed research/filings-fy26.csv --json
+```
 
 Use the [data engine guide](Docs/01-Data-Engine.md) for the CSV format, SQLite history, automatic local folder watcher and JSON export. Reviewed files supply the historical facts. Keep private data inside `data/private/`.
 
