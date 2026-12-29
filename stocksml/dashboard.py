@@ -14,12 +14,13 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import webbrowser
 
-from .feedback import ROOT, advance
+from .feedback import ROOT, advance, combine, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, synthesis
 from .ledger import encode
 from .market import Financials, Prices, Quarter, nse_symbol
-from .news import Item, News, selected
+from .news import Item, News, news_evidence, selected
 from .outcomes import Result
+from .rates import RATES
 from .tracker import Tracker
 
 WEB = Path(__file__).with_name("web")
@@ -28,12 +29,29 @@ FILES = {"/": (WEB / "index.html", "text/html"), "/app.js": (WEB / "app.js", "te
          "/softmax": (ROOT / "Model" / "softmax-lab.html", "text/html")}
 
 
+def scenarios(company):
+    """What if the latest call receives each possible label? No ledger writes."""
+    if not company or not company["history"]:
+        return []
+    p = company["history"][0]
+    before = tuple(map(D, p["score"]["before"] if p["score"] else company["weights"]))
+    rows = []
+    for rate in RATES:
+        for actual in (-1, 0, 1):
+            losses, after = learn(before, p["votes"], actual, rate=rate)
+            strength = combine(after, p["votes"])
+            rows.append(dict(target=p["target"], actual=actual, rate=rate, losses=losses, before=before, after=after,
+                             strength=strength, call=sign(strength, D(p["config"]["cutoff"]))))
+    return rows
+
+
 def present(view, state, company, demo=False):
     label, evidence, context, check = synthesis(view)
     data, market, feed = view.financials, view.prices, view.news
     result = dict(symbol=view.symbol, observed=view.observed, label=label, evidence=evidence,
                   context=context, check=check, issues=view.issues, demo=demo, company=company,
-                  state=state, effect=persistence(view), quarters=[], coverage=None, stories=[])
+                  state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
+                  news_review=news_evidence(feed, view.observed), scenarios=scenarios(company))
     if data:
         year, _, _, prior, latest = _periods(data)
         result.update(name=data.name, scope=data.scope, source=data.source, missing=data.missing,

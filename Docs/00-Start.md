@@ -24,6 +24,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [10 · Automated feedback and outcomes](10-Automated-Feedback-and-Outcomes.md) | How does a real call become a graded outcome? | Run `python3 -m stocksml.dashboard`, reveal the example result and trace the next vote. |
 | [11 · Softmax lab glossary](11-Softmax-Lab-Glossary.md) | What does each label, symbol and column mean? | Match the frozen forecast and see why each rule still has a loss. |
 | [12 · Dynamic weights and GARCH](12-Dynamic-Weights-and-GARCH.md) | What changes when a rule gets an answer right? | Compare identical votes before and after feedback, then test whether the weights help. |
+| [13 · Forward trial](13-Forward-Trial.md) | What exactly gets saved and scored? | Test an assumed outcome, inspect the news screen and check the local filing queue. |
 
 ## What actually runs
 

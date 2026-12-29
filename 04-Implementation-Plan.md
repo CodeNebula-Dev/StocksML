@@ -33,6 +33,8 @@ The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and r
 
 ### Remaining manual research
 
+**Forward trial.** The [dashboard guide](Docs/13-Forward-Trial.md) covers the glossary, simulated updates, news screening and read-only check. A [learning-rate comparison](reports/Learning-Rates.md) found no improvement from mixing the three rates on the development sample. We retain the existing live settings. The next milestone is a complete verified outcome cycle with a prespecified cohort.
+
 The [local dashboard and feedback experiment](Docs/10-Automated-Feedback-and-Outcomes.md) freeze directional calls, ingest eligible owner results and update company weights. [Six methods](Docs/12-Dynamic-Weights-and-GARCH.md) now share the same graded targets. The next validation milestone is a prospective cohort with prespecified companies and issue dates, complete reference filings and a verified release calendar.
 
 1. Use the [TCS statement](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/q4/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) to calculate revenue growth, owner profit growth and margin before opening the answer table. Inspect the earlier year’s legal settlement as a possible distortion.

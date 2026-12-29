@@ -1,10 +1,130 @@
 "use strict";
 const byId=id=>document.getElementById(id);
 const panel=byId("panel");
+
+// Definitions are local, searchable and available in every dashboard view.
+const glossary=[
+  ["Company review", [
+    ["NSE symbol or ticker","The short company identifier on India's National Stock Exchange. Check the company name as well."],
+    ["IST","India Standard Time, UTC +05:30. The tool displays times in this zone."],
+    ["Quarter and quarter end","Three months of business activity. A December quarter ends on 31 December. The company usually releases the figures later."],
+    ["YoY · year on year","Compare with the same quarter a year earlier. This helps put seasonal changes in context."],
+    ["QoQ · quarter on quarter","Compare with the immediately preceding quarter, for example December versus September."],
+    ["₹ crore or cr","One crore is 10 million rupees. The quarterly financial tables report amounts in crore."],
+    ["Revenue or sales","Money earned from operations before costs. Revenue growth alone cannot tell us how much profit remains."],
+    ["Net profit","Earnings after expenses and taxes. The review provider's total can include minority interests."],
+    ["Minority interests","The part of a subsidiary’s profit that belongs to shareholders outside the parent company."],
+    ["Net margin","100 × net profit ÷ revenue. A 10% margin means ₹10 of profit per ₹100 of sales. This measure feeds the Business vote."],
+    ["Owner margin","100 × profit attributable to owners of the parent ÷ revenue from operations. We grade the change in this measure using separate financial statements."],
+    ["Percentage points · pp","Subtract two percentages. A fall from 10% to 9% is −1 pp. The relative change is −10%."],
+    ["Consolidated and standalone","Consolidated figures cover the group. Standalone figures cover the parent alone. Only eligible consolidated data can start a tracked forecast."],
+    ["Business judgement","A description of current revenue, profits and margins with risks to check. The feedback system scores a separate prediction about the next quarter."],
+    ["Improving, under pressure or mixed","The review compares annual revenue growth with ±2% and the annual net margin change with ±0.50 pp. Both rising signals improvement. Both falling signals pressure. Opposite movements are mixed."],
+    ["Limited history or stale financials","A missing year-ago quarter prevents the annual comparison. The review flags a latest quarter more than 155 days old as stale."],
+    ["Insufficient evidence or on hold","An input or eligibility check failed. Read the message for the missing requirement. A withheld call has no score."],
+    ["Persistence and tolerance","Test whether an earlier margin change remains visible at tolerances from 0.20 to 0.50 pp. Two successive small readings or a material reversal close the original episode."],
+    ["Support and sensitivity","The fraction of tested tolerances that still keep the original shift open. It measures how much the rule depends on the tolerance. It gives no probability of a future gain."],
+    ["Price movement and close","The raw closing price compared with the close 20 observed intervals earlier. An interval connects consecutive available closes. A close over seven days old cannot vote."],
+    ["Volume ratio","Shares traded in the latest observation divided by the average of the preceding 20. A value of 2× means twice that average. Volume provides context only."],
+    ["Corporate actions","Events such as dividends, splits and bonus issues can move an unadjusted price without an equivalent change in business performance."]
+  ]],
+  ["News and evidence", [
+    ["Headline and publisher","The title and outlet returned by the news feed. We read headline text only. Publication date can differ from when an event occurred."],
+    ["Retained, excluded and duplicate","Retained headlines passed the filters. Excluded entries failed checks such as timing, identity or relevance. Duplicate reports are grouped so repetition has less influence."],
+    ["Selected headlines","Up to six retained titles. The latest two come first, then directional signals and other topics. Filters change only what you see."],
+    ["Potential support","A title suggests a possible benefit, such as the company winning an order. Check delivery dates and costs."],
+    ["Risk to check","A possible cost or disruption, such as a tax demand. Verify the amount and its status in a filing."],
+    ["Mixed","The wording or set of headlines contains conflicting signals. The original rule votes Stable. A conflict that reaches the shorter screen blocks its vote."],
+    ["Unconfirmed and context","Uncertain, negated or ambiguous wording cannot establish direction. Context means a usable company-specific direction was not recognised."],
+    ["Orders and guidance","Orders may lead to future sales. Guidance means management's expectations for future activity. Either can change before the results arrive."],
+    ["Earnings and operations","Earnings cover reported financial performance. Operations cover delivery, outages and day-to-day activity. Check any margin effect in a later filing."],
+    ["Regulation and leadership","Regulation covers potential legal or compliance costs. Leadership covers management changes. Check effective dates and company disclosures."],
+    ["Investment and capital","Investment concerns expansion or acquisitions. Capital covers payouts, share count and funding. Check who pays, how much and when."],
+    ["News screen or trial","A parallel test of a stricter headline rule. The original model keeps its own vote. Only new paired calls can compare their losses."],
+    ["Coverage and abstention","A missing feed, no retained titles and no directional evidence are different reasons to lack a vote. None rules out a real event."]
+  ]],
+  ["Forecast and learning", [
+    ["StocksML Adaptive Margin Ensemble","Proposed name for combining several forecasting rules. Each company has separate weights that learn after verified results."],
+    ["Expert and vote","An expert is a rule. Up gives +1, Stable gives 0 and Down gives −1. An abstaining expert supplies no vote."],
+    ["Business","This rule checks the year-on-year net margin change against ±0.50 pp. The target measures owner margin against the preceding quarter."],
+    ["Market","Price movement of at least +2% over 20 closing intervals votes Up. At most −2% votes Down. Smaller changes vote Stable."],
+    ["News","Support alone votes Up, risk alone votes Down and both vote Stable. Without either signal News abstains. Repetition adds no extra votes."],
+    ["Abstain or skipped","The expert is left out of the combined vote. Its stored weight is preserved until the recovery step. Stable is an active vote of zero."],
+    ["Weight and active share","Stored influence belongs to the rule. Active share divides that weight by the sum of voting weights. A weight of 55% does not mean 55% accuracy."],
+    ["Combined vote or strength","Sum each active share times its vote. The result ranges from −1 to +1 and measures agreement between the rules."],
+    ["Cutoff and direction","At +0.25 or more the combined call is Up. At −0.25 or less it is Down. Otherwise it is Stable."],
+    ["Up, Stable and Down","A realised owner margin increase of at least 0.50 pp is Up. A fall of at least 0.50 pp is Down. Smaller absolute moves are Stable."],
+    ["Frozen forecast or saved call","The model stores a prediction at issue. Later news, refreshed figures and changed weights cannot rewrite it."],
+    ["Issued and at issue","The time the call was first saved and the information in force then. Feedback may arrive months later."],
+    ["Reference, base and target","The reference is the starting quarter. The target is the next quarter we predict. Both verified owner margins are required for a grade."],
+    ["Outcome, pending and graded","The outcome comes from eligible company results. A pending call is waiting for evidence. A graded call has been checked once against the outcome."],
+    ["Correct, miss and accuracy","A correct call matches the realised class. Otherwise it is a miss. Accuracy divides matches by graded calls only. With no grades it is unknown."],
+    ["Loss and mean loss","An exact direction costs 0. One step away costs 0.5. Opposite directions cost 1. Mean loss averages these penalties over graded calls. Lower is better."],
+    ["Learning rate · η","Controls how strongly an error reduces influence. A larger rate reacts more sharply to one result. The live model uses 1."],
+    ["Softmax and exponential weighting","Multiply each active weight by exp(−rate × loss), then divide by the sum and restore the active weight total. At rate 1 a loss of 1 gives a multiplier near 0.368."],
+    ["Recovery share · ρ","After updating, keep 90% of the revised weights and divide the other 10% equally across all rules. This prevents a rule from losing all influence."],
+    ["Adaptive and equal weights","Adaptive weights use previous errors. Equal weights give every active rule the same influence, providing a comparison."],
+    ["Business only and always stable","Simple comparison methods. One uses only the Business vote. The other predicts Stable every quarter."],
+    ["Without news","A comparison using Business and Market alone. Its adaptive weights learn separately from the three-rule model."],
+    ["Different from Adaptive and loss difference","The count of graded calls that disagree with Adaptive. A negative Adaptive-minus-comparison loss means Adaptive made smaller average errors."],
+    ["Reconstructed comparison","An extra comparison calculated from an older saved record. It was not recorded before the result. Keep it separate in a formal evaluation."],
+    ["Historical replay and live tracking","The replay estimates numerical owner margins from historical filings. Live tracking saves directional calls for future results. They have separate records."],
+    ["MAE · mean absolute error","Average size of a numerical miss regardless of sign. The historical study reports it in percentage points."],
+    ["Filing, result source and API","An issuer filing reports official results. The local inbox accepts reviewed files. An API is an optional online connection for fetching results."]
+  ]]
+];
+
+function term(label,query=label){
+  return `<button class="term" data-definition="${query}" aria-haspopup="dialog">${label}</button>`;
+}
+
+function showGuide(query=""){
+  const dialog=document.getElementById("dictionary"), input=document.getElementById("find-term");
+  input.value=query;
+  drawDefinitions();
+  if(!dialog.open)dialog.showModal();
+  input.focus();
+  input.select();
+}
+function drawDefinitions(){
+  const query=document.getElementById("find-term").value.trim().toLowerCase();
+  const box=document.getElementById("definitions");
+  box.replaceChildren();
+  for(const [name,rows] of glossary){
+    const matches=rows.filter(row=>row.join(" ").toLowerCase().includes(query));
+    if(!matches.length)continue;
+    const title=document.createElement("h3"), list=document.createElement("dl");
+    title.textContent=name;
+    for(const [label,body] of matches){
+      const dt=document.createElement("dt"), dd=document.createElement("dd");
+      dt.textContent=label;
+      dd.textContent=body;
+      list.append(dt,dd);
+    }
+    box.append(title,list);
+  }
+  if(!box.childElementCount)box.textContent="No match. Try a shorter word or clear the search.";
+  box.scrollTop=0;
+}
+document.getElementById("terms").onclick=()=>showGuide();
+document.getElementById("find-term").oninput=drawDefinitions;
+document.getElementById("find-term").onkeydown=event=>{
+  if(event.key==="Escape"){
+    event.preventDefault();
+    document.getElementById("dictionary").close();
+  }
+};
+document.getElementById("close-terms").onclick=()=>document.getElementById("dictionary").close();
+document.addEventListener("click",event=>{
+  const target=event.target.closest("[data-definition]");
+  if(target)showGuide(target.dataset.definition);
+});
+
+
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
 const signed=(v,d=1)=>v==null?"—":(v>0?"+":"")+fmt(v,d);
-const pct=v=>fmt(Number(v)*100,1)+"%";
+const pct=v=>fmt(Number(v)*100,2)+"%";
 const day=(v,short=false)=>new Date(v).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata",...(!short&&{day:"numeric"}),month:"short",year:short?"2-digit":"numeric"});
 const stamp=v=>day(v)+" · "+new Date(v).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})+" IST";
 const direction=v=>v==null?"Abstain":({"-1":"Down",0:"Stable",1:"Up"})[v];
@@ -34,14 +154,14 @@ function outlook(r){
   return `<div class="card forecast"><div class="row"><div class="eyebrow">Owner margin forecast</div>${tag("Awaiting result")}</div>
     <h2>${arrow} ${direction(latest.call)}</h2><p>Profit for owners per ₹100 of sales<br>Quarter ending ${day(latest.target)}<br>${meaning}</p>
     ${weights(latest)}
-    ${button("Feedback","Why these weights?")}</div>`;
+    ${button("Feedback","Why these weights?")} ${button("Model","Try an outcome")}</div>`;
 }
 function change(value,suffix){
   return value==null?"":`<span class="change ${value>0?"up":value<0?"down":""}">${signed(value)}${suffix}</span>`;
 }
 function kpis(r){
   const q=r.quarters.at(-1),m=r.market;
-  const item=(name,val,detail)=>`<div><small>${name}</small><b>${val}</b>${detail||"<small>Comparison unavailable</small>"}</div>`;
+  const item=(name,val,detail)=>`<div><small>${term(name)}</small><b>${val}</b>${detail||"<small>Comparison unavailable</small>"}</div>`;
   return `<div class="card kpis">
     ${item("Revenue",q?`₹${fmt(q.revenue,0)} cr`:"—",change(r.yoy?.revenue,"% YoY"))}
     ${item("Net profit",q?`₹${fmt(q.profit,0)} cr`:"—",r.yoy?`<span class="change">${escapeHTML(r.yoy.profit)} YoY</span>`:"")}
@@ -69,13 +189,42 @@ function chart(r){
 }
 function stories(r,limit=6){
   const feed=r.coverage;
-  return `<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","See all"):link(feed?.source,"Search source")}</div>
+  const audit=r.news_review, full=limit===6&&!!audit;
+  return `<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","Review evidence"):link(feed?.source,"Search source")}</div>
+  ${full?`<div class="signalgrid">
+    <div><small>Original news rule</small><b>${direction(audit.original)}</b>Risk and support in the selected headlines</div>
+    <div><small>${term("News screen")} · ${audit.hours} hours</small><b>${direction(audit.trial)}</b>${escapeHTML(audit.reason)}</div>
+    </div>
+    <p class="small">This is the current review. Saved votes stay fixed. Both rules use headline text only.</p>
+    <details><summary>Which stories can influence each rule?</summary>
+      <p>The original rule reads up to six titles from seven days. A risk and a benefit together count as Stable. Unconfirmed stories and context carry no direction.</p>
+      <p>The trial checks those same titles for recent orders, incidents, regulation or guidance. It skips uncertain wording, possible resolutions and plain earnings recaps. Conflicts block its vote. Filters below affect only this view.</p>
+    </details>`:""}
+  ${full&&r.stories.length?`<div class="filters" role="group" aria-label="Filter headlines">
+    ${[["all","All"],["risk","Risks"],["support","Support"],["skip","Context or uncertain"],["trial","Trial votes"]].map(([key,label])=>`<button data-filter="${key}" aria-pressed="${key==="all"}">${label}</button>`).join("")}</div>`:""}
   ${!feed?`<p>${escapeHTML(r.issues.news)}</p>`:`<div class="storylist">
-    ${r.stories.slice(0,limit).map((x,i)=>`<div class="line story"><div class="number">${i+1}</div><div>
+    ${r.stories.slice(0,limit).map((x,i)=>`<div class="line story" data-story="${i}"><div class="number">${i+1}</div><div>
     <small>${escapeHTML(x.topic)}</small>${tag(x.signal,x.signal==="Risk to check"?"down":x.signal==="Potential support"?"":"wait")}
-    <h3>${link(x.url,x.title)}</h3><small>${escapeHTML(x.publisher)} · ${stamp(x.published)}</small></div></div>`).join("")||"<p>No matching recent headlines. Coverage may be incomplete.</p>"}
-    </div><p class="small">${Math.min(r.stories.length,limit)} shown of ${feed.total} retained · ${feed.removed} duplicates grouped · ${feed.excluded} excluded. Headline labels need verification.</p>`}
+    <h3>${link(x.url,x.title)}</h3><small>${escapeHTML(x.publisher)} · ${stamp(x.published)}</small>
+    ${full?`<p><b>Trial · ${audit.rows[i].vote===0?"Conflict":direction(audit.rows[i].vote)}</b> · ${escapeHTML(audit.rows[i].reason)}</p>
+      <p class="small"><b>Check next</b> · ${escapeHTML(audit.rows[i].check)}</p>`:""}</div></div>`).join("")||"<p>No matching recent headlines. Coverage may be incomplete.</p>"}
+    </div><p id="filter-empty" hidden>No selected headline matches this filter.</p>
+    <p class="small"><span id="story-count" aria-live="polite">${Math.min(r.stories.length,limit)}</span> shown of ${feed.total} retained · ${feed.removed} duplicates grouped · ${feed.excluded} excluded. Headline labels need verification.</p>`}
   </div>`;
+}
+function filterStories(key){
+  let count=0;
+  panel.querySelectorAll("[data-filter]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filter===key));
+  for(const element of panel.querySelectorAll("[data-story]")){
+    const i=Number(element.dataset.story), s=data.stories[i].signal;
+    const visible={all:true,risk:["Risk to check","Mixed"].includes(s),
+      support:["Potential support","Mixed"].includes(s),skip:["Context","Unconfirmed"].includes(s),
+      trial:Math.abs(data.news_review.rows[i].vote)===1}[key];
+    element.hidden=!visible;
+    if(visible)count++;
+  }
+  byId("filter-empty").hidden=count!==0;
+  byId("story-count").textContent=count;
 }
 function financials(r){
   const m=r.market;
@@ -88,6 +237,12 @@ function financials(r){
   <p>${m.stale?"Stale price. Movement withheld.":m.change20!=null?`Price moved ${signed(m.change20,2)}% over 20 closing intervals. ${m.volume_ratio==null?"":`Volume was ${fmt(m.volume_ratio)}× the preceding 20-observation average.`}`:"Too few observations."}</p>
   <p class="small">Raw closes can reflect splits, bonuses and dividends.</p>`:`<p>${escapeHTML(r.issues.prices)}</p>`}
   <details><summary>How is persistence measured?</summary><p>Compare the last three quarters with the fourth-most-recent margin. Check how much of the 0.20 to 0.50 pp range keeps the first shift open. Two small readings or a material reversal close that shift.</p></details></div></div>`;
+}
+function trialSummary(screen){
+  if(!screen?.saved)return "<p class='small'>Earlier forecasts have no saved news trial. They are excluded from this comparison.</p>";
+  return `<p class="small"><b>News screen</b> · ${screen.saved} saved · ${screen.graded} graded.
+    ${screen.graded?`On these same targets, screened loss was ${fmt(screen.loss,3)} and original loss was ${fmt(screen.original_loss,3)}. Screened minus original · ${signed(screen.difference,3)}. A negative value favours the screen. Changed calls · ${screen.changed}. Correct · ${screen.hits}. News abstentions · ${screen.abstained}.`:"Waiting for an outcome on a paired call."}
+    The trial changes only the News vote and keeps the original weights.</p>`;
 }
 function comparisons(c){
   const stats=c.comparison, p=c.history[0];
@@ -108,11 +263,17 @@ function comparisons(c){
     <p class="small">${stats.graded?`Graded targets shared by all methods · ${stats.graded}. News voted on ${stats.news_active} of them.`:"No graded targets yet. Pending calls do not count towards performance."}
     Lower loss is better. An exact match costs 0, one step away costs 0.5 and opposite directions cost 1.</p>
     ${stats.reconstructed?`<p class="small">Extra comparisons reconstructed from saved votes · ${stats.reconstructed}. The original calls are unchanged.</p>`:""}
+    ${trialSummary(stats.screen)}
   </details>`;
+}
+function reference(p){
+  if(!p.reference&&p.has_base)return `Reference margin on file for ${day(p.base)}.`;
+  if(!p.reference)return `Awaiting a verified reference margin for ${day(p.base)}.`;
+  return `${link(p.reference.source,"Reference margin")} · ${fmt(p.reference.value,4)}% for ${day(p.base)}.`;
 }
 function history(c){
   if(!c?.history.length)return "";
-  return `<div class="card"><h3>Frozen calls · ${escapeHTML(c.symbol)}</h3>
+  return `<div class="card"><h3>${term("Frozen calls","frozen")} · ${escapeHTML(c.symbol)}</h3>
     ${table(["Target","Issued","Call","Outcome","Change","Grade"],c.history.map(p=>[day(p.target),day(p.issued),direction(p.call),p.score?direction(p.score.actual):"Pending",p.score?signed(p.score.change_pp,2)+" pp":"—",p.score?tag(p.score.correct?"Correct":"Miss",p.score.correct?"":"miss"):tag("Waiting","wait")]))}
     <p class="small">${c.hits} correct out of ${c.graded} graded · ${c.pending} pending. ${c.graded?`Average directional loss ${fmt(c.loss,3)} vs ${fmt(c.equal_loss,3)} with equal weights. Lower is better.`:"Accuracy requires observed outcomes."}</p>
     ${comparisons(c)}
@@ -120,7 +281,8 @@ function history(c){
       <p>Frozen ${stamp(p.issued)} · ${escapeHTML(p.config.version)}. ${escapeHTML(p.assessment)}. Reference quarter ending ${day(p.base)}. Equal weights would call ${direction(p.equal_call).toLowerCase()}.</p>
       ${table(["Expert","Vote","At issue","Loss","After result"],expertNames.map((name,i)=>[name,direction(p.votes[i]),pct(p.weights[i]),p.score?fmt(p.score.losses[i]):"—",p.score?pct(p.score.after[i]):"—"]))}
       ${p.controls?`<p class="small">Without news · ${p.reconstructed?"Reconstructed from saved votes":"Saved at issue"} · Business weight ${pct(p.controls.pair_weights[0])}, Market weight ${pct(p.controls.pair_weights[1])}. Adaptive called ${direction(p.controls.no_news)}, equal weights called ${direction(p.controls.equal_no_news)}. Only active votes count.</p>`:""}
-      ${p.score?`<p>Checked ${stamp(p.score.checked)}. Owner margin moved from ${fmt(p.score.base.value)}% to ${fmt(p.score.result.value)}%. ${link(p.score.base.source,"Reference filing")} · ${link(p.score.result.source,"Outcome filing")}</p>`:`<p>${p.has_base?"Reference margin on file.":"Awaiting a verified reference margin."} ${p.has_result?"Target on file.":"Awaiting a verified target margin."}</p>`}
+      ${p.screen?`<p class="small">Saved news trial · ${p.screen.hours} hours · News voted ${direction(p.screen.vote)} · Combined call ${direction(p.screen.call)}.</p>`:""}
+      ${p.score?`<p>Checked ${stamp(p.score.checked)}. Owner margin moved from ${fmt(p.score.base.value)}% to ${fmt(p.score.result.value)}%. ${link(p.score.base.source,"Reference filing")} · ${link(p.score.result.source,"Outcome filing")}</p>`:`<p>${reference(p)} ${p.has_result?"Target on file.":"Awaiting a verified target margin."}</p>`}
     </details>`).join("")}</div>`;
 }
 function sources(){
@@ -128,12 +290,65 @@ function sources(){
   <p class="small">While this app runs, it checks reviewed CSV files in <code>data/private/outcomes/</code> every 30 seconds. Both the reference and target owner margins must be available. Without a results source, calls stay pending. Next calls use a fresh company review.</p>
   ${state?.checked?`<p class="small">Last local check · ${stamp(state.checked)}</p>`:""}</div>`;
 }
+function updateTable(p,step){
+  return table([term("Expert"),term("Vote"),term("Loss"),"Before","After"],
+    expertNames.map((x,i)=>[x,direction(p.votes[i]),fmt(step.losses[i],1),pct(step.before[i]),pct(step.after[i])]));
+}
+function updateExplanation(p,step){
+  const biggest=step.after.reduce((best,w,i)=>w-step.before[i]>step.after[best]-step.before[best]?i:best,0);
+  const gain=step.after[biggest]-step.before[biggest];
+  const winner=gain>0.000001?`${expertNames[biggest]} gained the most influence, moving from ${pct(step.before[biggest])} to ${pct(step.after[biggest])}.`:"The stored weights hardly changed.";
+  const active=p.votes.filter(v=>v!=null).length;
+  return `<p>${winner} These percentages measure influence. They give no probability of being right.</p>
+    <p class="small">An exact vote costs 0, a one-step miss costs 0.5 and the opposite direction costs 1.
+    ${active<3?"An abstaining rule skips the error penalty.":""}
+    ${term("Softmax")} rewards smaller errors relative to the other active rules.
+    The ${term("recovery share")} divides ${fmt(100*p.config.share,0)}% equally among all three rules.</p>`;
+}
+function scenarioResult(p,step){
+  return `<div class="row"><h3>Same votes after learning</h3>${tag(direction(step.call))}</div>
+    <p>Starting from the weights before this update, the same votes would now give
+    <b>${signed(step.strength,4)}</b>. The saved call remains <b>${direction(p.call)}</b>.</p>
+    ${updateTable(p,step)}${updateExplanation(p,step)}
+    <details><summary>Show the calculation</summary>
+      ${p.votes.map((v,i)=>`<p><b>${expertNames[i]}</b> · ${v==null?"Abstained. Its weight stays unchanged until recovery.":`${pct(step.before[i])} × exp(−${step.rate} × ${fmt(step.losses[i],1)}) = ${pct(step.before[i]*Math.exp(-step.rate*step.losses[i]))} before normalising.`}</p>`).join("")}
+      <p>Scale active weights to their previous combined share. Keep 90% of each revised weight and add 10% ÷ 3 to each. Only active votes enter the next combined score.</p>
+    </details>`;
+}
+function modelLab(r){
+  if(!r.scenarios)return `<div class="card"><h3>Update available</h3><p>Restart the dashboard to unlock the practice controls. Your current session can still review companies, show saved calls and monitor results.</p></div>`;
+  const p=r.company?.history[0], steps=r.scenarios||[];
+  const first=steps.find(x=>x.actual===-1&&Number(x.rate)===1&&x.target===p?.target);
+  return `<div class="split"><div class="card">
+      <div class="eyebrow">Proposed approach</div><h2>StocksML Adaptive Margin Ensemble</h2>
+      <p>Three rules vote on next quarter’s ${term("owner margin")}. A verified result changes their influence for this company. The model estimates a change in profitability.</p>
+      ${first?`<p class="small">${term("Frozen forecast")} · ${day(p.target)} · ${direction(p.call)} (${signed(p.strength,4)})</p>
+        <div class="picker">
+          <label>Assumed result<select id="outcome"><option value="-1">Down</option><option value="0">Stable</option><option value="1">Up</option></select></label>
+          <label>Learning rate<select id="rate"><option value="0.25">Slow · 0.25</option><option selected value="1">Current · 1</option><option value="2">Fast · 2</option></select></label>
+        </div>
+        <p class="small">Practice only. These controls leave your saved calls, outcomes and live settings unchanged.</p>`:
+        `<p>No saved forecast available for this exercise. Open the learning example to try a fictional one.</p>`}
+      <a href="/softmax" target="_blank" rel="noopener">Try the numerical Softmax lab ↗</a>
+    </div><div class="card" id="simulation" aria-live="polite">${first?scenarioResult(p,first):"<h3>Waiting for an eligible forecast</h3>"}</div></div>
+    <div class="card"><h3>What drives the prediction?</h3>
+      <p>${term("Business")} checks year-on-year net margin against ±0.50 pp. ${term("Market")} checks a ±2% change across 20 closing intervals. ${term("News")} checks signals in seven days of headlines.</p>
+      <p>The ${term("combined vote")} must reach +0.25 for Up or −0.25 for Down. The actual grade compares the change in owner margin with ±0.50 ${term("pp","percentage points")}. These are different scales.</p>
+      <p>Live ${term("learning rate")} · 1. The 10% ${term("recovery share")} helps a previously weak rule regain influence. Only error feedback changes stored weights. Each company learns separately.</p></div>`;
+}
+panel.addEventListener("change",e=>{
+  if(!["outcome","rate"].includes(e.target.id))return;
+  const p=data.company.history[0];
+  const step=data.scenarios.find(x=>x.target===p.target&&x.actual===Number(byId("outcome").value)&&Number(x.rate)===Number(byId("rate").value));
+  if(step)byId("simulation").innerHTML=scenarioResult(p,step);
+});
 function feedback(r){
   const c=r.company, p=c?.history[0], scored=c?.history.find(x=>x.score);
   const current=p?`<div class="card">
     <div class="row"><h3>Forecast for ${day(p.target)}</h3>${tag(direction(p.call))}</div>
     <p>We expect owner margin to move ${direction(p.call).toLowerCase()==="stable"?"less than 0.50 pp in either direction":direction(p.call).toLowerCase()+" by at least 0.50 pp"} compared with ${day(p.base)}.</p>
-    ${table(["Evidence","Vote","Weight"],expertNames.map((x,i)=>[x,direction(p.votes[i]),pct(p.weights[i])]))}
+    <p class="small">${reference(p)}</p>
+    ${table(["Evidence",term("Vote"),term("Weight")],expertNames.map((x,i)=>[x,direction(p.votes[i]),pct(p.weights[i])]))}
     <p class="small">Combined vote ${signed(p.strength,3)}. At +0.25 or higher we call up, at −0.25 or lower we call down. Otherwise we call stable. The bar shows each active vote’s share after skipping abstentions.</p>
     <details><summary>What does each rule assume?</summary>
       <p>Business assumes the year-on-year net margin trend continues. Its threshold is 0.50 percentage points (pp). Market uses a 2% threshold over 20 closing intervals. News uses the balance of risk and support in the displayed headlines. Missing evidence abstains.</p>
@@ -141,8 +356,7 @@ function feedback(r){
     </div>`:"";
   const learnCard=scored?`<div class="card"><div class="row"><h3>What the model learned</h3>${tag(scored.score.correct?"Correct":"Miss",scored.score.correct?"":"miss")}</div>
       <p>${day(scored.target)} · Predicted <b>${direction(scored.call)}</b>. Actual <b>${direction(scored.score.actual)}</b> (${signed(scored.score.change_pp,2)} pp).</p>
-      ${table(["Expert","Before","After"],expertNames.map((x,i)=>[x,pct(scored.score.before[i]),pct(scored.score.after[i])]))}
-      <p class="small">A correct vote gets zero loss. Being one class away costs 0.5, and the opposite direction costs 1. Each new outcome is used once.</p>
+      ${updateTable(scored,scored.score)}${updateExplanation(scored,scored.score)}
       <a class="lab" href="/softmax" target="_blank" rel="noopener">Explore Softmax weighting ↗</a></div>`:
     `<div class="card"><h3>What happens next?</h3>
     <div class="steps"><span>Review</span>→<span>${p?"Saved":"On hold"}</span>→<span class="pending">Wait for results</span></div>
@@ -151,27 +365,32 @@ function feedback(r){
   return `<div class="split">${current}${learnCard}</div>${history(c)}${r.demo?"":sources()}`;
 }
 function renderReview(r){
+  const outdated=r.news_review?"":strip("An earlier dashboard is running. To load the new Model and News tools, press Ctrl+C in its terminal, run <code>python3 -m stocksml.dashboard</code> and refresh this page.","info");
   const demo=r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
-  const tabs=["Overview","Financials","News","Feedback"];
-  panel.innerHTML=`${demo}${status}<div class="row title"><div>
+  const tabs=["Overview","Financials","News","Feedback","Model"];
+  panel.innerHTML=`${outdated}${demo}${status}<div class="row title"><div>
   <div class="identity"><h1>${escapeHTML(r.name||r.symbol)}</h1><span class="pill">${r.demo?"DEMO":"NSE · "+escapeHTML(r.symbol)}</span></div>
   <p>${r.quarters.length?`${escapeHTML(r.scope)} · Quarter ending ${day(r.quarters.at(-1).end)} · `:""}Reviewed ${stamp(r.observed)}</p></div>
   ${r.market?`<div class="quote"><b>₹${fmt(r.market.close)}</b><small>${r.market.stale?"Stale close":"Close"} · ${day(r.market.end)}</small></div>`:`<small>Closing price unavailable</small>`}</div>
   <div class="hero"><div class="card assessment">
-    <div class="eyebrow">Business judgement</div>
+    <div class="eyebrow">${term("Business judgement")}</div>
     <h2>${escapeHTML(r.label)}</h2><p>${escapeHTML(r.evidence)} ${escapeHTML(r.context)}</p>
     <div class="next"><b>What to check next</b>${escapeHTML(r.check)}</div>
   </div>${outlook(r)}</div>
   <div class="tabs" role="group" aria-label="Company sections">${tabs.map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}" class="${x===tab?"active":""}">${x}</button>`).join("")}</div>
-  <div class="section">${tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
+  <div class="section">${tab==="Model"?modelLab(r):tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
 }
 function renderTrack(){
   const entries=Object.values(state?.companies||{});
   const total=k=>entries.reduce((n,c)=>n+c[k],0);
+  const waiting=entries.flatMap(c=>c.history.filter(p=>!p.score));
+  const ready=waiting.filter(p=>p.has_base).length;
   panel.innerHTML=`${warning()}<div class="title"><h1>Track record</h1><p>Real calls saved on this device. Fictional examples are excluded.</p></div>
     <div class="section"><div class="card"><div class="row"><h3>${total("pending")} waiting · ${total("graded")} graded</h3>
     ${total("graded")?tag(total("hits")+" correct"):""}</div>
+    ${waiting.length?`<p>${ready} of ${waiting.length} pending forecasts have a verified ${term("reference","base and target")}. ${ready<waiting.length?"Check the missing reference quarters below.":"Waiting for target filings."}</p>`:""}
+    ${!total("graded")?"<p>Accuracy is unavailable until a real outcome is graded.</p>":""}
     ${entries.length?table(["Company","Last target","Call","Waiting","Correct / graded"],entries.map(c=>[`<button data-symbol="${escapeHTML(c.symbol)}">${escapeHTML(c.symbol)} ↗</button>`,day(c.history[0].target),direction(c.history[0].call),c.pending,c.hits+" / "+c.graded])):`<p>Enter a ticker to save your first eligible forecast. Results will appear here.</p>`}</div>
     ${entries.map(history).join("")}${sources()}</div>`;
 }
@@ -232,6 +451,7 @@ byId("research").onclick=()=>{mode="research";draw();sync()};
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||busy)return;
   if(b.dataset.symbol)openReview(b.dataset.symbol);
+  if(b.dataset.filter)filterStories(b.dataset.filter);
   if(b.dataset.tab){
     tab=b.dataset.tab;draw();
     const tabs=document.querySelector(".tabs");

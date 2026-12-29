@@ -10,7 +10,7 @@ import re
 from .data import shift_quarter
 from .impact import support
 from .market import Financials, Prices, Unavailable, fetch, financials, nse_symbol, prices
-from .news import CHECKS, News, headlines, selected
+from .news import CHECKS, News, headlines, news_evidence, selected
 
 IST = timezone(timedelta(hours=5, minutes=30))
 VERSION = "company-review-v1"
@@ -213,6 +213,10 @@ def render(view):
     lines += ["", "## Recent news · 7 days", ""]
     if feed:
         items = selected(feed.items)
+        audit = news_evidence(feed, view.observed)
+        label_for = {None: "Abstain", 0: "Stable", 1: "Up", -1: "Down"}
+        lines += [f"Current news vote · {label_for[audit['original']]} · "
+                  f"{audit['hours']}-hour trial · {label_for[audit['trial']]}. {audit['reason']}", ""]
         lines.append(f"[Google News India RSS]({feed.source}) · Showing {len(items)} of "
                      f"{len(feed.items)} retained headlines · {feed.duplicates} duplicates grouped · "
                      f"{feed.excluded} excluded.")
@@ -221,6 +225,8 @@ def render(view):
             when = item.published.astimezone(IST)
             lines.append(f"{i}. **{item.topic} · {item.signal}** · {when:%d %b %Y %H:%M} IST · "
                          f"{_safe(item.publisher)} · [{_safe(item.title)}]({item.url})")
+            row = audit["rows"][i - 1]
+            lines.append(f"   Trial · {row['reason']} {row['check']}")
         lines += ["", "Labels use headline text only. Check the linked reporting and company disclosures."]
     else:
         lines.append(view.issues["news"])

@@ -2,7 +2,9 @@
 
 [Project](../README.md) · [Quarter guide](../06-Quarters.md) · [Annotated references](References.md) · [Impact definitions](../05-Measuring-Impact.md)
 
-**Working title** — *How long does a profitability shift last? An online threshold-sensitivity measure for quarterly equity research*
+**Working title** — [Forecasting quarterly profit margins with the StocksML Adaptive Margin Ensemble](Manuscript.md)
+
+The proposed name describes the company-specific combination of forecasting rules. Sections 3.3–3.5 of the manuscript cover the delayed weight update, the fictional Down result and the distinction from GARCH. The name implies no claim to mathematical priority.
 
 **Stage** — Research proposal with a working [adaptive pilot](../Docs/00-Start.md), a derivation and reproducibility checks. The general problem of finding thresholds that satisfy a time-series rule has published solutions. Establishing originality and measuring predictive value are separate tasks. The current sample cannot settle either.
 
@@ -210,3 +212,9 @@ Run `python3 -m stocksml.validation` for the [expanded numerical study](../repor
 **Result to report.** Adaptive minus equal MAE was −0.00158 pp overall and +0.00087 pp on the eight additional outcomes. All three of the adaptive, equal and four-quarter mean forecasts got 21 of 27 directions right. The four-quarter mean achieved lower MAE than either combination. The seasonal adaptive control also beat adaptive persistence on MAE. Preserve these negative findings. Counts are too limited and clustered to support a general performance claim.
 
 **Methods boundary.** Cite `FreundSchapire1997` and `HerbsterWarmuth1998` for loss-based expert updates. Cite `Bollerslev1986` when distinguishing a model of conditional variance from a rule for changing expert influence. No GARCH estimation or volatility input was used in these experiments. Treat the persistence construction and its incremental information as research questions. Establish any claim of priority separately from any claim of predictive value.
+
+## 11 · Sensitivity and prospective checks
+
+The [learning-rate report](../reports/Learning-Rates.md) compares three fixed rates and an adaptive mixture on identical historical outcomes. Cite `Gaillard2014` and `Koolen2015` when reviewing multiple-rate methods. Keep the rate at 1 for current calls. Select future hyperparameters on earlier folds and evaluate frozen choices on untouched reporting dates.
+
+The [news screen](../Docs/13-Forward-Trial.md) changes only the current News vote and freezes a parallel call. Evaluate its paired losses separately from the six original methods. It cannot be reconstructed from a previously stored aggregate vote. File a dated evaluation protocol before expanding the prospective sample.

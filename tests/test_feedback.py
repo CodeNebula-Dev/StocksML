@@ -19,6 +19,7 @@ from stocksml.judgement import IST, Review
 from stocksml.market import Financials, Prices, Quarter, Unavailable, fetch
 from stocksml.news import News, Item
 from stocksml.outcomes import Result, provider
+from stocksml.readiness import preview, report
 from stocksml.tracker import Tracker
 
 ISSUE = datetime(2026, 1, 23, 18, 15, tzinfo=IST)
@@ -95,6 +96,17 @@ class TestVotes(unittest.TestCase):
         self.assertEqual(c["loss"], 1)
         self.assertEqual(c["pending"], 1)
 
+    def test_what_if_example_matches_real_update_and_does_not_grade(self):
+        demo = example()
+        self.assertEqual(len(demo["scenarios"]), 9)
+        scenario = next(r for r in demo["scenarios"] if r["rate"] == 1 and r["actual"] == -1)
+        self.assertEqual(scenario["call"], 0)
+        self.assertEqual([round(w * 100, 2) for w in scenario["after"]],
+                         [D("22.41"), D("22.41"), D("55.18")])
+        scored = example(True)["company"]["history"][1]["score"]
+        self.assertEqual(list(map(str, scenario["after"])), scored["after"])
+        self.assertFalse(demo["company"]["history"][0]["score"])
+
     def test_no_news_uses_only_feedback_already_received(self):
         def call(when):
             return dict(issued=when.isoformat(), votes=[1, -1, 1], config={"cutoff": "0.25"})
@@ -126,6 +138,39 @@ class TestForwardLedger(unittest.TestCase):
 
     def snapshot(self, day=ISSUE, results=(), view=None):
         return advance(self.db, day, results, view)["EXAMPLE"]
+
+    def test_readiness_only_changes_a_copy(self):
+        self.assertEqual(preview(self.db, self.inbox, ISSUE), {})
+        self.assertFalse(self.db.exists())
+        self.snapshot(view=self.case)
+        original = self.db.read_bytes()
+        self.inbox.mkdir()
+        write_csv(self.inbox / "results.csv", [BASE, TARGET])
+        state = preview(self.db, self.inbox, ISSUE)
+        self.assertIn("1 pending · 1 with reference · 0 graded", report(state))
+        self.assertIn("Accuracy unavailable", report(state))
+        self.assertEqual(preview(self.db, self.inbox, CHECK)["EXAMPLE"]["graded"], 1)
+        self.assertEqual(original, self.db.read_bytes())
+        self.assertFalse(self.snapshot()["history"][0]["has_base"])
+
+    def test_only_prospective_news_screen_scores_and_primary_stays_frozen(self):
+        case = replace(self.case, prices=None)
+        old = replace(case.news.items[0], published=ISSUE - timedelta(days=4))
+        view = replace(case, news=replace(case.news, items=(old,)))
+        start = self.snapshot(ISSUE, [BASE], view)
+        p = start["history"][0]
+        self.assertEqual(p["call"], 0)
+        self.assertEqual(p["screen"]["call"], 1)
+        self.assertIsNone(p["screen"]["vote"])
+        self.assertIsNone(start["comparison"]["screen"]["loss"])
+        repeat = self.snapshot(ISSUE, [BASE], case)
+        self.assertEqual(repeat["history"][0], p)
+        done = self.snapshot(CHECK, [TARGET])
+        m = done["comparison"]["screen"]
+        self.assertEqual((m["abstained"], m["difference"]), (1, D("0.5")))
+        self.assertEqual((m["graded"], m["changed"], m["loss"], m["original_loss"]),
+                         (1, 1, D(1), D("0.5")))
+        self.assertEqual(list(done["weights"]), learn(INITIAL, [1, None, -1], -1)[1])
 
     def test_issued_once_and_original_votes_never_replaced(self):
         original = self.snapshot(ISSUE, [BASE], self.case)
@@ -176,10 +221,14 @@ class TestForwardLedger(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as con, con:
             row = json.loads(con.execute("SELECT payload FROM calls").fetchone()[0])
             del row["controls"]
+            del row["screen"]
             original = json.dumps(row)
             con.execute("UPDATE calls SET payload=?", (original,))
         c = self.snapshot(CHECK, [TARGET], review(True))
         self.assertEqual(c["comparison"]["reconstructed"], 1)
+        self.assertEqual(c["comparison"]["screen"]["saved"], 1)
+        self.assertEqual(c["comparison"]["screen"]["graded"], 0)
+        self.assertIsNone(c["comparison"]["screen"]["loss"])
         self.assertEqual(c["comparison"]["news_active"], 1)
         self.assertEqual(c["comparison"]["methods"]["stable"]["hits"], 0)
         self.assertEqual([p["reconstructed"] for p in c["history"]], [False, True])

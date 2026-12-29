@@ -7,10 +7,33 @@ import unittest
 from stocksml.data import FILINGS
 from stocksml.ledger import run
 from stocksml.learn import report as pilot_report
+from stocksml import rates
 from stocksml.validation import CUTOFF, EXTENSION, experiment, reconcile, report
 
 
 class TestValidation(unittest.TestCase):
+    def test_rate_replay_reproduces_fixed_model_and_report(self):
+        expanded, _, _, _ = experiment()
+        rows = rates.replay(expanded["events"])
+        results = rates.measurements(rows)
+        self.assertEqual(results[1][1], expanded["pooled"]["mae"]["adaptive"])
+        self.assertEqual(len(rows), 30)
+        self.assertEqual(len(results), 5)
+        self.assertEqual(rates.measurements([r for r in rows if "actual" not in r]), [])
+        file = Path(__file__).resolve().parents[1] / "reports" / "Learning-Rates.md"
+        self.assertEqual(file.read_text(encoding="utf-8"), rates.report() + "\n")
+
+    def test_rate_mixture_does_not_see_later_outcomes(self):
+        events = experiment()[0]["events"]
+        partial = rates.replay([e for e in events if e["date"] < "2025-10-01"])
+        full = {(r["symbol"], r["target"]): r for r in rates.replay(events)}
+        for r in partial:
+            final = full[r["symbol"], r["target"]]
+            self.assertEqual(r["mix"], final["mix"])
+            self.assertEqual(r["predictions"], final["predictions"])
+            self.assertAlmostEqual(sum(r["mix"]), 1, places=24)
+        self.assertTrue(any(r["mix"] != rates.INITIAL for r in partial))
+
     def test_matched_targets_and_unchanged_pilot(self):
         expanded, forecasts, scores, extra = experiment()
         self.assertEqual((len(expanded["filings"]), len(forecasts), len(scores), len(extra)),

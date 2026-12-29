@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 73 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 75 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -136,6 +136,8 @@ The [supplemental CSV](https://github.com/CodeNebula-Dev/StocksML/blob/main/rese
 | `FreundSpecialists1997` | [Freund et al. · Using and combining predictors that specialize](https://doi.org/10.1145/258533.258616) | Background on experts that abstain. Our [forward experiment](../Docs/10-Automated-Feedback-and-Outcomes.md) preserves their mass during the evidence update and applies uniform sharing afterwards. |
 | `Guo2017` | [Guo et al. · On calibration of modern neural networks](https://proceedings.mlr.press/v70/guo17a.html) | Distinguish normalisation from calibration. A future classifier needs out-of-sample checks. Current expert weights quantify influence. |
 | `Bollerslev1986` | [Bollerslev · Generalized autoregressive conditional heteroskedasticity](https://public.econ.duke.edu/~boller/Published_Papers/joe_86.pdf#page=3) | Section 2 defines GARCH. [Lesson 12](../Docs/12-Dynamic-Weights-and-GARCH.md) separates conditional variance from influence learned using relative prediction errors. |
+| `Gaillard2014` | [Gaillard, Stoltz and van Erven · A second-order bound with excess losses](https://proceedings.mlr.press/v35/gaillard14.html) | Published work on multiple learning rates and expert-specific errors. Compare with our separate fixed-rate copies. |
+| `Koolen2015` | [Koolen and van Erven · Second-order Quantile Methods for Experts and Combinatorial Games](https://proceedings.mlr.press/v40/Koolen15a.html) | Squint uses priors over experts and learning rates. Our [rate experiment](../reports/Learning-Rates.md) instead applies the existing sharing update at two levels. No guarantees from Squint are assumed. |
 
 The [review protocol](../Docs/08-Automated-Data-and-News.md) links the current provider interfaces, permissions and limitations. They are operational references. The historical study sample remains the filing register in section 7.
 

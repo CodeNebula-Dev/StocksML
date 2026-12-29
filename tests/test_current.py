@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 from stocksml.__main__ import main
 from stocksml.judgement import business, lookup, render, synthesis
 from stocksml.market import Unavailable, fetch, nse_symbol, parse_financials, prices
-from stocksml.news import classify, names_for, parse_feed, selected
+from stocksml.news import classify, names_for, news_evidence, parse_feed, selected
 
 NOW = datetime(2026, 4, 24, 12, tzinfo=timezone.utc)
 TODAY = NOW.date()
@@ -106,6 +106,36 @@ class MarketTests(unittest.TestCase):
 
 
 class NewsTests(unittest.TestCase):
+    def test_trial_is_stricter_than_original_without_changing_it(self):
+        for title, original, trial in [
+                ("Example Tools raises guidance", 1, 1),
+                ("Example Tools wins a new contract", 1, 1),
+                ("Example Tools faces a tax demand", -1, -1),
+                ("Example Tools faces tax demand, appeal pending", -1, None),
+                ("Example Tools revenue rises", 1, None),
+                ("Example Tools profit falls after contract expiry", -1, None),
+                ("Example Tools denies allegations of fraud", None, None),
+                ("Supplier wins a contract from Example Tools", None, None),
+                ("Example Tools profit falls despite sales growth", 0, None)]:
+            with self.subTest(title=title):
+                audit = news_evidence(read(story(title)), NOW)
+                self.assertEqual((audit["original"], audit["trial"]), (original, trial))
+                self.assertTrue(audit["rows"][0]["check"])
+                self.assertTrue(audit["rows"][0]["reason"])
+
+    def test_trial_bounds_and_no_vote_inflation(self):
+        a = story("Example Tools wins a contract", when=NOW - timedelta(hours=72))
+        b = story("Example Tools faces a tax demand", 2)
+        c = story("Example Tools raises guidance", 3)
+        self.assertEqual(news_evidence(read(a), NOW)["trial"], 1)
+        self.assertIsNone(news_evidence(read(a), NOW + timedelta(seconds=1))["trial"])
+        result = news_evidence(read(a, b, c), NOW)
+        self.assertEqual(result["original"], 0)
+        self.assertIsNone(result["trial"])
+        self.assertIn("Conflicting", result["reason"])
+        self.assertIn("unavailable", news_evidence(None, NOW)["reason"])
+        self.assertIsNone(news_evidence(read(), NOW)["trial"])
+
     def test_time_identity_and_opinion_filters(self):
         items = read(story("Example Tools wins a contract"),
                      story("Example Tools appoints CEO", 2, NOW - timedelta(days=7)),

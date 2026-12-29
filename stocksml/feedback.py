@@ -13,7 +13,7 @@ from .data import shift_quarter
 from .judgement import IST, VERSION as REVIEW_VERSION, _periods, business
 from .learn import last_cutoff
 from .ledger import encode
-from .news import selected
+from .news import news_evidence, news_vote, selected
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / "data" / "private"
@@ -47,10 +47,7 @@ def opinions(view):
     if (price and price.change20 is not None and
             0 <= (view.observed.date() - price.end).days <= 7):
         market = sign(price.change20, D(2))
-    signals = {item.signal for item in selected(view.news.items)} if view.news else set()
-    good = bool(signals & {"Potential support", "Mixed"})
-    bad = bool(signals & {"Risk to check", "Mixed"})
-    news = int(good) - int(bad) if good or bad else None
+    news = news_vote(selected(view.news.items)) if view.news else None
     return [trend, market, news]
 
 
@@ -61,10 +58,10 @@ def combine(weights, votes):
     return sum(w * v for w, v in active) / sum(w for w, _ in active)
 
 
-def learn(weights, votes, actual):
+def learn(weights, votes, actual, *, rate=RATE):
     """Sleeping experts receive the active weighted average exponential multiplier."""
     losses = [None if v is None else D(abs(v - actual)) / 2 for v in votes]
-    factors = [None if loss is None else (-RATE * loss).exp() for loss in losses]
+    factors = [None if loss is None else (-rate * loss).exp() for loss in losses]
     average = combine(weights, factors)
     posterior = [w if factor is None else w * factor / average
                  for w, factor in zip(weights, factors)]
@@ -87,9 +84,13 @@ def propose(view, weights, now):
     votes = opinions(view)
     strength = combine(weights, votes)
     call = sign(strength, CUTOFF)
+    audit = news_evidence(view.news, view.observed)
+    trial = combine(weights, [*votes[:2], audit["trial"]])
+    screen = dict(version=audit["version"], hours=audit["hours"], vote=audit["trial"],
+                  call=sign(trial, CUTOFF), strength=trial)
     return dict(symbol=view.symbol, base=base, target=target, issued=now.isoformat(),
                 observed=view.observed.isoformat(), assessment=label, config=CONFIG,
-                votes=votes, weights=weights, strength=strength, call=call,
+                votes=votes, weights=weights, strength=strength, call=call, screen=screen,
                 equal_call=sign(combine(INITIAL, votes), CUTOFF)), None
 
 
@@ -137,6 +138,20 @@ def paired_controls(calls, scores):
     return rows
 
 
+def screen_comparison(calls, scores):
+    """Compare only calls with a screened prediction saved before the outcome."""
+    matched = [k for k in scores if "screen" in calls[k]]
+    n = len(matched)
+    losses = [D(abs(calls[k]["screen"]["call"] - scores[k]["actual"])) / 2 for k in matched]
+    original = [D(scores[k]["loss"]) for k in matched]
+    return dict(graded=n, saved=sum("screen" in p for p in calls.values()),
+                changed=sum(calls[k]["screen"]["call"] != calls[k]["call"] for k in matched),
+                abstained=sum(calls[k]["screen"]["vote"] is None for k in matched),
+                hits=losses.count(0), loss=sum(losses) / n if n else None,
+                original_loss=sum(original) / n if n else None,
+                difference=(sum(losses) - sum(original)) / n if n else None)
+
+
 def comparison(calls, scores, controls):
     """Compare predictions on identical graded targets, including market abstentions."""
     n = len(scores)
@@ -151,7 +166,7 @@ def comparison(calls, scores, controls):
             stats["disagreements"] += call != p["call"]
     for stats in totals.values():
         stats["loss"] = stats["loss"] / n if n else None
-    return dict(methods=totals, graded=n,
+    return dict(methods=totals, graded=n, screen=screen_comparison(calls, scores),
                 news_active=sum(calls[t]["votes"][2] is not None for t in scores),
                 reconstructed=sum("controls" not in p for p in calls.values()))
 
@@ -218,6 +233,7 @@ def _refresh(conn, symbol, now, view):
         _append(conn, "calls", symbol, new_target, calls[new_target])
     history = [dict(p, controls=controls[t], reconstructed="controls" not in p,
                     score=scores.get(t), has_base=p["base"] in facts,
+                    reference=facts.get(p["base"]),
                     has_result=t in facts) for t, p in reversed(list(calls.items()))]
     n = len(scores)
     return dict(symbol=symbol, weights=weights, history=history, note=note,

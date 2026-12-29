@@ -1,0 +1,125 @@
+# Forecasting quarterly profit margins with the StocksML Adaptive Margin Ensemble
+
+**Working manuscript · 29 December 2026 · Development study and prospective protocol**
+
+[Study design](Paper-Plan.md) · [Numerical methods](../Docs/07-Paper-Methods.md) · [Prospective methods](../Docs/10-Automated-Feedback-and-Outcomes.md) · [References](References.md)
+
+## Abstract
+
+Can the persistence of a profitability change and the past errors of forecasting rules improve one-quarter-ahead forecasts? We propose the name **StocksML Adaptive Margin Ensemble** for a framework that combines company-specific forecasts and changes their influence when results arrive. An ensemble combines several rules. The target here is the profit attributable to owners per ₹100 of revenue from operations.
+
+We reconstructed 27 scored forecasts from 39 filings across three Indian IT companies. Adaptive weighting and equal weighting both predicted the direction correctly in 21 cases. Mean absolute errors were 1.2323 and 1.2339 percentage points (pp), respectively. A simple four-quarter mean had a lower error of 1.1040 pp. A separate prospective experiment records directional predictions from business, market and headline signals. The historical sample contains no headline features. We report no prospective accuracy estimate.
+
+## 1 · Research questions
+
+1. Does measuring an earlier change across a range of thresholds improve the next margin forecast relative to a seasonal rule?
+2. Holding the forecasting rules fixed, does reweighting them after each eligible result reduce future error?
+3. When the financial outcome is delayed, does a screened headline vote improve the combined directional decision on matched company-quarters?
+
+The first two questions use a historical replay. The third requires newly recorded calls. The name covers the shared forecasting procedure. Each experiment has its own inputs, target definition and weights.
+
+## 2 · Data and decision time
+
+We define owner margin for quarter $t$ as
+
+$$
+m_t=100\,\frac{\text{profit attributable to owners of the parent}_t}
+{\text{revenue from operations}_t}.
+$$
+
+Use the same consolidation basis, period and currency unit for both amounts. Total net profit can include earnings attributable to non-controlling interests. The dashboard uses net margin as a predictor and grades against a separate owner-margin result.
+
+The historical study uses 13 consolidated quarterly observations per company for Infosys, TCS and HCLTech, from March 2023 through March 2026. We reconstruct availability at 18:00 IST on the trading day after the recorded release date. This proxy cannot establish the precise first public timestamp. Four observations initialise each company. Nine later outcomes per company give 27 graded cases. Three outstanding forecasts at the study cutoff are excluded. The [filing register](References.md) records each financial statement and date convention.
+
+We freeze inputs and predictions before the outcome. When a result becomes eligible, the model scores its original forecast once using the previously saved votes or estimates. It updates only the corresponding company's weights. A delayed result changes the weights then in force. Previously recorded decisions remain unchanged. See [Joulani, György and Szepesvári (2013)](https://proceedings.mlr.press/v28/joulani13.html) for the broader delayed-feedback setting.
+
+## 3 · Forecast rules and adaptation
+
+### 3.1 · Numerical replay
+
+The three experts are the last margin, the four-quarter mean and a persistence estimate. The third predicts $r+A(m_t-r)$ where $r=m_{t-3}$. The quantity $A$ is the fraction of tolerances from 0.20 to 0.50 pp for which the original departure from $r$ remains open. A material reversal or two consecutive small gaps end an episode. The [interval derivation](../Docs/02-Mathematics.md) specifies endpoints and missing observations. We compare this input with $r$ alone. The persistence interpretation requires a predictive assumption that the surviving shift contains information about the following quarter.
+
+An expert predicting $f_i$ incurs training loss $\ell_i=\min(1,|f_i-m_{t+1}|/2)$ with errors expressed in pp. We report uncapped absolute error and the sign of the change from $m_t$. Thus a correct direction can coexist with a large error in size.
+
+### 3.2 · Prospective directional prediction
+
+Business compares net margin with the same quarter last year using ±0.50 pp. Market uses a ±2% change over 20 observed closing intervals. News reads up to six selected titles published in the previous seven days. A support signal alone votes Up, risk alone votes Down and conflicting signals vote Stable. Without directional evidence News abstains. See the [news protocol](../Docs/08-Automated-Data-and-News.md) for the identity, timing and duplicate checks.
+
+Encode Down, Stable and Up as $-1,0,+1$. For active rules $B$ with total weight $S=\sum_{i\in B} w_i$, form $z=\sum_{i\in B} w_i v_i/S$. Issue Up at $z\ge 0.25$, Down at $z\le -0.25$ and Stable otherwise. The realised class $y$ uses the same three-way rule on $m_{t+1}-m_t$ with boundary 0.50 pp. The first threshold measures vote agreement. The second measures an actual margin change. Score the combined prediction with $|\hat y-y|/2$ and each active rule separately with $\ell_i=|v_i-y|/2$.
+
+### 3.3 · Weight update
+
+Each company begins with equal weights. Apply the following two steps to $N$ experts, using the active set and weight total at the time of feedback.
+
+$$
+q_i=\begin{cases}
+S\,\dfrac{w_i\exp(-\eta\ell_i)}{\sum_{j\in B}w_j\exp(-\eta\ell_j)},& i\in B,\\
+w_i,&i\notin B,
+\end{cases}
+\qquad
+w_i^{+}=(1-\rho)q_i+\rho/N.
+$$
+
+The exponential step is Softmax over active log weights minus scaled losses, multiplied by $S$. It preserves the inactive mass and the total weight. The second step puts a floor of $\rho/N$ under every weight. We use learning rate $\eta=1$ and uniform recovery share $\rho=0.10$. The numerical replay always has all experts active. No neural network is trained.
+
+Exponential weighting, sharing and abstention have prior foundations in [Freund and Schapire (1997)](https://doi.org/10.1006/jcss.1997.1504), [Herbster and Warmuth (1998)](https://mwarmuth.bitbucket.io/pubs/J39.pdf) and [Freund et al. (1997)](https://cseweb.ucsd.edu/~yfreund/papers/SpecializedExperts.pdf). We do not claim a new general update rule or import theoretical performance guarantees.
+
+### 3.4 · Worked example of a missed prediction
+
+Consider a fictional firm. Each rule starts with one third of the influence. The combined vote is $(1+1-1)/3=0.3333$, so the recorded call is **Up**. The next owner margin falls from 10% to 9%, a decline of 1 pp. The observed class is **Down**.
+
+| Expert | Frozen vote | Weight before | Loss | Multiplier | Weight after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Business | Up | 33.33% | 1 | 0.3679 | 22.41% |
+| Market | Up | 33.33% | 1 | 0.3679 | 22.41% |
+| News | Down | 33.33% | 0 | 1.0000 | 55.18% |
+
+Business and Market each predicted the opposite class. Their weights receive the factor $e^{-1}$. News was correct and receives $e^0=1$. Normalisation gives News $1/(1+2e^{-1})=0.5761169$. Sharing then gives $0.9(0.5761169)+0.1/3=0.5518385$. Calculations use full precision before rounding.
+
+**Why the next decision can be Stable.** With the same votes, the updated score is approximately $0.22408+0.22408-0.55184=-0.10368$. It stays inside the two cutoffs. News has the largest influence, yet the other two rules still offset much of it. A 55.18% weight gives no probability of future correctness. The first call remains a miss. A later abstention can remove News from that decision's active set.
+
+Reproduce the calculation with **Learning example → Model → Down → Current · 1**. **Reveal result** applies the actual update function in a temporary fictional ledger. This example contributes no observations to the performance tables.
+
+### 3.5 · Scope of GARCH
+
+The symmetric GARCH(1,1) recursion $h_{t+1}=\omega+\alpha\varepsilon_t^2+\beta h_t$ describes conditional variance. In our procedure, the changing quantity is each rule's influence after its forecast errors. Neither StocksML learner fits a volatility process. [Bollerslev (1986)](https://public.econ.duke.edu/~boller/Published_Papers/joe_86.pdf#page=3)
+
+A future volatility experiment could compare a GARCH forecast and a rolling volatility estimate built from point-in-time adjusted returns. We would first test volatility prediction and then measure any incremental value for quarterly profitability. [Worked comparison](../Docs/12-Dynamic-Weights-and-GARCH.md)
+
+## 4 · Exploratory findings
+
+| Historical forecast | Mean absolute error (pp) | Correct direction |
+| --- | ---: | ---: |
+| Four-quarter mean | 1.1040 | 21/27 |
+| Equal weights with persistence | 1.2339 | 21/27 |
+| Adaptive weights with persistence | 1.2323 | 21/27 |
+| Adaptive weights with the seasonal rule | 1.1983 | 20/27 |
+
+The paired error difference for adaptive minus equal weighting was −0.00158 pp overall and +0.00087 pp on the eight added cases. The sign also varied across firms. The seasonal control scored better on magnitude than adaptive persistence. These results provide little evidence of a gain from adapting the weights or including persistence. The [full comparison](../reports/Validation-FY26.md) includes the original 19 cases within the 27.
+
+### Learning-rate sensitivity
+
+We ran three parallel copies using $\eta\in\{0.25,1,2\}$. For each company, a second set of initially equal shares $a_k$ combines their frozen numerical forecasts $f^{(k)}$ as $\sum_k a_k f^{(k)}$. After scoring, each copy learns from its three original experts. The outer shares learn from each copy’s own capped error with $\eta=1$ and $\rho=0.10$. The mixture adapts the influence of several fixed-rate models. It does not estimate a single optimal learning rate. Multiple-rate approaches have a prior literature, including [Gaillard, Stoltz and van Erven (2014)](https://proceedings.mlr.press/v35/gaillard14.html) and [Koolen and van Erven (2015)](https://proceedings.mlr.press/v40/Koolen15a.html). The experiment here uses the two levels described above.
+
+MAE was 1.23242 pp for the slower copy, 1.23234 for the current setting, 1.23285 for the faster copy and 1.23246 for their adaptive mixture. All four got 21 directions right. We chose the settings after seeing the pilot. The [sensitivity report](../reports/Learning-Rates.md) does not justify retuning the live model.
+
+## 5 · Prospective evaluation of news
+
+For new eligible calls, save a parallel prediction using the same issue-time weights and Business and Market votes. Replace only the News vote. The experimental screen uses the same selected titles with a narrower 72-hour publication window, checks for company events or guidance changes, and abstains on eligible conflicts. A single consistent direction can vote. The screen cannot verify the underlying event. Repeated stories have no additional weight. The [screen specification](../Docs/13-Forward-Trial.md) documents the exclusions and examples.
+
+Only forecasts with both calls saved before their outcome enter this comparison. Define the paired difference as screened loss minus original loss. Report its mean with the number saved, graded, changed and abstaining. Analyse disagreements and omitted cases. No historical headlines are reconstructed. The comparison tests changing today's vote at shared weights. The separately trained no-news comparison tests the effect of excluding News throughout the learning history.
+
+## 6 · Limits and reproducibility
+
+The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
+
+Run the following from the repository root. The first two commands operate on historical data. The third runs synthetic and reproducibility checks. The last previews local outcomes on a temporary copy and never publishes private forecasts.
+
+```sh
+python3 -m stocksml.validation
+python3 -m stocksml.rates
+python3 -m unittest discover -s tests
+python3 -m stocksml.readiness
+```
+
+The [paper plan](Paper-Plan.md) records the proof obligations, comparisons and remaining literature review. The candidate contribution concerns how threshold sensitivity and delayed feedback are applied and evaluated. Priority and predictive advantage remain open.

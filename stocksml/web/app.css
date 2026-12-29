@@ -112,3 +112,37 @@ nav button,.tabs button{font-size:13px}.searchrow{margin:16px 0;gap:10px}form{fl
 footer{align-items:flex-start;flex-direction:column}.row{flex-wrap:wrap}.legend{font-size:11px}
 }
 @media(max-width:390px){.kpis b{font-size:18px}h1{font-size:23px}.tabs button{font-size:12px}.bar{gap:8px}.brand svg{display:none}}
+[hidden]{display:none!important}
+.resources{display:flex;align-items:center;gap:22px;margin-left:auto;font-size:14px}
+.term{font:inherit;letter-spacing:inherit;color:inherit;border-bottom:1px dotted currentColor}
+.term:hover{color:var(--green);border-bottom-style:solid}
+.forecast button+button{margin-left:20px}
+dialog{width:min(610px,94vw);padding:24px;color:var(--ink);border:1px solid var(--border);border-radius:18px;box-shadow:0 16px 50px #102d2520}
+dialog::backdrop{background:#0a302965}
+dialog input,.picker select{display:block;padding:10px 12px;border:1px solid #bdcfc7;border-radius:9px;background:white;color:var(--ink);font:inherit;width:100%;margin-top:9px}
+dialog input:focus{outline:2px solid var(--green);outline-offset:1px}
+#definitions{margin:14px 0;max-height:52vh;overflow:auto;overscroll-behavior:contain;padding-right:8px}
+#definitions h3{color:var(--green);margin-top:8px}
+dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
+.signalgrid,.picker{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin:16px 0}
+.signalgrid>div{padding:16px;border-radius:10px;background:#f2f7f4;color:#476059;font-size:14px}
+.signalgrid b{display:block;font-size:20px;color:var(--dark);margin:3px 0}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 8px}
+.filters button{padding:6px 12px;font-size:13px;color:var(--green);border:1px solid var(--border);border-radius:20px}
+.filters button[aria-pressed=true]{background:var(--dark);color:white}
+.story p,.card .eyebrow+h2{margin-top:8px}
+.picker label{font-size:14px;color:var(--muted);font-weight:550}
+.picker select{cursor:pointer}
+.card>a{display:inline-block;margin-top:14px}
+@media(max-width:760px){
+  .resources{gap:4px;margin-left:0;font-size:13px}
+  .signalgrid{grid-template-columns:1fr}
+  .bar{gap:13px}
+  .picker select{padding:9px 6px}
+  dialog{padding:15px}
+}
+@media(max-width:430px){
+  .bar{height:auto;flex-wrap:wrap;gap:0;padding:9px 0 0}
+  .bar nav{order:3;flex-basis:100%;height:38px;gap:20px}
+  .bar .resources{margin-left:auto}
+}

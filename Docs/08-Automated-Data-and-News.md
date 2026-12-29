@@ -106,6 +106,8 @@ For example, *wins 200 crore rail contract* and *wins 200 crore rail contract to
 
 ## What belongs in the paper?
 
+**Parallel news trial.** The [forward trial](13-Forward-Trial.md) now freezes a second call on new eligible reviews. It uses a 72-hour screen, abstains on conflicts and holds the original weights fixed. The original seven-day vote remains the one used for learning.
+
 **Now.** Document the algorithm, source constraints, example and [synthetic tests](https://github.com/CodeNebula-Dev/StocksML/blob/main/tests/test_current.py). Run `python3 -m unittest discover -s tests -v`. The tests check implementation behaviour. They supply no accuracy estimate on actual news.
 
 **Next experiment.** Acquire a permitted, timestamped corpus with issuer IDs, article versions, financial revisions and first-seen times. Use two independent reviewers to label issuer, role, event identity, timing and expected impact channel. Include negatives and rejected items. Report coverage, precision, recall, pairwise duplicate errors, disagreement and abstention by sector. Split by date with copies of one event kept together. Compare matched future outcomes with financial data alone, then add verified events. Log the predicted direction, metric and horizon before observing the next filing. Account for concurrent events and avoid causal claims. See the [paper plan](../research/Paper-Plan.md).

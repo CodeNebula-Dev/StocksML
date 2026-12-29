@@ -162,6 +162,8 @@ For a single session, launch with `python3 -m stocksml.dashboard --ask-key` and 
 
 ## F · What the paper should measure
 
+The [manuscript](../research/Manuscript.md) explains the 33.33% to 55.18% example in section 3.4. The [forward trial](13-Forward-Trial.md) documents the additional paired news screen, scenario controls and read-only readiness check.
+
 In **Feedback** or **Track record**, expand **Did changing the weights help?** to inspect [six matched methods](12-Dynamic-Weights-and-GARCH.md). The additional two-expert learner starts at equal weights and updates Business and Market independently of News. New forecasts store the comparison calls. Earlier records keep their original fields and show a reconstruction label for the extra comparisons.
 
 Report the number issued, eligible, waiting, abstained and graded, grouped by company, sector, lead time and data coverage. For $n$ graded forecasts, report $\sum_k 1[\hat y_k=y_k]/n$ and $\sum_k L_k/n$. With zero outcomes both measures are undefined. Add the three-by-three confusion matrix, per-class recall and the signed paired difference in average loss versus equal voting on the identical calls. A negative paired difference favours learning.

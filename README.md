@@ -9,6 +9,8 @@ Start with the [Infosys case study](03-Case-Study.md). How much did the company 
 
 ## Open the dashboard
 
+**StocksML Adaptive Margin Ensemble** is our proposed name. Read the [working manuscript](research/Manuscript.md) or [try the guided example](Docs/13-Forward-Trial.md). The dashboard estimates how profit for owners per ₹100 of revenue will change next quarter.
+
 From the project directory, run the following with Python 3.9 or later. It opens a private browser interface at `http://127.0.0.1:8765`.
 
 ```sh
@@ -20,6 +22,9 @@ Running the command again reopens the dashboard on the same port. The first proc
 1. Select **Reveal result** on the fictional example. See how a missed forecast changes the next decision without changing the original.
 2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews automatically save a forecast of next quarter's **owner-margin direction**.
 3. Open **Feedback** to see the votes and **Track record** to see pending calls and grades by company. Expand **Did changing the weights help?** to compare six methods on the same targets. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
+4. Select **Model** to change the assumed result and learning rate without saving changes. Open **Glossary** or select a dotted term for definitions. **News** explains which headlines pass a parallel 72-hour screen. Only newly saved paired calls can test this screen.
+
+For a local preview without starting the server, use `python3 -m stocksml.readiness`. It checks eligible filings against a temporary copy of the private ledger. To reproduce the [learning-rate experiment](reports/Learning-Rates.md), use `python3 -m stocksml.rates`.
 
 **To grade real calls**, keep the app running and supply reviewed [filing CSVs](Docs/01-Data-Engine.md) in `data/private/outcomes/` or set `TEJHQ_API_KEY` in the launching environment for [online quarterly results](https://tejhq.dev/results). The free key supplies only the latest quarter. Capture the reference quarter before the next release. Missing results leave calls pending. A new eligible outcome triggers scoring, reweighting and a fresh review when the following quarter is open. Press Ctrl+C to stop and rerun to resume.
 

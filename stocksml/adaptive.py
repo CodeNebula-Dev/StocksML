@@ -21,10 +21,10 @@ def blend(weights, predictions):
     return base + sum(w * (p - base) for w, p in zip(weights, predictions)) / sum(weights)
 
 
-def update(weights, predictions, actual):
+def update(weights, predictions, actual, *, rate=RATE):
     """Exponential loss update, then redistribute a fixed share uniformly."""
     losses = [min(D(1), abs(p - actual) / CAP) for p in predictions]
-    scaled = [w * (-RATE * loss).exp() for w, loss in zip(weights, losses)]
+    scaled = [w * (-rate * loss).exp() for w, loss in zip(weights, losses)]
     normalizer = sum(scaled)
     return tuple((1 - SHARE) * x / normalizer + SHARE / len(weights) for x in scaled)
 

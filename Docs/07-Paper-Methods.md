@@ -8,6 +8,8 @@ We ask two separate questions. Does measuring the persistence of a change improv
 
 ## 1 · Data and prediction target
 
+This chapter preserves the original numerical pilot. The [current manuscript](../research/Manuscript.md) names the StocksML Adaptive Margin Ensemble, reports the expanded sample and derives the separate Business, Market and News update in section 3.4.
+
 We replayed 31 consolidated quarterly filings from Infosys, TCS and HCLTech. The [filing register](../research/References.md) records the source pages and release dates. The archive begins in March 2023 and ends in March 2026 for Infosys and March 2025 for the other two firms. For date-only disclosures, we assumed availability at 18:00 IST on the next trading session after publication.
 
 For each company, let $m_t$ be 100 times profit attributable to owners divided by revenue from operations in quarter $t$. We forecast the first eligible reported value of $m_{t+1}$. We use the latest four consecutive quarterly margins available at the decision cutoff. Previous forecast errors affect the weights for that company alone.

@@ -1,5 +1,7 @@
 # StocksML model card · owner-margin-v1
 
+**Proposed name · StocksML Adaptive Margin Ensemble.** See the [working manuscript](../research/Manuscript.md), [learning-rate sensitivity study](../reports/Learning-Rates.md) and [dashboard walkthrough](../Docs/13-Forward-Trial.md).
+
 For the dashboard's **owner-direction-v1** model, read the [forward model specification](../Docs/10-Automated-Feedback-and-Outcomes.md). It predicts up, stable or down from business, market and headline votes. This page covers the separate numerical replay.
 
 Both learners use exponential weights and fixed sharing. [Dynamic weights and GARCH](../Docs/12-Dynamic-Weights-and-GARCH.md) explains how prediction errors change influence. The [FY26 comparison](../reports/Validation-FY26.md) extends the original 19 scored examples below to 27 without changing the original experiment.

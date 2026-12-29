@@ -210,3 +210,68 @@ def selected(items):
             continue
         visible.append(item)
     return tuple(visible)
+
+
+# Compare a conservative screen with the original vote on the very same headlines.
+# Never change the input to owner-direction-v1 or infer importance from story counts.
+SCREEN_VERSION = "news-screen-v1"
+SCREEN_HOURS = 72
+QUALIFIER = re.compile(
+    r"\b(?:alleged|allegedly|possible|potential|unverified|speculation|reportedly|"
+    r"appeal\w*|disput\w*|challeng\w*|revers\w*|relief|stay(?:ed|s)?|"
+    r"set aside|resolv\w*|resum\w*|restor\w*|settle\w*|cancel\w*|lifted|"
+    r"historic\w*|last year|previously|subsidiary|unit|arm)\b", re.I)
+GUIDANCE = re.compile(r"\b(?:raises?|cuts?) guidance\b", re.I)
+EVENT = re.compile(
+    r"\b(?:(?:wins?|bags?|secures?|lands?|loses?)\b.{0,55}\b(?:contracts?|orders?|deals?|mandate)|"
+    r"fined|fraud|shutdown|outage|tax demand|penalt(?:y|ies)|investigation|probe|lawsuit|"
+    r"recall|show cause|breach|layoffs?)\b", re.I)
+
+
+def news_vote(items):
+    signals = {item.signal for item in items}
+    good = bool(signals & {"Potential support", "Mixed"})
+    bad = bool(signals & {"Risk to check", "Mixed"})
+    return int(good) - int(bad) if good or bad else None
+
+
+def screen_reason(item, now):
+    """Explain inclusion without assigning an estimated impact size."""
+    if item.signal == "Unconfirmed":
+        return None, "The wording is uncertain or negated."
+    if item.signal == "Context":
+        return None, "No direct directional claim about this company was recognised."
+    if not timedelta(0) <= now - item.published <= timedelta(hours=SCREEN_HOURS):
+        return None, "Outside the shorter publication window."
+    if QUALIFIER.search(item.title):
+        return None, "Timing, company role or resolution needs verification."
+    if item.signal == "Mixed":
+        return 0, "Competing cues in one headline block a directional vote."
+    if not (GUIDANCE.search(item.title) or EVENT.search(item.title)):
+        return None, "No direct order, operating incident, regulatory risk or guidance change."
+    if item.signal == "Risk to check":
+        return -1, "A direct risk may reduce margin. Check the amount and timing."
+    if item.signal == "Potential support":
+        return 1, "A reported benefit may help margin. Check delivery costs and timing."
+    return None, "No eligible direction."
+
+
+def news_evidence(feed, now):
+    """Return an auditable current review. Only aggregate signals may be frozen."""
+    items = selected(feed.items) if feed else ()
+    rows = []
+    for item in items:
+        vote, reason = screen_reason(item, now)
+        rows.append(dict(vote=vote, reason=reason, check=CHECKS[item.topic]))
+    votes = {row["vote"] for row in rows if row["vote"] is not None}
+    if not feed:
+        reason = "News source unavailable."
+    elif not votes:
+        reason = "No displayed headline passed the shorter screen."
+    elif 0 in votes or len(votes) > 1:
+        reason = "Conflicting evidence. The screened rule abstains."
+    else:
+        reason = "Eligible headlines point in one direction. Repeated reports add no weight."
+    trial = 1 if votes == {1} else -1 if votes == {-1} else None
+    return dict(version=SCREEN_VERSION, hours=SCREEN_HOURS, original=news_vote(items),
+                trial=trial, reason=reason, rows=rows)
