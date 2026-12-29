@@ -16,6 +16,8 @@ Read a ratio as an answer to a question. A high return on equity could reflect a
 
 ## Eight core measures
 
+The [automated engine and worked examples](Docs/16-Parameter-Engine.md) show where the live provider differs from the definitions below. The **Parameters** tab identifies the source, calculation, comparison year, missing inputs and effect on the current judgement.
+
 These are the project’s initial calculation choices for non-financial companies. Use consolidated Indian Accounting Standards (Ind AS) results in INR. Start with full financial years. For quarterly monitoring, keep quarter-only, year-to-date, full-year and trailing twelve-month (TTM) data distinct.
 
 | Measure | Calculation | Interpretation and safeguards |

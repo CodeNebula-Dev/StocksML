@@ -85,6 +85,7 @@ class Financials:
     source: str
     financing: bool
     missing: tuple
+    annual: Optional[dict] = None
 
 
 @dataclass(frozen=True)
@@ -97,15 +98,17 @@ class Prices:
 
 
 class _CompanyPage(HTMLParser):
-    """Restrict the extraction to the issuer header and quarterly results table."""
+    """Keep each statement's header, units and date columns together."""
 
     def __init__(self):
         super().__init__()
         self.name = []
         self.identifiers = set()
-        self.section_text = []
-        self.rows = []
-        self.in_name = self.in_quarters = self.in_table = False
+        self.sections = {key: ([], []) for key in ("quarters", "profit-loss", "balance-sheet", "ratios")}
+        self.section = None
+        self.in_name = self.in_table = self.in_summary = False
+        self.summary_row = None
+        self.books = []
         self.row = self.cell = None
         self.anchor = None
 
@@ -115,9 +118,13 @@ class _CompanyPage(HTMLParser):
             self.in_name = True
         elif tag == "a":
             self.anchor = []
-        elif tag == "section" and attrs.get("id") == "quarters":
-            self.in_quarters = True
-        elif tag == "table" and self.in_quarters and "data-table" in (attrs.get("class") or "").split():
+        elif tag == "ul" and attrs.get("id") == "top-ratios":
+            self.in_summary = True
+        elif tag == "li" and self.in_summary:
+            self.summary_row = []
+        elif tag == "section":
+            self.section = self.sections.get(attrs.get("id"))
+        elif tag == "table" and self.section and "data-table" in (attrs.get("class") or "").split():
             self.in_table = True
         elif tag == "tr" and self.in_table:
             self.row = []
@@ -130,8 +137,10 @@ class _CompanyPage(HTMLParser):
             self.name.append(data)
         if self.anchor is not None:
             self.anchor.append(data)
-        if self.in_quarters and not self.in_table:
-            self.section_text.append(data)
+        if self.summary_row is not None:
+            self.summary_row.append(data)
+        if self.section and not self.in_table:
+            self.section[0].append(data)
         if self.cell is not None:
             self.cell.append(data)
 
@@ -143,16 +152,24 @@ class _CompanyPage(HTMLParser):
             if found:
                 self.identifiers.add(found[1])
             self.anchor = None
+        elif tag == "li" and self.summary_row is not None:
+            text = " ".join(" ".join(self.summary_row).split())
+            match = re.fullmatch(r"Book Value\s*₹\s*(\S+)", text, re.I)
+            if match:
+                self.books.append(match[1])
+            self.summary_row = None
+        elif tag == "ul":
+            self.in_summary = False
         elif tag in ("td", "th") and self.cell is not None:
             self.row.append(self.date_key or " ".join(" ".join(self.cell).split()))
             self.cell = None
-        elif tag == "tr" and self.row is not None:
-            self.rows.append(self.row)
+        elif tag == "tr" and self.row is not None and self.section:
+            self.section[1].append(self.row)
             self.row = None
         elif tag == "table":
             self.in_table = False
         elif tag == "section":
-            self.in_quarters = False
+            self.section = None
 
 
 def _amount(value):
@@ -162,6 +179,70 @@ def _amount(value):
     return D(clean.replace(",", ""))
 
 
+def _annual_inputs(page, today):
+    """Read optional public tables independently. Never align years by position."""
+    def statement(key, fields):
+        intro, rows = page.sections[key]
+        heading = " ".join(" ".join(intro).split())
+        scope = re.search(r"\b(Standalone|Consolidated)\b", heading, re.I)
+        if not rows or not scope or scope[1].casefold() != "consolidated":
+            return {}
+        if key != "ratios" and not re.search(r"\bConsolidated Figures in Rs\.? Crores\b", heading, re.I):
+            return {}
+        dates = rows[0][1:]
+        if not dates or len(dates) != len(set(dates)):
+            return {}
+        for value in dates:
+            if value == "TTM" and key == "profit-loss":
+                continue
+            try:
+                day = date.fromisoformat(value)
+            except ValueError:
+                return {}
+            if day.year < 1900 or day > today or day.day != calendar.monthrange(day.year, day.month)[1]:
+                return {}
+        result = {key: {} for key in dates}
+        seen = set()
+        for row in rows[1:]:
+            if not row:
+                continue
+            name = fields.get(row[0].rstrip(" +").casefold())
+            if not name:
+                continue
+            if name in seen:
+                return {}
+            seen.add(name)
+            if len(row) != len(dates)+1:
+                continue
+            for day, raw in zip(dates, row[1:]):
+                if name == "roce":
+                    if not raw.endswith("%"):
+                        continue
+                    raw = raw[:-1]
+                try:
+                    result[day][name] = _amount(raw)
+                except ValueError:
+                    pass
+        return result
+
+    income = statement("profit-loss", {"sales": "sales", "revenue": "sales", "net profit": "profit",
+                                       "eps in rs": "eps"})
+    balance = statement("balance-sheet", {"equity capital": "capital", "reserves": "reserves",
+                                         "borrowings": "debt"})
+    ratios = statement("ratios", {"roce %": "roce"})
+    ttm = income.pop("TTM", {})
+    for day, row in income.items():
+        row.update(balance.get(day, {}))
+        row.update(ratios.get(day, {}))
+        if "capital" in row and "reserves" in row:
+            row["equity"] = row["total_equity"] = row["capital"] + row["reserves"]
+    try:
+        book = _amount(page.books[0]) if len(page.books) == 1 else None
+    except ValueError:
+        book = None
+    return dict(years=income, ttm_eps=ttm.get("eps"), book=book)
+
+
 def parse_financials(body, symbol, url, today):
     page = _CompanyPage()
     page.feed(body)
@@ -169,18 +250,19 @@ def parse_financials(body, symbol, url, today):
     name = " ".join(" ".join(page.name).split())
     if page.identifiers != {symbol} or not name:
         raise Unavailable("Unable to verify the exact NSE symbol on the company page.")
-    heading = " ".join(" ".join(page.section_text).split())
+    intro, rows = page.sections["quarters"]
+    heading = " ".join(" ".join(intro).split())
     scope = re.search(r"\b(Consolidated|Standalone) Figures in Rs\.? Crores\b", heading, re.I)
-    if not scope or not page.rows:
+    if not scope or not rows:
         raise Unavailable("Quarterly scope, units or table unavailable.")
     fields = {}
-    for row in page.rows[1:]:
+    for row in rows[1:]:
         if row:
             label = row[0].rstrip(" +").casefold()
             if label in ("sales", "revenue", "net profit") and label in fields:
                 raise Unavailable("Ambiguous financial table.")
             fields[label] = row[1:]
-    dates = page.rows[0][1:]
+    dates = rows[0][1:]
     sales = fields.get("sales", fields.get("revenue", []))
     profit = fields.get("net profit", [])
     if not dates or len(dates) != len(sales) or len(dates) != len(profit):
@@ -205,7 +287,7 @@ def parse_financials(body, symbol, url, today):
     if not periods:
         raise Unavailable("No usable quarterly revenue and profit pair.")
     return Financials(name, scope[1].title(), tuple(sorted(periods, key=lambda q: q.end)),
-                      url, "financing profit" in fields, tuple(sorted(missing)))
+                      url, "financing profit" in fields, tuple(sorted(missing)), _annual_inputs(page, today))
 
 
 def financials(symbol, today, get=fetch):

@@ -134,6 +134,27 @@ The constant four limits the initial influence of sparse group histories. It is 
 
 The [2027 pilot protocol](../Docs/15-Context-and-Forward-Pilot.md) selects INFY, TCS and HCLTECH for four calendar quarters. Include the first paired issue from the start of each quarter through 30 calendar days before quarter end, with the result checked within 90 calendar days after quarter end. Earlier eligible history can train both learners. Estimate the mean of context minus primary directional loss over timely pairs, retaining identical predictions and coverage fallbacks. Report the number issued and graded against all 12 planned observations, missing outcomes, disagreements and availability of earlier matching feedback. The pilot measures feasibility. The fictional example verifies the calculation and contributes no performance observations.
 
+### 5.3 · Descriptive financial measures and decision rules
+
+The [parameter engine](../Docs/16-Parameter-Engine.md) evaluates eight current measures. For the reviewed specification, let $E$ be ordinary owner profit, $R$ operating revenue, $B$ ordinary owner equity, $T$ total equity, $D$ interest-bearing borrowings excluding leases, $P$ the eligible close and $N$ the closing ordinary share count. Use $C=\text{assets}-\text{current liabilities}$ and bars for the arithmetic mean of opening and closing balances. Report diluted EPS from the statement or use the matched diluted numerator and weighted average shares. [Ind AS 33](https://www.mca.gov.in/Ministry/pdf/IndAS33_2020_10112020.pdf#page=10)
+
+$$
+\mathrm{EPS}=\frac{E_d}{N_d},\quad
+\mathrm{P/E}=\frac{P}{\mathrm{EPS}_{\mathrm{TTM}}},\quad
+\mathrm{P/B}=\frac{P}{B/N},\quad
+\mathrm{ROE}=100\frac{E}{\bar B}.
+$$
+
+$$
+\mathrm{ROCE}=100\frac{\mathrm{PBT}+\mathrm{finance\ costs}}{\bar C},\quad
+\mathrm{D/E}=\frac{D}{T},\quad m=100\frac{E}{R},\quad
+g_3=100\left[\left(\frac{R_t}{R_{t-3}}\right)^{1/3}-1\right].
+$$
+
+The annual assessment flags higher positive returns, margin or EPS and lower leverage as favourable. Opposite changes and non-positive profitability measures prompt caution. The growth rule uses the sign of $g_3$. The two valuation multiples describe the prevailing price. Missing evidence contributes no direction. We retain conflicting signals. Where definitions align, $\mathrm{ROE}=mR/\bar B$ shows the dependence between two measures. The review avoids treating related ratios as independent forecasts.
+
+The public snapshot may use group profit, aggregate reserves, unspecified EPS, provider book value or provider ROCE. The interface identifies those substitutions. A retrospective check reproduces the eight [Infosys FY25 worked values](../03-Case-Study.md#4-rebuild-the-eight-infosys-parameters) at displayed precision with the illustrative quote. This establishes arithmetic consistency only. These inputs have no role in the numerical replay, expert updates, 72-hour vote or context experiment. Testing their predictive contribution would require versioned observations at issue and a new prospective comparison.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.

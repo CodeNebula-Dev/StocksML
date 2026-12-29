@@ -325,6 +325,85 @@ function filterStories(key){
   byId("filter-empty").hidden=count!==0;
   byId("story-count").textContent=count;
 }
+const measureInfo={
+  eps:"Earnings per share. Diluted earnings available to ordinary shareholders ÷ weighted average diluted shares. The annual figure and the last twelve months can differ.",
+  pe:"Price to earnings. Latest close ÷ earnings per share over the trailing twelve months. A loss or zero earnings makes this multiple unsuitable.",
+  pb:"Price to book. Latest close ÷ book value per share. Book value per share uses equity attributable to ordinary owners ÷ shares outstanding on the balance date.",
+  roe:"Return on equity. Annual owner profit ÷ average opening and closing ordinary equity × 100. More borrowing or a smaller equity base can increase this return.",
+  roce:"Return on capital employed. Profit before tax plus finance costs, divided by average opening and closing capital employed, times 100. Capital employed equals assets less current liabilities.",
+  de:"Debt to equity. Interest-bearing borrowings ÷ total equity. The reviewed calculation shows a second reading including leases when available.",
+  margin:"Profit margin. Annual owner profit ÷ operating revenue × 100. The quarterly trend uses group profit and can differ from the annual measure.",
+  cagr:"Compound annual growth rate. Divide ending sales by starting sales, take the cube root, subtract one and multiply by 100. Four consecutive years give three growth intervals."
+};
+glossary.push(["Annual parameters",[
+  ["Annual EPS",measureInfo.eps],["P/E",measureInfo.pe],["P/B",measureInfo.pb],
+  ["ROE",measureInfo.roe],["ROCE",measureInfo.roce],["Debt to equity · D/E",measureInfo.de],
+  ["Profit margin",measureInfo.margin],["Revenue CAGR",measureInfo.cagr],
+  ["TTM · trailing twelve months","The latest twelve months available. The earnings denominator of P/E can cover a more recent period than the annual EPS card."],
+  ["Proxy, provider and calculated","A proxy uses a substitute input. Provider means a value supplied directly with an unverified definition. Calculated means the tool applied the displayed formula. Review the source before using any figure in a study."],
+  ["Supports, caution and excluded","Supports means a favourable annual signal. Caution flags a potential weakness. Price context describes valuation. Excluded measures have no influence. None of these labels changes the frozen forecast."]
+]]);
+function parameterSummary(p){
+  if(!p)return "";
+  return `<div class="next annual-summary"><b>${p.available} of 8 parameters · ${p.reviewed?"Filing inputs":"Provider coverage"}</b>
+    ${escapeHTML(p.summary)} ${button("Parameters","See each calculation")}</div>`;
+}
+function measureValue(row,value){
+  if(value==null)return "Unavailable";
+  return row.unit==="₹"?"₹"+fmt(value):fmt(value,row.label==="D/E"?3:2)+row.unit;
+}
+function measureCard(p,key){
+  const row=p.rows[key], available=row.value!=null;
+  const color={"Supports":"","Caution":"wait","Excluded":"muted"}[row.effect]??"muted";
+  return `<article class="card measure" data-parameter="${key}">
+    <div class="row"><h3>${term(row.label)}</h3>${tag(row.effect,color)}</div>
+    <small>${escapeHTML(row.name)}</small>
+    <div class="measure-value">${measureValue(row,row.value)}${available?`<small>${term(row.status,"proxy, provider")}</small>`:""}</div>
+    ${row.prior!=null?`<p class="small">Prior year · ${measureValue(row,row.prior)}</p>`:""}
+    <p>${escapeHTML(row.reason)}</p>
+    ${available&&row.note?`<p class="small source-note">${escapeHTML(row.note)}</p>`:""}
+    <details><summary>${available?"Calculation and checks":"What is needed?"}</summary>
+      <p>${escapeHTML(measureInfo[key])}</p>
+      ${row.formula?`<p class="measure-math">${escapeHTML(row.formula)} = <b>${measureValue(row,row.value)}</b></p>`:""}
+      <p>${escapeHTML(row.check)}</p>
+    </details></article>`;
+}
+function priceExercise(p,delta){
+  const factor=1+delta/100;
+  return ["pe","pb"].filter(k=>p.rows[k].value!=null).map(k=>{
+    const row=p.rows[k];
+    return `<span>${row.label} · ${measureValue(row,row.value)} → <b>${measureValue(row,Number(row.value)*factor)}</b></span>`;
+  }).join("");
+}
+function parameters(r){
+  const p=r.insight?.parameters;
+  if(!p)return '<div class="card">Restart the dashboard and refresh to load annual measures.</div>';
+  const groups=[["Growth and profitability",["eps","margin","cagr"]],["Returns and borrowing",["roe","roce","de"]],["Price and value",["pe","pb"]]];
+  return `<div class="card parameter-intro"><div class="row"><h2>How the eight parameters affect the judgement</h2>${tag(p.available+" of 8 available",p.available===8?"":"wait")}</div>
+    <p><b>${escapeHTML(p.headline)}.</b> ${escapeHTML(p.summary)}</p>
+    <p class="small">${p.end?"Year ending "+day(p.end)+" · ":""}${r.demo?"Fictional statements":link(p.source,p.reviewed?"Local filing source":"Provider figures")}
+    ${p.available_on?" · Available "+day(p.available_on):""}${p.quote?" · "+link(p.price_source,"Close "+day(p.quote)):""}</p>
+    ${p.warning?strip(escapeHTML(p.warning),"alert"):""}
+    <p class="small">Amounts in ₹ crore and shares in crore unless shown per share. Annual evidence shapes the business judgement. The separately graded margin forecast keeps its three original votes.</p>
+    <details><summary>How do the labels work?</summary><p>Higher EPS, margin, ROE or ROCE and lower debt relative to equity support the annual assessment. The opposite moves, losses or zero returns flag caution. Revenue CAGR uses the sign of three-year growth. Price ratios describe what the market pays. We show disagreements without counting correlated signals as independent votes.</p>
+    <p>${p.reviewed?"The filing inputs supply the owner and share definitions. Verify the underlying disclosure before publication.":"Provider coverage can include group profit, unverified EPS and a different ROCE definition. Proxies are labelled on each card."} A missing measure is excluded.</p></details>
+    </div>
+    ${groups.map(([name,keys])=>`<section class="measure-group"><h3>${name}</h3><div class="measure-grid">${keys.map(key=>measureCard(p,key)).join("")}</div></section>`).join("")}
+    ${priceExercise(p,0)?`<div class="card price-exercise">
+      <h3>What if only the share price changed?</h3>
+      <label for="price-delta">Change from ₹${fmt(r.market.close)} <output id="price-change">0%</output></label>
+      <input type="range" id="price-delta" min="-30" max="30" step="5" value="0">
+      <div id="price-result" aria-live="polite">${priceExercise(p,0)}</div>
+      <p class="small">Practice only. Earnings and book value per share stay fixed. The original quote, judgement and forecast remain unchanged.</p>
+    </div>`:""}`;
+}
+panel.addEventListener("input",event=>{
+  if(event.target.id!=="price-delta")return;
+  const delta=Number(event.target.value);
+  byId("price-change").textContent=signed(delta,0)+"% · ₹"+fmt(data.market.close*(1+delta/100));
+  byId("price-result").innerHTML=priceExercise(data.insight.parameters,delta);
+});
+
 function financials(r){
   const m=r.market;
   return `<div class="card"><div class="row"><h3>Quarterly results · ₹ crore</h3>${link(r.source,r.demo?"Fictional data":"Screener")}</div>
@@ -582,7 +661,7 @@ function renderReview(r){
   const outdated=r.insight?"":strip("An earlier dashboard is running. Restart the dashboard and refresh this page to load the new evidence and feedback tools.","info");
   const demo=r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
-  const tabs=["Overview","Financials","News","Feedback","Model"];
+  const tabs=["Overview","Financials","Parameters","News","Feedback","Model"];
   panel.innerHTML=`${outdated}${demo}${status}<div class="row title"><div>
   <div class="identity"><h1>${escapeHTML(r.name||r.symbol)}</h1><span class="pill">${r.demo?"DEMO":"NSE · "+escapeHTML(r.symbol)}</span></div>
   <p>${r.quarters.length?`${escapeHTML(r.scope)} · Quarter ending ${day(r.quarters.at(-1).end)} · `:""}Reviewed ${stamp(r.observed)}</p></div>
@@ -591,12 +670,13 @@ function renderReview(r){
     <div class="eyebrow">${term("Business judgement")}</div>
     <h2>${escapeHTML(r.label)}</h2><p>${escapeHTML(r.evidence)}</p>
     ${r.insight?`<p class="interpretation">${escapeHTML(r.insight.trend)}</p>
+      ${parameterSummary(r.insight.parameters)}
       <div class="next"><b>What could change the picture?</b>${escapeHTML(r.insight.event)}<div id="article-note">${articleNote(r)}</div></div>
       <details><summary>Market context and next check</summary><p>${escapeHTML(r.context)}</p><p>${escapeHTML(r.insight.test)}</p><p>${escapeHTML(r.check)}</p></details>`:
       `<p>${escapeHTML(r.context)}</p><div class="next"><b>What to check next</b>${escapeHTML(r.check)}</div>`}
   </div>${outlook(r)}</div>
   <div class="tabs" role="group" aria-label="Company sections">${tabs.map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}" class="${x===tab?"active":""}">${x}</button>`).join("")}</div>
-  <div class="section">${tab==="Model"?modelLab(r):tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
+  <div class="section">${tab==="Model"?modelLab(r):tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="Parameters"?parameters(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
 }
 function renderTrack(){
   const entries=Object.values(state?.companies||{});

@@ -1,0 +1,27 @@
+{
+  "symbol": "HARBOUR",
+  "scope": "Consolidated",
+  "basis": "IndAS",
+  "unit": "INR_crore",
+  "shares_unit": "crore",
+  "available_on": "2026-01-23",
+  "share_basis_through": "2026-01-23",
+  "source": "https://example.invalid/fictional-annual-results",
+  "ttm_end": "2025-12-31",
+  "ttm_eps": "22.08",
+  "years": {
+    "2021-03-31": {"sales": 2200},
+    "2022-03-31": {"sales": 2400},
+    "2023-03-31": {"sales": 2650, "equity": 1200, "assets": 2200, "current_liabilities": 500},
+    "2024-03-31": {
+      "sales": 3000, "profit": 270, "equity": 1400, "total_equity": 1400, "shares": 16,
+      "diluted_profit": 270, "diluted_shares": 16, "assets": 2500, "current_liabilities": 600,
+      "pbt": 350, "finance_cost": 28, "debt": 210, "leases": 70
+    },
+    "2025-03-31": {
+      "sales": 3200, "profit": 320, "equity": 1600, "total_equity": 1600, "shares": 16,
+      "diluted_profit": 320, "diluted_shares": 16, "assets": 2800, "current_liabilities": 700,
+      "pbt": 400, "finance_cost": 40, "debt": 320, "leases": 80
+    }
+  }
+}

@@ -190,3 +190,29 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
 #forecast-details{display:grid;gap:16px;min-width:0}
 .pilot code{overflow-wrap:anywhere}
 .context-lab .signalgrid{margin:12px 0}
+.annual-summary .flat{display:block;margin-top:7px}
+.parameter-intro b,.measure-math b{color:var(--ink)}
+.measure-group{min-width:0}
+.measure-group>h3{margin:4px 0 10px}
+.measure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.measure{display:flex;flex-direction:column;padding:20px}
+.measure>.row{flex-wrap:wrap}
+.measure>small{margin-top:3px}
+.measure .tag.muted{color:#53665e;background:#edf1ef}
+.measure-value{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;font-weight:650;font-size:24px;margin-top:12px;letter-spacing:-.45px}
+.measure-value small{font-weight:500;letter-spacing:0}
+.measure>p{font-size:14px}
+.section .measure>p.small{font-size:13px}
+.measure .source-note{border-left:2px solid #c3d5cb;padding-left:9px}
+.section .measure>details{margin-top:auto;padding-top:14px}
+.measure-math{background:#f3f7f4;padding:9px;border-radius:7px}
+.price-exercise label{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px}
+#price-delta{accent-color:var(--green);padding:0;margin:14px 0;cursor:pointer}
+#price-delta:focus-visible{outline:3px solid #d88b25}
+#price-result{display:flex;gap:10px;flex-wrap:wrap}
+#price-result span{background:var(--light);color:var(--dark);border-radius:8px;padding:7px 12px}
+@media(max-width:510px){
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);height:80px}
+  .tabs button.active{background:var(--light)}
+  .measure-grid{gap:12px}
+}

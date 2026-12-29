@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 75 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 81 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -53,6 +53,17 @@ The local file `research/references.bib` contains 75 citation records. Use the k
 | `NSEJanuary2026` | [NSE circular 72260](https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf) | Check the special closure on 15 January 2026 when replaying the December-quarter results. |
 | `NiftyTRI` | [NSE Indices · Total Return Index](https://www.niftyindices.com/resources/index-concepts/total-return-index) | Use a consistent total-return basis for both the equity and benchmark. |
 | `InfosysRelease20250417` | [Infosys release · 17 April 2025](https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q4/documents/ifrs-inr-press-release.pdf#page=1) | Evidence for the release date. Use the consolidated Ind AS filing below for the actual accounting inputs. |
+
+### Annual parameter definitions and worked check
+
+| Citation key | Source | Research use |
+| --- | --- | --- |
+| `IndAS33` | [Ministry of Corporate Affairs, Government of India · Ind AS 33, Earnings per Share](https://www.mca.gov.in/Ministry/pdf/IndAS33_2020_10112020.pdf) | Diluted earnings and the weighted average share count, paragraphs 30–36. |
+| `ACCARatios` | [ACCA · Ratio analysis](https://www.accaglobal.com/uk/en/student/exam-support-resources/fundamentals-exams-study-resources/f2/technical-articles/ratio-analysis.html) | Match returns to capital. Our engine uses opening and closing averages. |
+| `NSEPriceEarnings` | [NSE Indices · Price Earnings Ratio](https://niftyindices.com/resources/index-concepts/price-earnings-ratio) | Company-level interpretation of P/E. StocksML does not reproduce the index aggregation. |
+| `NSEPriceBook` | [NSE Indices · Price to Book Value](https://www.niftyindices.com/resources/index-concepts/price-to-book-value) | Price relative to book equity. Check company-level per-share adjustments. |
+| `InfosysAnnual2023` | [Infosys Limited · Consolidated financial statements for the year ended March 31, 2023](https://www.infosys.com/investors/reports-filings/quarterly-results/2022-2023/q4/documents/consolidated/consol-fy23-annual-finstatement.pdf) | FY22 and FY23 revenue for the three-year growth calculation, page 3. |
+| `InfosysAnnual2025` | [Infosys Limited · Consolidated financial statements for the year ended March 31, 2025](https://www.infosys.com/investors/reports-filings/quarterly-results/2024-2025/q4/documents/consolidated/consol-fy25-annual-finstatement.pdf) | FY24 and FY25 annual inputs, ordinary shares and diluted earnings for the worked check. |
 
 ## 6 · Adaptive forecasts and earlier calendars
 

@@ -1,7 +1,7 @@
 """On-demand research judgement. The historical learner never imports this module."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal as D
 from typing import Optional
@@ -12,6 +12,7 @@ from .impact import support
 from .market import Financials, Prices, Unavailable, fetch, financials, nse_symbol, prices
 from .news import CHECKS, News, headlines, news_evidence, selected
 from .story import analyse, private_articles
+from .parameters import assess as assess_parameters, load_reviewed
 
 IST = timezone(timedelta(hours=5, minutes=30))
 VERSION = "company-review-v1"
@@ -54,6 +55,13 @@ def lookup(raw, *, get=fetch, clock=lambda: datetime.now(IST)):
         market, why = price_job.result()
         if not market:
             issues["prices"] = why
+    if data and not data.financing and data.scope == "Consolidated":
+        try:
+            snapshot = load_reviewed(symbol, start.date(), data.annual)
+            if snapshot:
+                data = replace(data, annual=snapshot)
+        except (OSError, ValueError, KeyError, AttributeError, TypeError, RecursionError, ArithmeticError):
+            issues["parameters"] = "Local annual file is invalid, older or unavailable. Showing provider data."
     view = Review(symbol, start, data, market, feed, issues)
     if not data:
         return view
@@ -213,11 +221,13 @@ def research(view):
         contrary = "No clear event direction survived the additional checks. The financial trend needs separate verification."
     else:
         contrary = "No usable recent event evidence. A missing report cannot rule out a risk."
-    return dict(trend=summary, event=contrary, test=test, stories=stories, articles=view.articles,
+    parameters = assess_parameters(view)
+    return dict(trend=summary, event=contrary, test=test, parameters=parameters,
+                stories=stories, articles=view.articles,
                 revenue=revenue, others=others)
 
 
-def synthesis(view):
+def synthesis(view, parameters=None):
     """Use only displayed news, never turn story volume into a directional score."""
     label, evidence = business(view)
     items = selected(view.news.items) if view.news else ()
@@ -251,6 +261,9 @@ def synthesis(view):
         if ((label == "Improving revenue and margin" and market.change20 < 0)
                 or (label == "Revenue and margin under pressure" and market.change20 > 0)):
             news += " Price and business trends diverge over different time windows. Check corporate actions."
+    metrics = parameters or assess_parameters(view)
+    if metrics["available"] and label not in {"Stale financials", "Insufficient evidence", "Limited history"}:
+        label = f"{label} · {metrics['headline'].lower()}"
     return label, evidence, news, followup
 
 
@@ -262,14 +275,34 @@ def _safe(text):
 
 def render(view):
     data, market, feed = view.financials, view.prices, view.news
-    label, evidence, news, followup = synthesis(view)
     insight = research(view)
+    metrics = insight["parameters"]
+    label, evidence, news, followup = synthesis(view, metrics)
     name = f" · {_safe(data.name)}" if data else ""
     lines = [f"# {view.symbol}{name}", "",
              f"Lookup started {view.observed:%d %b %Y, %H:%M} IST · {VERSION}",
              "", f"## {label}", "", evidence, "", news, "", f"**Next check** · {followup}",
              "", insight["trend"], "", insight["event"], "", insight["test"],
-             "", "## Financial history", ""]
+             "", f"**{metrics['headline']}** · {metrics['summary']}",
+             "", f"## Parameters · {metrics['available']} of 8 available", ""]
+    if metrics["warning"]:
+        lines.append(metrics["warning"])
+    if metrics["end"]:
+        lines.append(f"Annual period ending {metrics['end']} · " +
+                     ("Reviewed filing inputs" if metrics["reviewed"] else
+                      "Provider snapshot. Check EPS basis, group profit, lease coverage and ROCE definition."))
+    lines += ["", "| Measure | Value | Basis | Effect on judgement | Calculation |",
+              "| --- | ---: | --- | --- | --- |"]
+    for item in metrics["rows"].values():
+        unit, val = item["unit"], item["value"]
+        display = "—" if val is None else f"₹{val:.2f}" if unit == "₹" else f"{val:.2f}{unit}"
+        basis = item["status"]
+        if val is not None and item["note"]:
+            basis += " · " + item["note"]
+        lines.append(f"| {item['label']} | {display} | {basis} | "
+                     f"{item['effect']} · {item['reason']} | {item.get('formula', '—')} |")
+    lines += ["", "Annual measures inform the current review. The saved forecast uses the original three votes.",
+              "", "## Financial history", ""]
     if data:
         year, first, second, prior, latest = _periods(data)
         lines += [f"[{data.scope} quarterly results]({data.source}) · Screener · ₹ crore",

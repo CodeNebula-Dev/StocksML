@@ -32,6 +32,8 @@ The [bundled data](https://github.com/CodeNebula-Dev/StocksML/blob/c20d76afc5d7e
 
 Why only 19 answers? The first three quarters of each company provide history. The fourth permits an initial prediction. The fifth provides the first answer, so the model can learn. The final forecast for each company lacks a matching outcome in these files. A pending status describes the archive, even if the quarter has long since ended.
 
+**Current business judgement.** The [eight financial measures](../Docs/16-Parameter-Engine.md) now qualify the quarterly reading and explain price, profitability and borrowing. This descriptive review uses explicit rules. Its signals carry no weight in either trained ensemble.
+
 **What enters a forecast.** The learner takes four consecutive quarterly margins calculated from profit attributable to owners and revenue from operations. Dates determine which filing versions it can see. Earlier results influence the weights through past errors. The other financial ratios in [Pre](../Pre.md), market data and articles are outside this model's inputs.
 
 **What stays fixed.** The three formulas, tolerance range, learning rate, loss cap and recovery share are configured in the [algorithm](https://github.com/CodeNebula-Dev/StocksML/blob/c20d76afc5d7e19ac34a119d190c9b9cfdd1857f/stocksml/adaptive.py). A separate comparison model learns its own weights. The [learning note](01-Training-and-Activation.md) shows how to distinguish them.

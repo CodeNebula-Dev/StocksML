@@ -27,6 +27,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [13 · Forward trial](13-Forward-Trial.md) | What exactly gets saved and scored? | Test an assumed outcome, inspect the news screen and check the local filing queue. |
 | [14 · News and judgement](14-News-and-Judgement.md) | Why was News skipped, and how much could an event matter? | Review a permitted article, check an impact scenario and remove one vote at a time. |
 | [15 · Learning from similar news conditions](15-Context-and-Forward-Pilot.md) | Should the same votes carry different weights? | Change a headline's age in the fictional Model exercise, then inspect the 2027 pilot calendar. |
+| [16 · Eight financial measures](16-Parameter-Engine.md) | Why might rising ROE deserve caution? | Calculate the eight measures, inspect leverage and change only the share price. |
 
 ## What actually runs
 

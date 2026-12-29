@@ -21,7 +21,7 @@ The first milestone is a report another reader can reproduce. The first pass is 
 
 ### First automated research experiment
 
-The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and replays availability dates. Its [adaptive learner](Docs/03-Online-Learning.md) predicts next-quarter owner margin and scores the first eligible result once. [The development replay](reports/Adaptive-2026-04-24.md) includes 19 observed answers. We are still in Source. Live collection, all eight measures, event analysis and independent forecast evaluation require more evidence.
+The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and replays availability dates. Its [adaptive learner](Docs/03-Online-Learning.md) predicts next-quarter owner margin and scores the first eligible result once. [The development replay](reports/Adaptive-2026-04-24.md) includes 19 observed answers. We are still in Source. The current eight-measure review requires separate validation before any ratio enters a forecast.
 
 **FY26 coverage.** The [separate replay](reports/Validation-FY26.md) brings TCS and HCLTECH through March 2026 alongside INFY, with 39 releases and 27 graded forecasts. All eight added filings reconcile to their prior-quarter and year-ago figures. The pilot stays frozen.
 
@@ -30,6 +30,18 @@ The [local data engine](Docs/01-Data-Engine.md) validates reviewed batches and r
 ### On-demand company review
 
 `python3 -m stocksml RELIANCE` now collects quarterly results, daily closes, volume and dated headlines for a [personal review](Docs/08-Automated-Data-and-News.md). The next step is to verify issuer matches and event roles against labelled disclosures and measure missed events. For a forecasting study, obtain permission to archive timestamped versions and [test the extra information on matched dates](research/Paper-Plan.md).
+
+### Development progress
+
+| Priority | Work | Progress and acceptance check |
+| --- | --- | --- |
+| 1 | [All eight parameters](Docs/16-Parameter-Engine.md) | Implemented for consolidated non-financial reviews. Tests reproduce the eight FY25 Infosys figures. Reconcile two more issuers and investigate provider differences. |
+| 2 | Sector-specific analysis | Next. Start with bank statements. Check lending income, net interest margin, credit quality and capital definitions before introducing bank signals. Keep ordinary industrial leverage rules out of this assessment. |
+| 3 | News and event analysis | Headline screen and permitted articles available. Measure issuer matching, event roles and missed events against independently labelled disclosures. |
+| 4 | Uncertainty | Show missing data now. Estimate calibration only when sufficient independent graded forecasts exist. |
+| 5 | Valuation | P/E, P/B and price sensitivity available. Verify comparable peer and historical share bases before estimating fair value. |
+| 6 | Prospective evaluation | The 12 planned company-quarters have issue and grade windows. Review eligible filings and record missed windows before expanding coverage. |
+| 7 | Research contribution | Documented the rules and examples. Compare new features against a frozen baseline, account for exclusions, and review prior work before claiming novelty. |
 
 ### Remaining manual research
 

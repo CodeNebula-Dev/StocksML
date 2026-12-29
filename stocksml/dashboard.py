@@ -22,6 +22,7 @@ from .ledger import encode
 from .market import Financials, Prices, Quarter, nse_symbol
 from .news import Item, News, news_evidence, selected
 from .outcomes import Result
+from .parameters import reviewed_inputs
 from .rates import RATES
 from .story import MAX_BYTES, article
 from .tracker import Tracker
@@ -49,13 +50,14 @@ def scenarios(company):
 
 
 def present(view, state, company, demo=False):
-    label, evidence, context, check = synthesis(view)
+    insight = research(view)
+    label, evidence, context, check = synthesis(view, insight["parameters"])
     data, market, feed = view.financials, view.prices, view.news
     result = dict(symbol=view.symbol, observed=view.observed, label=label, evidence=evidence,
                   context=context, check=check, issues=view.issues, demo=demo, company=company,
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
                   news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
-                  insight=research(view))
+                  insight=insight)
     if demo:
         result["context_demo"] = context_example()
     if data:
@@ -123,7 +125,12 @@ def example(revealed=False):
     with TemporaryDirectory() as folder:
         for step in range(1 + int(revealed)):
             now = datetime(2026, (1, 4)[step], 23, 18, 15, tzinfo=IST)
-            data = Financials("Harbour Works", "Consolidated", quarters[:5 + step], "", False, ())
+            snapshot = json.loads((WEB.parent / "example-parameters.json").read_text(encoding="utf-8"))
+            if step:
+                snapshot.update(available_on="2026-04-23", share_basis_through="2026-04-23",
+                                ttm_end="2026-03-31", ttm_eps="23.49")
+            annual = reviewed_inputs(snapshot, "HARBOUR", now.date())
+            data = Financials("Harbour Works", "Consolidated", quarters[:5 + step], "", False, (), annual)
             market = Prices(now.date(), D("386.40") + 4*step, D("4.7"), D("1.23"), "")
             stories = (
                 Item(now - timedelta(hours=3), ("Harbour Works faces a tax demand",
