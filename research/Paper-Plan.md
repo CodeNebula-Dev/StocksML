@@ -8,6 +8,8 @@ The proposed name describes the company-specific combination of forecasting rule
 
 **Stage** — Research proposal with a working [adaptive pilot](../Docs/00-Start.md), a derivation and reproducibility checks. The general problem of finding thresholds that satisfy a time-series rule has published solutions. Establishing originality and measuring predictive value are separate tasks. The current sample cannot settle either.
 
+**Secondary study.** The [quarterly diluted EPS extension](../Docs/18-Adaptive-EPS.md) evaluates one numerical target. Keep the [11 Infosys replay errors](../reports/EPS-Infosys.md) separate from the margin experiments. Retain the four-quarter mean, seasonal, last-value and equal-weight controls. Before testing additional issuers, specify the release cutoff, share adjustments, missingness policy and reporting horizon.
+
 ## 1 · The question behind the algorithm
 
 A rule that calls an effect “finished” at one tolerance may call it “ongoing” at another. Can we calculate exactly which tolerances still support the original episode, then test whether that information improves forecasts of next-quarter profitability?

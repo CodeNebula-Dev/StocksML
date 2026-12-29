@@ -162,6 +162,76 @@ function weights(row){
     <div class="legend">${w.map((x,i)=>`<span>${expertNames[i]} <b>${x?pct(x/total):"Skipped"}</b></span>`).join("")}</div></div>`;
 }
 const isBank=r=>!!r.insight?.parameters?.bank;
+glossary.push(["EPS forecast",[
+  ["Quarterly diluted EPS","Earnings per share for three months, allowing for eligible potential ordinary shares. ₹5 means ₹5 of earnings per diluted share. This forecast uses consolidated statements."],
+  ["MAE · mean absolute error","Average size of a miss in rupees per share, ignoring its sign. Lower is better on the same quarters. A ₹1 overestimate and a ₹3 underestimate average to ₹2."],
+  ["EPS weights","Each rule’s share of the estimate. A smaller error relative to the other rules earns more influence. These weights are separate from the owner-margin votes."],
+  ["Equal weights","The average of the three estimates, giving each one third of the influence. It is a comparison for learning."],
+  ["Share basis","EPS is measured per share. A split or bonus issue can change the unit. Compare the same share class, face value and basis before grading."]
+]]);
+const epsMoney=(x,d=2)=>x==null?"—":"₹"+fmt(x,d);
+const epsNames=["Last quarter","Same quarter last year","Four-quarter mean"];
+function epsLink(e){
+  if(!e)return "";
+  const p=e.history?.[0];
+  const headline=e.failed?"Check data":p&&!p.score?epsMoney(p.prediction)+" · "+day(p.target):"On hold";
+  return `<div class="eps-link"><span><small>Quarterly diluted EPS</small><b>${headline}</b></span>${button("EPS","See forecast")}</div>`;
+}
+function epsDetails(p){
+  const s=p.score;
+  if(s.excluded)return `<p>${escapeHTML(s.excluded)}</p>`;
+  return `<p>Estimated <b>${epsMoney(p.prediction,3)}</b> · Reported <b>${epsMoney(s.actual,3)}</b>.
+    ${Number(s.error)===0?"Exact match.":`The estimate was ${epsMoney(s.absolute.adaptive,3)} too ${s.error>0?"high":"low"}.`}</p>
+    ${table(["Rule","Estimate","Miss","Before","After"],epsNames.map((name,i)=>[name,epsMoney(p.experts[i],3),
+      epsMoney(Math.abs(s.errors[i]),3),pct(p.weights[i]),pct(s.after[i])]))}
+    <small>Graded ${stamp(s.captured)} · ${link(s.source,"Outcome source")} · Weights apply to the next estimate.</small>`;
+}
+function epsPanel(r){
+  const e=r.eps, p=e?.history?.[0], last=e?.history?.find(x=>x.score);
+  const title=term("Quarterly diluted EPS");
+  if(!e)return `<div class="card"><h2>${title}</h2><p>${"eps" in r?"EPS tracking requires a recent consolidated review of a non-financial company.":"Restart the dashboard to load EPS tracking."}</p></div>`;
+  const past=e.history?.filter(x=>x.score&&x!==last)||[];
+  return `${e.failed?strip(escapeHTML(e.note),"alert"):""}
+    ${p&&!p.score?`<div class="split eps-panel">
+    <div class="card"><div class="row"><div class="eyebrow">Estimate for ${day(p.target)}</div>${tag("Awaiting result","wait")}</div>
+      <h2>${title}</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>per share</small></div>
+      <p>Latest reported EPS was ${epsMoney(p.inputs.at(-1).value)} for ${day(p.base)}. With ${term("equal weights")}, the estimate would be <b>${epsMoney(p.equal)}</b>.</p>
+      <p class="small">Frozen ${stamp(p.captured)} · ${r.demo?"Fictional example":"Experimental forecast"}</p>
+      <details><summary>Inspect the four inputs</summary>${table(["Quarter","Diluted EPS","Eligible"],p.inputs.map(f=>[link(f.source,day(f.period)),epsMoney(f.value),day(f.eligible)]))}
+      <small>${term("Share basis")} · ${escapeHTML(p.basis)}</small></details>
+    </div><div class="card"><h3>How the estimate adds up</h3>
+      <p class="small">Multiply each estimate by its weight and add the three results.</p>
+      ${epsNames.map((name,i)=>`<div class="eps-rule"><div class="row"><b>${name}</b><span>${epsMoney(p.experts[i],3)} × ${pct(p.weights[i])}</span></div>
+      <div class="eps-bar"><i style="width:${100*Number(p.weights[i])}%"></i></div></div>`).join("")}
+      <p class="small">${term("EPS weights")} learn from this company's earlier EPS errors. They leave the margin forecast unchanged.</p>
+    </div></div>`:`<div class="card"><h2>${title} · On hold</h2>
+      <p>${escapeHTML(e.note)}</p><p>Supply comparable consolidated diluted EPS through the results feed or <code>data/private/eps/${escapeHTML(r.symbol)}.csv</code>. Annual EPS and basic EPS cannot fill missing quarters.</p></div>`}
+    <div class="card eps-learning"><h3>${last?"What changed after "+day(last.target)+"?":"How will the model learn?"}</h3>
+      ${last?epsDetails(last):`<p>After the matching result arrives, each rule is measured against the reported EPS. Smaller misses earn more influence. The original estimate stays frozen.</p>`}
+      ${p?.learning_effect!=null?`<div class="eps-effect">
+        <b>How much did learning change the next forecast?</b>
+        <p>With the old weights, the new financial results moved the estimate from ${epsMoney(p.previous,3)} to ${epsMoney(p.old_weights_estimate,3)}.
+        Using those same figures, the updated weights moved it to ${epsMoney(p.prediction,3)}.
+        The effect of learning was <b>₹${signed(p.learning_effect,3)} per share</b>.</p>
+      </div>`:""}
+      ${r.demo?`<button class="flat" id="eps-reveal">${last?"Reset EPS example":"Reveal quarterly EPS"} →</button>`:""}
+      <details><summary>How are errors converted to weights?</summary>
+      <p>Divide each absolute miss by the average size of the four EPS inputs, using at least ₹1. Cap this loss at 1. Multiply each old weight by exp(−2 × loss) and normalise. Share 10% equally across the three rules to keep them in play. A changed share basis blocks scoring.</p></details>
+    </div>
+    ${e.graded?`<div class="card eps-mae"><h3>${term("MAE","MAE ·")} · ${e.graded} graded quarter${e.graded===1?"":"s"}</h3>
+    <p class="small">Average miss per share. Compare lower errors across these same quarters. ${e.excluded} excluded.</p>
+    <dl class="eps-metrics">${["adaptive","equal","last","seasonal","mean"].map((k,i)=>`<div><dt>${["Adaptive","Equal",...epsNames][i]}</dt><dd>${epsMoney(e.mae[k],3)}</dd></div>`).join("")}</dl>
+    ${past.map(x=>`<details><summary>${day(x.target)} · Earlier result</summary>${epsDetails(x)}</details>`).join("")}</div>`:""}`;
+}
+function epsTrack(){
+  const saved=Object.values(state?.eps||{}).filter(e=>e.history?.length);
+  if(!saved.length)return "";
+  return `<div class="card"><h3>Quarterly diluted EPS</h3><p class="small">Separate numerical forecasts. MAE is the average miss per share.</p>
+    ${table(["Company","Latest target","Estimate","Graded","MAE"],saved.map(e=>{
+      const p=e.history[0];
+      return [`<button data-eps-symbol="${escapeHTML(e.symbol)}">${escapeHTML(e.symbol)} ↗</button>`,day(p.target),epsMoney(p.prediction),e.graded,epsMoney(e.mae.adaptive,3)];
+    }))}</div>`;
+}
 function outlook(r){
   if(isBank(r))return `<div class="card forecast"><div class="eyebrow">Bank review</div>
     <h2>Measured only</h2><p>The bank ratios describe reported results. Banks have no next-quarter forecast, score or weight update.</p>
@@ -170,7 +240,7 @@ function outlook(r){
   const matches=latest && latest.base===r.quarters.at(-1)?.end;
   if(!matches||latest.score){
     return `<div class="card forecast"><div class="eyebrow">Next quarter · Owner margin</div><h2>On hold</h2>
-    <p>${escapeHTML(c?.note||"No comparable forecast available.")}</p>${c?.history.length?button("Feedback","See earlier calls"):""}</div>`;
+    <p>${escapeHTML(c?.note||"No comparable forecast available.")}</p>${c?.history.length?button("Feedback","See earlier calls"):""}${epsLink(r.eps)}</div>`;
   }
   const arrow=latest.call===0?"→":latest.call===1?"↗":"↘";
   const meaning=latest.call===0?"Change smaller than 0.50 pp in either direction.":`At least 0.50 pp ${latest.call>0?"above":"below"} the previous quarter.`;
@@ -178,7 +248,7 @@ function outlook(r){
     <h2>${arrow} ${direction(latest.call)}</h2><p>Profit for owners per ₹100 of sales<br>Quarter ending ${day(latest.target)}<br>${meaning}</p>
     ${weights(latest)}
     ${latest.votes[2]==null?newsReason(latest):""}
-    ${button("Feedback","Why these weights?")} ${button("Model","Try an outcome")}</div>`;
+    ${button("Feedback","Why these weights?")} ${button("Model","Try an outcome")}${epsLink(r.eps)}</div>`;
 }
 function change(value,suffix){
   return value==null?"":`<span class="change ${value>0?"up":value<0?"down":""}">${signed(value)}${suffix}</span>`;
@@ -412,7 +482,7 @@ function parameters(r){
     ${p.bank?`<p><b>Measured only.</b> Each card shows its own reporting date. NIM and ROA cover full years. Loan and deposit growth use balances one year apart. Amounts are in ₹ crore.</p>
     <details><summary>How do the labels work?</summary><p>Lower bad-loan ratios and higher coverage, capital or returns support the review. A decline in those buffers or loans growing faster than deposits prompts a check. Missing figures are excluded. These comparisons cannot establish regulatory compliance or predict the next quarter.</p></details>`:
     `<p><b>Measured now.</b> All eight parameters use financial statements and prices. They inform the current judgement.</p>
-    <p><b>Predicted separately.</b> For eligible companies, the model forecasts whether next quarter’s profit for owners per ₹100 of sales will change by at least ₹0.50 up or down. A smaller change counts as Stable. The profit margin card covers a full year.</p>
+    <p><b>Predicted separately.</b> For eligible companies, the model forecasts whether next quarter’s profit for owners per ₹100 of sales will change by at least ₹0.50 up or down. A smaller change counts as Stable. The profit margin card covers a full year. The EPS tab estimates next quarter’s diluted earnings per share separately.</p>
     <p class="small">Amounts in ₹ crore and shares in crore unless shown per share. The saved forecast keeps its three original votes.</p>
     <details><summary>How do the labels work?</summary><p>Higher EPS, margin, ROE or ROCE and lower debt relative to equity support the annual assessment. The opposite moves, losses or zero returns flag caution. Revenue CAGR uses the sign of three-year growth. Price ratios describe what the market pays. We show disagreements without counting correlated signals as independent votes.</p>
     <p>${p.reviewed?"The filing inputs supply the owner and share definitions. Verify the underlying disclosure before publication.":"Provider coverage can include group profit, unverified EPS and a different ROCE definition. Proxies are labelled on each card."} A missing measure is excluded.</p></details>
@@ -676,7 +746,7 @@ function forecastDetails(p){
 function feedback(r){
   const c=r.company, calls=c?.history||[];
   if(isBank(r)&&!calls.length)return `<div class="card"><h3>No bank forecasts to grade</h3><p>These measures describe results already disclosed. They create no prediction or learning update.</p>${button("Parameters","See the evidence")}</div>`;
-  if(!calls.length)return `<div class="card"><h3>No saved forecast yet</h3>
+  if(!calls.length)return `<div class="card"><h3>No saved forecast yet for owner margin</h3>
     <p>${escapeHTML(c?.note||"An eligible company review is needed to make a prediction.")}</p>
     <p>The five answers will appear here when a forecast is saved. Try the Learning example to see how they work.</p></div>${r.demo?"":sources()}`;
   const p=calls.find(x=>x.target===r.feedbackTarget)||calls[0];
@@ -694,7 +764,8 @@ function renderReview(r){
   const outdated=r.insight?"":strip("An earlier dashboard is running. Restart the dashboard and refresh this page to load the new evidence and feedback tools.","info");
   const demo=r.demo&&isBank(r)?strip('<span><b>Fictional bank</b> · Explore eight measures from sample statements.</span><button id="back-example">Return to forecast example</button>'):r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
-  const tabs=["Overview","Financials","Parameters","News","Feedback","Model"];
+  const tabs=["Overview","Financials","Parameters",...(isBank(r)?[]:["EPS"]),"News","Feedback","Model"];
+  if(!tabs.includes(tab))tab="Overview";
   panel.innerHTML=`${outdated}${demo}${status}<div class="row title"><div>
   <div class="identity"><h1>${escapeHTML(r.name||r.symbol)}</h1><span class="pill">${r.demo?"DEMO":"NSE · "+escapeHTML(r.symbol)}</span></div>
   <p>${r.quarters.length?`${escapeHTML(r.scope)} · Quarter ending ${day(r.quarters.at(-1).end)} · `:""}Reviewed ${stamp(r.observed)}</p></div>
@@ -709,20 +780,20 @@ function renderReview(r){
       `<p>${escapeHTML(r.context)}</p><div class="next"><b>What to check next</b>${escapeHTML(r.check)}</div>`}
   </div>${outlook(r)}</div>
   <div class="tabs" role="group" aria-label="Company sections">${tabs.map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}" class="${x===tab?"active":""}">${x}</button>`).join("")}</div>
-  <div class="section">${tab==="Model"?modelLab(r):tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="Parameters"?parameters(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
+  <div class="section">${tab==="EPS"?epsPanel(r):tab==="Model"?modelLab(r):tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="Parameters"?parameters(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
 }
 function renderTrack(){
   const entries=Object.values(state?.companies||{});
   const total=k=>entries.reduce((n,c)=>n+c[k],0);
   const waiting=entries.flatMap(c=>c.history.filter(p=>!p.score));
   const ready=waiting.filter(p=>p.has_base).length;
-  panel.innerHTML=`${warning()}<div class="title"><h1>Track record</h1><p>Real calls saved on this device. Fictional examples are excluded.</p></div>
-    <div class="section"><div class="card"><div class="row"><h3>${total("pending")} waiting · ${total("graded")} graded</h3>
+  panel.innerHTML=`${warning()}<div class="title"><h1>Track record</h1><p>Real forecasts saved on this device. Fictional examples are excluded.</p></div>
+    <div class="section"><div class="card"><div class="eyebrow">Owner margin direction</div><div class="row"><h3>${total("pending")} waiting · ${total("graded")} graded</h3>
     ${total("graded")?tag(total("hits")+" correct"):""}</div>
     ${waiting.length?`<p>${ready} of ${waiting.length} pending forecasts have a verified ${term("reference","base and target")}. ${ready<waiting.length?"Check the missing reference quarters below.":"Waiting for target filings."}</p>`:""}
     ${!total("graded")?"<p>Accuracy is unavailable until a real outcome is graded.</p>":""}
     ${entries.length?table(["Company","Last target","Call","Waiting","Correct / graded"],entries.map(c=>[`<button data-symbol="${escapeHTML(c.symbol)}">${escapeHTML(c.symbol)} ↗</button>`,day(c.history[0].target),direction(c.history[0].call),c.pending,c.hits+" / "+c.graded])):`<p>Enter a ticker to save your first eligible forecast. Results will appear here.</p>`}</div>
-    ${pilotCard(state?.pilot,state?.collect_pilot)}${entries.map(history).join("")}${sources()}</div>`;
+    ${epsTrack()}${pilotCard(state?.pilot,state?.collect_pilot)}${entries.map(history).join("")}${sources()}</div>`;
 }
 function draw(){
   byId("research").classList.toggle("active",mode==="research");
@@ -763,6 +834,9 @@ async function sync(){
     if(busy)return;
     state=snapshot;
     const fresh=data&&!data.demo?state.companies[data.symbol]:null;
+    const earnings=data&&!data.demo?state.eps?.[data.symbol]:null;
+    const changed=earnings&&JSON.stringify(earnings)!==JSON.stringify(data.eps);
+    if(changed)data.eps=earnings;
     if(mode==="record"){
       if(!panel.querySelector("details[open]"))draw();
     }else if(byId("article-editor")?.open){
@@ -772,11 +846,11 @@ async function sync(){
       data.feedbackTarget=fresh.history.find(p=>p.score&&!previous.has(p.target))?.target;
       data.company=fresh;
       draw();
-      if(!document.hidden)await openReview(data.symbol,false,"Feedback",data.feedbackTarget);
+      if(!document.hidden)await openReview(data.symbol,false,tab==="EPS"?"EPS":"Feedback",data.feedbackTarget);
     }else if(fresh&&data.company&&fresh.history.some((p,i)=>p.has_base!==data.company.history[i]?.has_base)){
       data.company=fresh;
       draw();
-    }
+    }else if(changed)draw();
   }catch{byId("message").textContent="Local connection lost. Restart the dashboard to resume checks."}
 }
 byId("search").onsubmit=e=>{e.preventDefault();const s=byId("symbol").value.trim();if(s)openReview(s)};
@@ -786,6 +860,8 @@ byId("research").onclick=()=>{mode="research";draw();sync()};
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||busy)return;
   if(b.dataset.symbol)openReview(b.dataset.symbol);
+  if(b.dataset.epsSymbol)openReview(b.dataset.epsSymbol,false,"EPS");
+  if(b.id==="eps-reveal")openReview(null,!data.company.graded,"EPS");
   if(b.dataset.filter)filterStories(b.dataset.filter);
   if(b.dataset.tab){
     if(b.dataset.tab==="Feedback"&&b.closest(".forecast"))data.feedbackTarget=null;
@@ -796,7 +872,7 @@ document.addEventListener("click",e=>{
   }
   if(b.id==="bank-example")openReview(null,false,"Parameters",null,true);
   if(b.id==="back-example")openReview(null,false,"Parameters");
-  if(b.id==="reveal")openReview(null,!data.company.graded,data.company.graded?"Overview":"Feedback");
+  if(b.id==="reveal")openReview(null,!data.company.graded,tab==="EPS"?"EPS":data.company.graded?"Overview":"Feedback");
 });
 sync().then(()=>openReview(null));
 setInterval(sync,30000);

@@ -1,0 +1,140 @@
+"""Quarterly diluted earnings per share. Run an isolated historical replay with -m stocksml.eps."""
+
+import csv
+from datetime import date, datetime, time
+from decimal import Decimal as D
+from itertools import groupby
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+
+from .data import shift_quarter
+from .learn import IST, last_cutoff
+from .market import nse_symbol
+from .targets import METHODS, Observation, Target, advance
+
+EPS = Target("diluted_eps", "INR_per_share", D(1))
+SEED = Path(__file__).with_name("eps-filings.csv")
+FIELDS = ("symbol", "quarter_end", "published_on", "eligible_on", "diluted_eps", "isin",
+          "face_value", "share_basis", "source", "scope", "accounting_basis", "unit")
+
+
+def observation(symbol, end, eligible, value, isin, face, source, basis="original"):
+    """Require explicit diluted EPS and a stable identifier for the share unit."""
+    if (nse_symbol(symbol) != symbol or not re.fullmatch(r"IN[A-Z0-9]{9}[0-9]", isin)
+            or not re.fullmatch(r"[a-zA-Z0-9_-]{1,40}", basis)
+            or not re.fullmatch(r"-?[0-9]{1,10}(?:\.[0-9]{1,10})?", str(value))
+            or not re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,10})?", str(face)) or D(str(face)) <= 0):
+        raise ValueError("Invalid diluted EPS, face value or share identifier.")
+    url = urlsplit(source)
+    if (url.scheme != "https" or not url.hostname or url.username is not None
+            or any(c.isspace() or not c.isprintable() for c in source)):
+        raise ValueError("Need an HTTPS source.")
+    return Observation(symbol, end, eligible, D(str(value)), source,
+                       f"{isin}/{D(str(face)).normalize():f}/{basis}")
+
+
+def read(path, symbol, cutoff):
+    """Only original results, one consolidated three-month period per line."""
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f, strict=True)
+        if sorted(reader.fieldnames or []) != sorted(FIELDS):
+            raise ValueError("Check EPS headers.")
+        for row in reader:
+            if None in row or None in row.values() or row["symbol"] != symbol:
+                raise ValueError("Invalid EPS row or symbol.")
+            end, published, eligible = (date.fromisoformat(row[k]) for k in FIELDS[1:4])
+            if eligible > cutoff:
+                continue
+            if (not end <= published < eligible or eligible.weekday() >= 5 or end.month % 3
+                    or shift_quarter(row["quarter_end"], 0) != row["quarter_end"]
+                    or (row["scope"], row["accounting_basis"], row["unit"]) !=
+                    ("consolidated", "IndAS", EPS.unit)):
+                raise ValueError("Check dates, units and consolidation in EPS inputs.")
+            yield observation(symbol, row["quarter_end"], row["eligible_on"], row["diluted_eps"],
+                              row["isin"], row["face_value"], row["source"], row["share_basis"])
+
+
+def filings(symbol, now, folder, remote=()):
+    """Prefer a reviewed local source over the bundled example and overlapping API data."""
+    path = folder / (nse_symbol(symbol) + ".csv")
+    cutoff = last_cutoff(now)
+    if path.is_symlink():
+        raise ValueError("Linked EPS input.")
+    local = list(read(path, symbol, cutoff)) if path.is_file() else []
+    if not local and symbol == "INFY":
+        local = list(read(SEED, symbol, cutoff))
+    periods = {r.period for r in local}
+    return local + [r for r in remote if r.period not in periods]
+
+
+def review_period(view, now):
+    """Register only after identifying an eligible non-financial issuer."""
+    if not view or not view.financials:
+        return None
+    data = view.financials
+    if (data.scope != "Consolidated" or data.bank is not None or data.financing
+            or not 0 <= (now - view.observed).total_seconds() <= 600 or not data.quarters):
+        return None
+    latest = data.quarters[-1].end
+    if (data.missing and max(data.missing) > latest) or not 0 <= (now.astimezone(IST).date() - latest).days <= 155:
+        return None
+    return latest.isoformat()
+
+
+def replay(rows):
+    """Use simulated filing cutoffs in a temporary ledger, never the live track record."""
+    ordered = sorted(rows, key=lambda r: (r.eligible, r.period))
+    if not ordered:
+        raise ValueError("No eligible EPS filings.")
+    with TemporaryDirectory() as folder:
+        db = Path(folder) / "replay.db"
+        for when, batch in groupby(ordered, key=lambda r: r.eligible):
+            now = datetime.combine(date.fromisoformat(when), time(18), IST)
+            cases = list(batch)
+            summary = advance(db, EPS, ordered[0].symbol, now, cases, minimum=max(r.period for r in cases))
+        return summary
+
+
+def describe(summary):
+    lines = ["Quarterly diluted EPS · ₹ per share", summary["note"]]
+    if summary["history"]:
+        call = summary["history"][0]
+        label = "Saved" if call["score"] is None else "Last historical"
+        lines.append(f"{label} estimate for {call['target']} · ₹{D(call['prediction']):.2f}")
+        lines.append(" / ".join(f"{name} ₹{D(v):.2f} ({D(w):.1%})" for name, v, w in zip(
+            ("Last", "Year ago", "Mean"), call["experts"], call["weights"])))
+        if "learning_effect" in call:
+            lines.append(f"With the same inputs the latest weight update moved the forecast by "
+                         f"₹{D(call['learning_effect']):+.3f} per share.")
+    if summary["graded"]:
+        lines.append(f"{summary['graded']} graded · MAE ₹{summary['mae']['adaptive']:.3f} per share")
+    return "\n".join(lines)
+
+
+def report():
+    rows = list(read(SEED, "INFY", date.max))
+    run = replay(rows)
+    lines = ["# Infosys · historical diluted EPS replay", "",
+             "[Method and definitions](../Docs/18-Adaptive-EPS.md) · "
+             "[Filing register](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/eps-filings.csv)", "",
+             f"{len(rows)} quarterly filings · {run['graded']} graded · {run['pending']} pending in this archive.",
+             "All amounts are ₹ per share. Each estimate uses only previously eligible results. "
+             "The last pending row reflects the archive cutoff. These are simulated decisions.", "",
+             "| Target | Last | Year ago | Mean | Equal | Adaptive | Reported | Absolute error |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for call in reversed(run["history"]):
+        score = call["score"]
+        values = [*call["experts"], call["equal"], call["prediction"]]
+        actual = f"{score['actual']} | {D(score['absolute']['adaptive']):.3f}" if score else "— | —"
+        lines.append(f"| {call['target']} | " + " | ".join(f"{D(x):.3f}" for x in values) + f" | {actual} |")
+    lines.append("| **Mean absolute error** | " + " | ".join(f"{run['mae'][k]:.4f}" for k in METHODS) + " | — | — |")
+    lines.extend(["", "One company and a small set of quarters cannot establish future skill. "
+                  "Reproduce with `python3 -m stocksml.eps`.", "", "## Sources", ""])
+    lines.extend(f"- [{r.period} · ₹{r.value}]({r.source}) · Eligible {r.eligible}" for r in rows)
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    print(report())

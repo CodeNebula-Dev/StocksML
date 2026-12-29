@@ -87,6 +87,12 @@ The symmetric GARCH(1,1) recursion $h_{t+1}=\omega+\alpha\varepsilon_t^2+\beta h
 
 A future volatility experiment could compare a GARCH forecast and a rolling volatility estimate built from point-in-time adjusted returns. We would first test volatility prediction and then measure any incremental value for quarterly profitability. [Worked comparison](../Docs/12-Dynamic-Weights-and-GARCH.md)
 
+### 3.6 · Separate numerical target for quarterly diluted EPS
+
+We implemented an independent online regression for consolidated quarterly diluted earnings per share (EPS). [Ind AS 33](https://www.mca.gov.in/Ministry/pdf/IndAS33_2020_10112020.pdf#page=18) For a target $y_{t+1}$, combine $y_t$, $y_{t-3}$ and the arithmetic mean of the last four quarters. The frozen scale is $s_t=\max(1,\sum_{j=0}^{3}|y_{t-j}|/4)$ in rupees per share. Apply the three-expert update in §3.3 with all rules active, learning rate 2, uniform share 0.10 and losses $\min(1,|x_i-y_{t+1}|/s_t)$. These settings are specific to EPS. Company, target and period identify each saved forecast.
+
+For two successive input vectors, we separate movement caused by the shift in the rolling window from the mechanical effect of changing weights by evaluating the new expert estimates under the old weights. The [derivation and worked example](../Docs/18-Adaptive-EPS.md) give the update, share-basis exclusions and error definitions. This extension tests the portability of an established weighting rule. It supplies no new optimality guarantee.
+
 ## 4 · Exploratory findings
 
 | Historical forecast | Mean absolute error (pp) | Correct direction |
@@ -103,6 +109,10 @@ The paired error difference for adaptive minus equal weighting was −0.00158 pp
 We ran three parallel copies using $\eta\in\{0.25,1,2\}$. For each company, a second set of initially equal shares $a_k$ combines their frozen numerical forecasts $f^{(k)}$ as $\sum_k a_k f^{(k)}$. After scoring, each copy learns from its three original experts. The outer shares learn from each copy’s own capped error with $\eta=1$ and $\rho=0.10$. The mixture adapts the influence of several fixed-rate models. It does not estimate a single optimal learning rate. Multiple-rate approaches have a prior literature, including [Gaillard, Stoltz and van Erven (2014)](https://proceedings.mlr.press/v35/gaillard14.html) and [Koolen and van Erven (2015)](https://proceedings.mlr.press/v40/Koolen15a.html). The experiment here uses the two levels described above.
 
 MAE was 1.23242 pp for the slower copy, 1.23234 for the current setting, 1.23285 for the faster copy and 1.23246 for their adaptive mixture. All four got 21 directions right. We chose the settings after seeing the pilot. The [sensitivity report](../reports/Learning-Rates.md) does not justify retuning the live model.
+
+### Separate EPS exercise
+
+In the [Infosys diluted EPS replay](../reports/EPS-Infosys.md), 15 quarterly releases from March 2023 through September 2026 yielded 11 scored one-quarter-ahead forecasts after a four-quarter initial window. Mean absolute error per share was ₹1.4364 for adaptive weights, ₹1.4405 for equal weights, ₹1.7855 for last quarter, ₹1.9818 for the seasonal comparison and ₹1.3352 for the four-quarter mean. The mean was the strongest comparator in this exercise. The small, overlapping sample supports no claim of generalisation. These observations are separate from the 27 margin grades and from the live record.
 
 ## 5 · Prospective evaluation of news
 
@@ -167,11 +177,12 @@ For comparable advances $L$ and deposits $D$ observed four quarters apart, defin
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
 
-Run the following from the repository root. The first two commands operate on historical data. The third runs synthetic and reproducibility checks. The last two preview local outcomes and pilot coverage on temporary copies and never publish private forecasts.
+Run the following from the repository root. The first three commands operate on historical data. The fourth runs synthetic and reproducibility checks. The last two preview local outcomes and pilot coverage on temporary copies and never publish private forecasts.
 
 ```sh
 python3 -m stocksml.validation
 python3 -m stocksml.rates
+python3 -m stocksml.eps
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

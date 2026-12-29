@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 85 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 87 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -170,3 +170,10 @@ The [bank example](../Docs/17-Banking-and-Forecasts.md) uses these sources for d
 | `RBICapitalGlossary` | [Glossary, CRAR](https://www.rbi.org.in/scripts/Glossary.aspx) | Capital and risk-weighted assets. |
 | `RBINPA2014` | [Income recognition and asset classification, Annex 1](https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/74MIR010714FL.pdf#page=85) | Different denominators and deductions for gross and net NPA ratios. |
 | `RBICoverage2010` | [Provisioning, section 5.10 and Annex 3](https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/74MCIR010710_F.pdf#page=33) | Simple provision coverage and handling of write-offs. |
+
+## 11 · Quarterly diluted earnings per share
+
+The [EPS register and historical comparison](../reports/EPS-Infosys.md) reuse the 13 consolidated Infosys results from March 2023 through March 2026. Read the three-month diluted EPS column of the consolidated statement in rupees. The final two observations come from the following reports. [Infosys shareholder FAQ](https://www.infosys.com/investors/shareholder-services/faqs.html) supplies the equity ISIN.
+
+- `INFY202606` · [Infosys 2026-06-30, PDF page 12](https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q1/documents/q1-fy27-financial-results-auditorsreports.pdf#page=12) · ₹19.17 diluted EPS.
+- `INFY202609` · [Infosys 2026-09-30, PDF page 12](https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2/documents/q2-and-h1-fy27-financial-results-auditorsreports.pdf#page=12) · ₹19.30 diluted EPS.

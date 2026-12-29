@@ -17,6 +17,7 @@ Enter an NSE symbol such as `INFY` for Infosys and select **Review stock**. Stoc
 | Financial history | How do recent results compare with the previous quarter and the same quarter last year? |
 | [Eight financial parameters](Docs/16-Parameter-Engine.md) | What do EPS, P/E, P/B, ROE, ROCE, debt to equity, profit margin and three-year sales growth add to the judgement? |
 | [Bank measures](Docs/17-Banking-and-Forecasts.md) | What do bad loans, provisions, capital, interest margin, returns and funding say about the bank? |
+| [Quarterly diluted EPS](Docs/18-Adaptive-EPS.md) | What could the next quarter earn per share? How much did the last error change the new forecast? |
 | Revenue | Is the company earning more or less from sales? |
 | Profitability | How much profit does it keep from each ₹100 of sales? |
 | Market behaviour | How have closing prices and trading volume changed? |
@@ -29,7 +30,7 @@ Enter an NSE symbol such as `INFY` for Infosys and select **Review stock**. Stoc
 
 You get a **business judgement**, the figures and headlines behind it, a specific question to investigate and, for eligible companies, a **next-quarter forecast**.
 
-**Are the eight parameters predicted?** No. The cards use reported figures and observed prices. The dashboard predicts a single outcome for eligible companies, the direction of next quarter’s owner margin. A move of at least 0.50 percentage points counts as Up or Down. Smaller changes count as Stable. [Compare the two kinds of margin and work through an example](Docs/17-Banking-and-Forecasts.md).
+**Which figures are predicted?** The eight cards in Parameters show reported or calculated evidence. The dashboard forecasts the [direction of next quarter's owner margin](Docs/17-Banking-and-Forecasts.md) and separately estimates [next quarter's diluted EPS in rupees per share](Docs/18-Adaptive-EPS.md). Each forecast has its own eligibility checks, score and learning history.
 
 > **Fictional example · Harbour Works**
 >
@@ -76,6 +77,7 @@ flowchart TD
 | **Available** | Margin persistence analysis, explained forecasts for eligible companies, a searchable glossary and interactive learning examples |
 | **Available with source limits** | All eight measures from [Pre](Pre.md) in **Parameters**. Provider figures and proxies are labelled. Reviewed inputs support the filing-based formulas. Recognised financing companies are excluded from this set. |
 | **Available with source limits** | [Eight bank measures](Docs/17-Banking-and-Forecasts.md) with separate reporting dates and missing-input explanations. Banks receive a descriptive review only. |
+| **Experimental** | Next-quarter diluted EPS forecasts with automatic error feedback, separate per-company weights and five matched comparisons. Four consecutive comparable quarterly filings are required. |
 | **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
 | **Experiment** | [A second prediction based on similar news conditions](Docs/15-Context-and-Forward-Pilot.md) alongside each new forecast. The original prediction stays fixed. |
 | **Under evaluation** | Real-world accuracy, the value of news and whether changing weights improves predictions |
@@ -95,7 +97,7 @@ Today, StocksML focuses on business performance and the persistence of changes i
 
 ## Open the dashboard
 
-**StocksML Adaptive Margin Ensemble** is our proposed name. Read the [working manuscript](research/Manuscript.md) or [try the guided example](Docs/13-Forward-Trial.md). The dashboard estimates how profit for owners per ₹100 of revenue will change next quarter.
+**StocksML Adaptive Margin Ensemble** is our proposed name. Read the [working manuscript](research/Manuscript.md) or [try the guided example](Docs/13-Forward-Trial.md). The dashboard estimates how profit for owners per ₹100 of revenue will change next quarter. The **EPS** tab estimates diluted earnings per share independently.
 
 From the project directory, run the following with Python 3.9 or later. It opens a private browser interface at `http://127.0.0.1:8765`.
 
@@ -106,13 +108,14 @@ python3 -m stocksml.dashboard
 Running the command again reopens the dashboard on the same port. The first process keeps monitoring results. Use `--no-browser` to print the address without opening a tab. If another app occupies port 8765, run `python3 -m stocksml.dashboard --port 0` to choose a free port. To change the results key, stop the original server with Ctrl+C before restarting.
 
 1. Select **Reveal result** on the fictional example. See how a missed forecast changes the next decision without changing the original.
-2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews automatically save a forecast of next quarter's **owner-margin direction**.
+2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews can save both **owner-margin direction** and a numerical **quarterly EPS** forecast.
 3. Open **Feedback** for [five questions and answers about the prediction](Docs/14-News-and-Judgement.md#read-the-five-answers-for-one-forecast). Use **Forecast quarter** to switch between saved calls. **Track record** shows pending calls and grades by company. Expand **Did changing the weights help?** to compare six methods on the same targets. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
 4. Select **Model** to change the assumed result and learning rate without saving changes. Open **Glossary** or select a dotted term for definitions. **News** explains which headlines pass a parallel 72-hour screen. Only newly saved paired calls can test this screen.
 5. Under **News**, paste text you have permission to analyse or supply [private article files](Docs/14-News-and-Judgement.md). See the source assessment, timing and potential financial scale. Under **Feedback**, check which votes mattered, why a rule skipped and the exact outcome required to match a call. These research features leave the original forecast and learned weights intact.
 6. In **Learning example → Model**, switch between a one-day-old and a four-day-old headline. See why the same three votes can produce two different decisions. **Track record** shows the 12 planned company-quarters for the [2027 pilot](Docs/15-Context-and-Forward-Pilot.md).
 7. Open **Parameters**. Compare the current and prior year, expand each calculation and move the price slider. In [Harbour Works](Docs/16-Parameter-Engine.md), higher borrowing qualifies an otherwise favourable annual review. The price exercise changes the two valuation multiples while preserving all saved forecasts.
 8. Choose **Learning example → Parameters → Try the bank example**. Meadow Bank shows all eight measures with fictional figures. Look up `HDFCBANK`, `ICICIBANK` or `SBIN` to inspect which disclosures are available today.
+9. In **Learning example → EPS**, select **Reveal quarterly EPS**. Inspect the error, weight change and next forecast. A real review of `INFY` can use the bundled quarterly [EPS register](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/eps-filings.csv) through September 2026. Other symbols and later results require an authorised feed or reviewed `data/private/eps/<SYMBOL>.csv` inputs.
 
 Preview the pilot without saving changes with `python3 -m stocksml.trial`. To also review INFY, TCS and HCLTECH during open pilot windows, start the dashboard with `python3 -m stocksml.dashboard --trial`. The extra reviews run after 18:00 IST while the process is running. Grading still requires a results source.
 
@@ -137,6 +140,12 @@ Add `--track` to save a current call to the dashboard ledger. Run `python3 -m st
 The [automated review](Docs/08-Automated-Data-and-News.md) compares quarterly sales, net profit and margins, checks closing prices and volume, and identifies risks or opportunities in the last seven days of headlines. Start with the dated figures, then follow the specific question and article links. Coverage varies. The judgement uses transparent rules and can withhold a conclusion. It provides no price target or trading signal.
 
 The lookup sends the symbol to Screener and TejHQ and the verified name and aliases to Google News. Use it for personal viewing under the [source conditions](01-Source.md). It keeps responses in memory. Current tables and headlines never enter historical training.
+
+## Try the EPS engine
+
+Run `python3 -m stocksml.eps` to reproduce the [Infosys EPS replay](reports/EPS-Infosys.md) offline. The adaptive model averaged ₹1.4364 absolute error per share across 11 graded quarters. The four-quarter mean achieved ₹1.3352. This development example leaves the live track record unchanged.
+
+Run `python3 -m stocksml INFY --track` for a live review. The [EPS guide](Docs/18-Adaptive-EPS.md) explains the data contract, automatic grading, handling of share changes and the difference between replay and live weights.
 
 ## Watch a model learn
 

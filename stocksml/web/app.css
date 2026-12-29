@@ -216,3 +216,41 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
   .tabs button.active{background:var(--light)}
   .measure-grid{gap:12px}
 }
+
+.eps-link{margin-top:18px;border-top:1px solid #ffffff36;padding-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.eps-link b{display:block;color:#cff1b3;font-size:19px}
+.eps-link button{margin:0}
+.eps-panel{grid-template-columns:1fr 1fr}
+.eps-panel h2{margin-top:14px}
+.eps-amount{font-size:35px;letter-spacing:-1px;font-weight:650;color:var(--green)}
+.eps-amount small{letter-spacing:0;font-weight:400}
+.eps-rule{font-size:14px;margin:16px 0}
+.eps-rule .row{flex-wrap:wrap;gap:3px}
+.eps-bar{margin-top:6px;height:7px;background:#edf3f0;border-radius:6px}
+.eps-bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+.eps-learning button,.eps-learning details p{margin-top:12px}
+@media(max-width:760px){.eps-panel{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+  .tabs:has(button[data-tab="EPS"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:82px;gap:0}
+  .tabs:has(button[data-tab="EPS"]) button{font-size:12px}
+  .eps-panel .card,.eps-learning{padding:16px}
+}
+.eps-effect{background:#eff7f3;color:var(--dark);padding:14px 16px;margin-top:16px;border-radius:10px}
+.eps-effect p{font-size:14px;margin-top:4px}
+.eps-metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:0}
+.eps-metrics div{background:#f5f8f6;padding:12px;border-radius:8px;display:flex;flex-direction:column;justify-content:space-between}
+.eps-metrics dt{font-size:13px;color:var(--muted)}
+.eps-metrics dd{margin:6px 0 0;font-weight:600}
+@media(max-width:660px){
+  .eps-metrics{grid-template-columns:1fr 1fr}
+  .eps-metrics div:last-child{grid-column:span 2}
+  :is(.eps-learning,.eps-mae) thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  :is(.eps-learning,.eps-mae) tr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px}
+  :is(.eps-learning,.eps-mae) td{display:block;text-align:left;padding:5px 0;font-size:13px}
+  :is(.eps-learning,.eps-mae) td:first-child{grid-column:1/-1;font-weight:600}
+  :is(.eps-learning,.eps-mae) td::before{display:block;font-size:11px;color:var(--muted)}
+  :is(.eps-learning,.eps-mae) td:nth-child(2)::before{content:"Estimate"}
+  :is(.eps-learning,.eps-mae) td:nth-child(3)::before{content:"Miss"}
+  :is(.eps-learning,.eps-mae) td:nth-child(4)::before{content:"Before"}
+  :is(.eps-learning,.eps-mae) td:nth-child(5)::before{content:"After"}
+}

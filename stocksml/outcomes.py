@@ -5,8 +5,10 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal as D
 import json
 from urllib.parse import urlencode
+from typing import NamedTuple
 
 from .data import FILINGS, margin, ordered_versions, read_filings, shift_quarter
+from .eps import observation as eps_observation
 from .judgement import IST
 from .learn import last_cutoff
 from .market import Unavailable, fetch, nse_symbol
@@ -22,6 +24,11 @@ class Result:
     isin: str = ""
 
 
+class ResultBatch(NamedTuple):
+    margins: list
+    eps: list
+
+
 def reviewed(inbox, now, seed=FILINGS):
     """Files have the existing validated CSV contract. Honour the 18:00 IST cutoff."""
     paths = [seed, *sorted(inbox.glob("*.csv"))]
@@ -31,7 +38,12 @@ def reviewed(inbox, now, seed=FILINGS):
 
 
 def provider(symbol, now, key, get=fetch):
-    """Read first-release quarterly owner profit and operating revenue in the same unit."""
+    """Compatibility interface for callers interested only in margins."""
+    return provider_batch(symbol, now, key, get).margins
+
+
+def provider_batch(symbol, now, key, get=fetch):
+    """Share one request. A missing EPS field must not block owner margins."""
     symbol = nse_symbol(symbol)
     if not key:
         raise Unavailable("A results key is required.")
@@ -42,7 +54,7 @@ def provider(symbol, now, key, get=fetch):
         rows = body["data"]
         if not isinstance(rows, list):
             raise ValueError
-        results = []
+        results, eps = [], []
         for r in rows:
             if r["symbol"] != symbol or r["nature"] != "consolidated":
                 raise ValueError
@@ -64,7 +76,13 @@ def provider(symbol, now, key, get=fetch):
                 eligible += timedelta(days=1)
             if datetime.combine(eligible, time(18), IST) > now:
                 continue
-            if r["pat_attributable_to_owners"] is None or r["revenue_from_operations"] is None:
+            if r.get("diluted_eps") is not None and r.get("face_value") is not None:
+                try:
+                    eps.append(eps_observation(symbol, day.isoformat(), eligible.isoformat(),
+                                               r["diluted_eps"], r.get("isin"), r["face_value"], url))
+                except (ValueError, TypeError, ArithmeticError):
+                    pass  # Withhold ambiguous share units without substituting basic EPS.
+            if r.get("pat_attributable_to_owners") is None or r.get("revenue_from_operations") is None:
                 continue
             profit = D(str(r["pat_attributable_to_owners"]))
             revenue = D(str(r["revenue_from_operations"]))
@@ -73,7 +91,7 @@ def provider(symbol, now, key, get=fetch):
                 raise ValueError
             results.append(Result(symbol, day.isoformat(), eligible.isoformat(),
                                   100 * profit / revenue, url, r["isin"]))
-        return results
+        return ResultBatch(results, eps)
     except (ArithmeticError, ValueError, KeyError, TypeError, AttributeError) as exc:
         if isinstance(exc, Unavailable):
             raise

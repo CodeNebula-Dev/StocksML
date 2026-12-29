@@ -2,13 +2,14 @@
 
 [StocksML](../README.md) · [The original eight measures](16-Parameter-Engine.md) · [Forecast rules](10-Automated-Feedback-and-Outcomes.md) · [Paper](../research/Manuscript.md)
 
-**The eight cards in Parameters describe evidence we already have.** The dashboard makes one kind of forecast for eligible non-financial companies. Will the profit attributable to owners per ₹100 of operating revenue rise, stay broadly stable or fall next quarter?
+**The eight cards in Parameters describe evidence we already have.** For eligible non-financial companies, the dashboard forecasts how owner profit per ₹100 of operating revenue will change. The separate [EPS engine](18-Adaptive-EPS.md) estimates next quarter's consolidated diluted earnings per share.
 
 | What you see | Where it comes from | When we can check it |
 | --- | --- | --- |
 | EPS, P/E, P/B, ROE, ROCE, debt/equity, annual profit margin and three-year sales growth | Reported figures, provider values, labelled approximations and a recent close where needed | Now, against the underlying statements and price |
 | Business judgement | Rules interpreting the available evidence and explaining conflicting signals | Now, by tracing each calculation and source |
-| Saved forecast | The combined Business, Market and News votes, where available | Later, using eligible results for both the reference quarter and the next quarter |
+| Owner-margin forecast | The combined Business, Market and News votes, where available | Later, using eligible results for both the reference quarter and the next quarter |
+| Quarterly diluted EPS forecast | Four consecutive diluted EPS results and company-specific weights | After the next comparable eligible EPS disclosure |
 | Learned weights | Earlier errors for that same company | After a forecast is graded |
 | Bank measures | Bank disclosures and comparable balances | Now, against the bank's statements. Banks get no forecast or learning update. |
 
@@ -28,7 +29,7 @@ $$
 | ₹103 crore on ₹1,000 crore | +0.30 percentage points | Stable |
 | ₹95 crore on ₹1,000 crore | −0.50 percentage points | Down |
 
-The boundaries belong to Up and Down. Stable requires an absolute change strictly below 0.50 percentage points. If the saved call was Up, only the first of these three outcomes agrees. These are example outcomes. The live model gives a direction and leaves the exact rupee amount unknown.
+The boundaries belong to Up and Down. Stable requires an absolute change strictly below 0.50 percentage points. If the saved call was Up, only the first of these three outcomes agrees. These are example outcomes. The owner-margin model gives a direction and leaves the exact margin unknown.
 
 **Why can two margin numbers differ?** The annual card covers a full year and may use group profit as a proxy. The Business vote compares the latest quarterly net margin with the same quarter last year. The actual outcome compares two consecutive quarters using verified owner profit. The annual card has no vote of its own. The [numerical research replay](../Model/README.md) separately estimates a margin level from historical filings.
 
@@ -75,6 +76,6 @@ For additional coverage, save a locally reviewed file under `data/private/banks/
 - The latest quarter must match the latest usable provider quarter. Annual and balance tables must be at least as current as their provider counterparts. A valid local snapshot replaces the entire bank table set. Omitted values stay unavailable. A rejected snapshot gives a warning and preserves provider coverage.
 - Reproduce the calculation checks with `python3 -m unittest discover -s tests -p 'test_banking.py'`. The tests use fictional data and temporary files.
 
-## What would it take to predict a parameter?
+## Which parameter now has a separate forecast?
 
-An initial experiment could predict **next quarter's diluted EPS** for eligible companies. First define how splits, bonus issues and restatements will be handled. Record the forecast, source version and information cutoff before the outcome. Compare against both last quarter's EPS and the same quarter last year using mean absolute error in rupees per share on identical targets. Report missing outcomes and failures as well as successes. This experiment would require its own records and evaluation. The existing quarterly owner-margin trial stays unchanged.
+The [first numerical target](18-Adaptive-EPS.md) predicts quarterly diluted EPS. The [Infosys replay](../reports/EPS-Infosys.md) compares adaptive weights and four alternatives on identical targets. These records stay separate from the owner-margin trial.

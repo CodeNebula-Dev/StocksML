@@ -326,7 +326,8 @@ def render(view):
         note = "These are observed bank measures. The next-quarter margin model excludes banks."
     else:
         note = ("These measures describe reported results and prices. For eligible companies the model "
-                "predicts only the direction of next quarter’s owner margin.")
+                "tracks next quarter’s owner-margin direction and, with comparable filings, "
+                "a separate diluted EPS estimate. Use --track to save forecasts.")
     lines += ["", note,
               "", "## Financial history", ""]
     if data:

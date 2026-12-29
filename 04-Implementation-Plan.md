@@ -21,6 +21,8 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 7. Review the eight measures | [Annual parameters](Docs/16-Parameter-Engine.md) and price sensitivity | Show every source, proxy, missing input and judgement effect. Keep the forecast unchanged. | Implemented with source limits |
 | 8. Separate banks | [Bank measures and forecast boundaries](Docs/17-Banking-and-Forecasts.md) | Verify eight calculations, match dates and exclude bank reviews from learning. | Implemented. Four measures available in each of three provider checks |
 | 9. Verify bank disclosures | Reconcile HDFCBANK, ICICIBANK and SBIN against dated standalone statements | Check all eight definitions, write-offs and the ROA proxy. Record unavailable fields and explain discrepancies. | Next bank research step |
+| 10. Forecast quarterly diluted EPS | [Adaptive numerical target engine](Docs/18-Adaptive-EPS.md) and [Infosys replay](reports/EPS-Infosys.md) | Freeze inputs, grade once, update EPS weights, isolate the effect of learning and preserve the margin study. | Implemented. Eleven historical grades, prospective performance untested |
+| 11. Expand the EPS evaluation | Independently verified TCS and HCLTECH diluted EPS series and prospective issuer records | Check corporate actions, missing coverage and error against each baseline on identical targets before considering other targets. | Next forecasting step |
 
 ### First automated research experiment
 

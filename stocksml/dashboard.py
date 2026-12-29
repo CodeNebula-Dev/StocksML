@@ -16,6 +16,7 @@ from threading import Event, Thread
 import webbrowser
 
 from .adaptive import INITIAL
+from . import eps, targets
 from .banking import reviewed as reviewed_bank
 from .feedback import CONFIG, ROOT, advance, combine, context_forecast, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
@@ -58,7 +59,7 @@ def present(view, state, company, demo=False):
                   context=context, check=check, issues=view.issues, demo=demo, company=company,
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
                   news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
-                  insight=insight)
+                  insight=insight, eps=(state or {}).get("eps", {}).get(view.symbol))
     if demo and not insight["parameters"].get("bank"):
         result["bank_example_available"] = True
         result["context_demo"] = context_example()
@@ -151,7 +152,15 @@ def example(revealed=False):
             outcome = Result("HARBOUR", dates[4 + step], now.date().isoformat(),
                              D(margins[4 + step]), "Fictional statement")
             company = advance(Path(folder) / "walkthrough.sqlite3", now, [outcome], view)["HARBOUR"]
-        return present(view, None, company, True)
+            # The first four sum to the illustrative TTM EPS of 22.08. The
+            # fifth replaces 4.00 with 5.41, giving the later TTM of 23.49.
+            releases = ("2025-04-23", "2025-07-23", "2025-10-23", "2026-01-23", "2026-04-23")
+            values = ("4.00", "5.00", "6.00", "7.08", "5.41")
+            rows = [targets.Observation("HARBOUR", end, release, D(value), "Fictional filing", "demo")
+                    for end, release, value in zip(dates[1:5 + step], releases, values)]
+            earnings = targets.advance(Path(folder) / "walkthrough.sqlite3", eps.EPS, "HARBOUR", now,
+                                       rows, minimum=dates[4 + step])
+        return dict(present(view, None, company, True), eps=earnings)
 
 
 def bank_example():

@@ -29,6 +29,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [15 · Learning from similar news conditions](15-Context-and-Forward-Pilot.md) | Should the same votes carry different weights? | Change a headline's age in the fictional Model exercise, then inspect the 2027 pilot calendar. |
 | [16 · Eight financial measures](16-Parameter-Engine.md) | Why might rising ROE deserve caution? | Calculate the eight measures, inspect leverage and change only the share price. |
 | [17 · Bank measures and forecasts](17-Banking-and-Forecasts.md) | Are the cards predictions? | Grade three hypothetical margin changes and check how a bank can improve loan quality while funding becomes a concern. |
+| [18 · Adaptive EPS](18-Adaptive-EPS.md) | What moved the next estimate, new evidence or learning? | Grade a fictional earnings report, calculate the update and reproduce eleven historical comparisons. |
 
 ## What actually runs
 
