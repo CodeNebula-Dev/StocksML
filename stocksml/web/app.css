@@ -133,6 +133,27 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
 .story p,.card .eyebrow+h2{margin-top:8px}
 .picker label{font-size:14px;color:var(--muted);font-weight:550}
 .picker select{cursor:pointer}
+.assessment .interpretation,.article-note{margin-top:10px}
+.assessment summary{margin-top:14px}
+.assessment details p{font-size:14px}
+.newsreason{margin-top:12px}
+.grade-test,.evidence{border-radius:10px;background:#f4f8f6;padding:12px;font-size:14px}
+.evidence,.article-result{margin:13px 0}
+.story>div:nth-child(2){flex:1;min-width:0}
+.evidence p,.article-result p{margin:8px 0}
+.evidence .facts{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.facts>*{padding:4px 9px;border-radius:6px;color:#445e55;background:#e5eee9;font-size:12px}
+.facts b{background:var(--dark);color:white}
+.facts .term:hover{color:inherit}
+.article-note{border-left:3px solid var(--green);padding-left:12px}
+#article-form{display:grid;width:100%;max-width:720px;gap:12px;margin-top:14px;padding:16px}
+#article-form label{font-weight:550;font-size:14px;min-width:0}
+#article-form input:not([type=checkbox]),#article-form textarea{display:block;margin-top:6px;padding:9px;border:1px solid #c5d8cf;border-radius:6px;font:inherit;width:100%;background:#fff;color:var(--ink)}
+#article-form input:focus{outline:2px solid var(--green)}
+#article-form input[type=checkbox]{width:auto;margin-right:10px}
+#article-form textarea{resize:vertical}
+#article-form button{justify-self:start}
+.articles summary{margin-top:15px}
 .card>a{display:inline-block;margin-top:14px}
 @media(max-width:760px){
   .resources{gap:4px;margin-left:0;font-size:13px}

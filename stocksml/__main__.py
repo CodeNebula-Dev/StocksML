@@ -60,6 +60,10 @@ def main():
                     if record["history"]:
                         call = record["history"][0]
                         print(f"Latest saved call · {call['target']} · Owner margin {direction(call['call'])}")
+                        explanation = call["explanation"]
+                        print(explanation["balance"], explanation["sensitivity"])
+                        print(("News skipped · " if call["votes"][2] is None else "News · ") + explanation["news"])
+                        print(explanation["test"])
                         print(f"{record['pending']} pending · {record['hits']} correct in {record['graded']} graded.")
                 print("Run python3 -m stocksml.dashboard to monitor results.")
                 return 0 if review.financials and not state["failed"] else 1

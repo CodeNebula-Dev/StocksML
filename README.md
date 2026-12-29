@@ -18,7 +18,7 @@ Enter an NSE symbol such as `INFY` for Infosys and select **Review stock**. Stoc
 | Revenue | Is the company earning more or less from sales? |
 | Profitability | How much profit does it keep from each ₹100 of sales? |
 | Market behaviour | How have closing prices and trading volume changed? |
-| Recent news | Which headlines from the past seven days suggest a risk or opportunity? Which claims need verification? |
+| Recent news | Which headlines or permitted articles matter? What do the source, timing and amount tell us about the possible effect? |
 | Lasting impact | Is an earlier shift in profit margin still visible, or has it faded? |
 | Forecast | Do the business, market and news signals agree about next quarter's profitability? |
 | Feedback | Which rules made smaller mistakes when the actual results arrived? |
@@ -68,6 +68,7 @@ flowchart TD
 | Status | Capability |
 | --- | --- |
 | **Available** | NSE lookups, financial comparisons, price and volume analysis, headline filtering and risk checks, subject to data coverage |
+| **Available** | [News and judgement](Docs/14-News-and-Judgement.md) with local article analysis, relevance scores, source checks, time horizons, conditional impact estimates and explanations for skipped votes |
 | **Available** | Margin persistence analysis, explained forecasts for eligible companies, a searchable glossary and interactive learning examples |
 | **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
 | **Under evaluation** | Real-world accuracy, the value of news and whether changing weights improves predictions |
@@ -101,6 +102,7 @@ Running the command again reopens the dashboard on the same port. The first proc
 2. Enter an NSE ticker and select **Review stock**. Check the business judgement, financials, market activity, persistence and news. Eligible reviews automatically save a forecast of next quarter's **owner-margin direction**.
 3. Open **Feedback** to see the votes and **Track record** to see pending calls and grades by company. Expand **Did changing the weights help?** to compare six methods on the same targets. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
 4. Select **Model** to change the assumed result and learning rate without saving changes. Open **Glossary** or select a dotted term for definitions. **News** explains which headlines pass a parallel 72-hour screen. Only newly saved paired calls can test this screen.
+5. Under **News**, paste text you have permission to analyse or supply [private article files](Docs/14-News-and-Judgement.md). See the source assessment, timing and potential financial scale. Under **Feedback**, check which votes mattered, why a rule skipped and the exact outcome required to match a call. These research features leave the original forecast and learned weights intact.
 
 For a local preview without starting the server, use `python3 -m stocksml.readiness`. It checks eligible filings against a temporary copy of the private ledger. To reproduce the [learning-rate experiment](reports/Learning-Rates.md), use `python3 -m stocksml.rates`.
 

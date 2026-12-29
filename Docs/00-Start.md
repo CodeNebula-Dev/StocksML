@@ -25,6 +25,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [11 · Softmax lab glossary](11-Softmax-Lab-Glossary.md) | What does each label, symbol and column mean? | Match the frozen forecast and see why each rule still has a loss. |
 | [12 · Dynamic weights and GARCH](12-Dynamic-Weights-and-GARCH.md) | What changes when a rule gets an answer right? | Compare identical votes before and after feedback, then test whether the weights help. |
 | [13 · Forward trial](13-Forward-Trial.md) | What exactly gets saved and scored? | Test an assumed outcome, inspect the news screen and check the local filing queue. |
+| [14 · News and judgement](14-News-and-Judgement.md) | Why was News skipped, and how much could an event matter? | Review a permitted article, check an impact scenario and remove one vote at a time. |
 
 ## What actually runs
 

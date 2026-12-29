@@ -10,17 +10,19 @@ from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import webbrowser
 
 from .feedback import ROOT, advance, combine, learn, sign
-from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, synthesis
+from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
 from .ledger import encode
 from .market import Financials, Prices, Quarter, nse_symbol
 from .news import Item, News, news_evidence, selected
 from .outcomes import Result
 from .rates import RATES
+from .story import MAX_BYTES, article
 from .tracker import Tracker
 
 WEB = Path(__file__).with_name("web")
@@ -51,7 +53,8 @@ def present(view, state, company, demo=False):
     result = dict(symbol=view.symbol, observed=view.observed, label=label, evidence=evidence,
                   context=context, check=check, issues=view.issues, demo=demo, company=company,
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
-                  news_review=news_evidence(feed, view.observed), scenarios=scenarios(company))
+                  news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
+                  insight=research(view))
     if data:
         year, _, _, prior, latest = _periods(data)
         result.update(name=data.name, scope=data.scope, source=data.source, missing=data.missing,
@@ -69,9 +72,22 @@ def present(view, state, company, demo=False):
     if feed:
         result["coverage"] = dict(total=len(feed.items), removed=feed.duplicates,
                                   excluded=feed.excluded, source=feed.source)
-        result["stories"] = [dict(asdict(x), published=x.published.astimezone(IST))
+        result["stories"] = [dict(title=x.title, url=x.url, publisher=x.publisher, topic=x.topic,
+                                  signal=x.signal, published=x.published.astimezone(IST))
                              for x in selected(feed.items)]
     return result
+
+
+def inspect_article(form, now):
+    """Local what-if review with the currently displayed issuer and sales base."""
+    symbol = nse_symbol(form["symbol"])
+    name = form["company"]
+    if not isinstance(name, str) or not name.strip() or len(name) > 200:
+        raise ValueError("Choose a company with a verified name first.")
+    sales = form.get("revenue")
+    if sales is not None and not re.fullmatch(r"[0-9]{1,15}(?:\.[0-9]{1,8})?", str(sales)):
+        raise ValueError("Invalid reference revenue.")
+    return article(form, symbol, name, now, D(str(sales)) if sales is not None else None)
 
 
 def example(revealed=False):
@@ -92,7 +108,14 @@ def example(revealed=False):
                      ("Regulation", "Operations")[step], "Risk to check"),
                 Item(now - timedelta(days=2), "Harbour Works plans factory expansion",
                      "Example bulletin", "", "Investment", "Unconfirmed"))
-            view = Review("HARBOUR", now, data, market, News(stories, "", 2, 3), {})
+            articles = ()
+            if step == 0:
+                document = dict(symbol="HARBOUR", permitted=True, source="https://example.invalid/bulletin",
+                                published=stories[0].published.isoformat(),
+                                text="Harbour Works faces a tax demand of ₹5 crore this quarter. "
+                                     "Harbour Works will publish a response next week.")
+                articles = (article(document, "HARBOUR", data.name, now, quarters[4].revenue),)
+            view = Review("HARBOUR", now, data, market, News(stories, "", 2, 3), {}, articles)
             outcome = Result("HARBOUR", dates[4 + step], now.date().isoformat(),
                              D(margins[4 + step]), "Fictional statement")
             company = advance(Path(folder) / "walkthrough.sqlite3", now, [outcome], view)["HARBOUR"]
@@ -137,15 +160,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local() or self.headers.get("Origin") != self.server.origin:
             return self._reply({}, 403)
-        if self.path != "/api/review":
+        if self.path not in ("/api/review", "/api/article"):
             return self._reply({}, 404)
+        is_article = self.path == "/api/article"
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if self.headers.get_content_type() != "application/json" or not 0 < size <= 256:
+            if self.headers.get_content_type() != "application/json" or not 0 < size <= (MAX_BYTES if is_article else 256):
                 raise ValueError
             form = json.loads(self.rfile.read(size))
+            if is_article:
+                return self._reply(inspect_article(form, datetime.now(IST)))
             symbol = nse_symbol(form["symbol"])
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            if is_article:
+                return self._reply({"error": "Check text permissions, company match, original HTTPS source, "
+                                    "publication time within seven days and the 256 KiB request limit."}, 400)
             return self._reply({"error": "Enter one NSE ticker such as INFY or M&M."}, 400)
         try:
             self._reply(present(*self.server.tracker.review(symbol)))

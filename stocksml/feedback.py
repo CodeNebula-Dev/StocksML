@@ -87,11 +87,67 @@ def propose(view, weights, now):
     audit = news_evidence(view.news, view.observed)
     trial = combine(weights, [*votes[:2], audit["trial"]])
     screen = dict(version=audit["version"], hours=audit["hours"], vote=audit["trial"],
-                  call=sign(trial, CUTOFF), strength=trial)
+                  call=sign(trial, CUTOFF), strength=trial, reason=audit["reason"])
     return dict(symbol=view.symbol, base=base, target=target, issued=now.isoformat(),
                 observed=view.observed.isoformat(), assessment=label, config=CONFIG,
                 votes=votes, weights=weights, strength=strength, call=call, screen=screen,
+                news_summary=audit["summary"],
                 equal_call=sign(combine(INITIAL, votes), CUTOFF)), None
+
+
+def explain(prediction, reference=None):
+    """Explain only the original decision. Current stories must never fill old gaps."""
+    votes = prediction["votes"]
+    weights = tuple(map(D, prediction["weights"]))
+    active = [i for i, v in enumerate(votes) if v is not None]
+    total = sum(weights[i] for i in active)
+    shares = [w / total if i in active else D(0) for i, w in enumerate(weights)]
+    cutoff = D(prediction["config"]["cutoff"])
+    call = prediction["call"]
+    groups = {value: [EXPERTS[i] for i in active if votes[i] == value] for value in (1, 0, -1)}
+    reasons = [f"{' and '.join(names)} voted {direction(value)}"
+               for value, names in groups.items() if names]
+    if len(active) == 1:
+        sensitivity = "Only Business voted. This call has no independent confirmation from Market or News."
+    else:
+        changes = []
+        for i in active:
+            reduced = [v if j != i else None for j, v in enumerate(votes)]
+            alternative = sign(combine(weights, reduced), cutoff)
+            if alternative != call:
+                changes.append(f"Without {EXPERTS[i]}, the call would be {direction(alternative)}.")
+        sensitivity = " ".join(changes) or "Removing any one active vote leaves the direction unchanged."
+    band = D(prediction["config"]["band_pp"])
+    if reference:
+        level = D(reference["value"])
+        low, high = level - band, level + band
+        condition = {1: f"at or above {high:.4f}%", -1: f"at or below {low:.4f}%",
+                     0: f"strictly between {low:.4f}% and {high:.4f}%"}[call]
+        test = f"To match this call, target owner margin must be {condition}. Display rounded. Grading uses full precision."
+    else:
+        test = "The reference owner margin is missing. Both filings are needed to check this prediction."
+    fallback = ("No directional news vote was saved. This older record lacks the exact reason."
+                if votes[2] is None else "The earlier record has no headline breakdown.")
+    return dict(balance=". ".join(reasons) + ".", sensitivity=sensitivity, test=test, shares=shares,
+                news=prediction.get("news_summary", {}).get("reason", fallback))
+
+
+def outcome_review(prediction, score):
+    """Compare the realised grade with the same frozen votes except News."""
+    if not score:
+        return None
+    actual, votes = score["actual"], prediction["votes"]
+    matched = [name for name, vote in zip(EXPERTS, votes) if vote == actual]
+    verdict = (f"Votes matching the result · {', '.join(matched)}." if matched
+               else "None of the active rules called the observed direction.")
+    if votes[2] is None:
+        return verdict + " News skipped this decision and received no error penalty."
+    alt = sign(combine(tuple(map(D, prediction["weights"][:2])), votes[:2]),
+               D(prediction["config"]["cutoff"]))
+    delta = D(score["loss"]) - D(abs(alt - actual)) / 2
+    effect = "lowered" if delta < 0 else "increased" if delta > 0 else "did not change"
+    return (f"{verdict} Removing News at the original weights gives {direction(alt)}. "
+            f"Including it {effect} the loss for this one call.")
 
 
 def grade(prediction, base, target, weights, now):
@@ -232,6 +288,8 @@ def _refresh(conn, symbol, now, view):
         calls[new_target]["controls"] = controls[new_target]
         _append(conn, "calls", symbol, new_target, calls[new_target])
     history = [dict(p, controls=controls[t], reconstructed="controls" not in p,
+                    explanation=explain(p, facts.get(p["base"])),
+                    outcome_review=outcome_review(p, scores.get(t)),
                     score=scores.get(t), has_base=p["base"] in facts,
                     reference=facts.get(p["base"]),
                     has_result=t in facts) for t, p in reversed(list(calls.items()))]

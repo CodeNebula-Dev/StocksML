@@ -57,6 +57,8 @@ The 72-hour window is an exploratory parameter. Screening may discard useful inf
 
 ## How the comparison stays fair
 
+See [News and judgement](14-News-and-Judgement.md) for the saved skip explanations and optional full-text research. Additional evidence can inform the current business review while both historical vote definitions stay fixed.
+
 The trial uses the original stored weights and changes only the current News vote. The model saves the screen version, window, vote, combined score and call on new forecasts. It saves no titles. Earlier records lack this trial and remain excluded. A fresh lookup can display a different current review from the saved call.
 
 For each graded pair, subtract the original loss from screened loss. A negative average favours the screen. Count disagreements, abstentions and the number of matched outcomes. Identical calls cannot demonstrate a gain. The separate no-news comparison also removes news from earlier learning. Those are different questions.

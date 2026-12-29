@@ -29,7 +29,12 @@ const glossary=[
     ["Corporate actions","Events such as dividends, splits and bonus issues can move an unadjusted price without an equivalent change in business performance."]
   ]],
   ["News and evidence", [
-    ["Headline and publisher","The title and outlet returned by the news feed. We read headline text only. Publication date can differ from when an event occurred."],
+    ["Headline and publisher","The original forecast reads titles from the news feed. Publication date can differ from when an event occurred. Permitted article text is reviewed separately."],
+    ["Relevance score","A checklist out of 100 for deciding what to read first. A higher score means more company and timing clues. It gives no probability that the story is true."],
+    ["Source assessment","The stated publisher domain may match a company or an exchange. A matching label is a lead to verify. StocksML cannot authenticate text or confirm the publisher’s accuracy."],
+    ["Impact scenario","Compare one directly linked INR amount with recent quarterly revenue. A possible cost can be stress-tested against owner margin. Order value is not profit."],
+    ["Time horizon","Short term means up to one quarter. Long term means beyond one quarter. These labels describe explicit timing clues in company-specific text. Duration of the actual effect remains unknown."],
+    ["Active influence","A rule’s weight divided by the total weight of rules that voted. An abstaining rule contributes nothing to this call."],
     ["Retained, excluded and duplicate","Retained headlines passed the filters. Excluded entries failed checks such as timing, identity or relevance. Duplicate reports are grouped so repetition has less influence."],
     ["Selected headlines","Up to six retained titles. The latest two come first, then directional signals and other topics. Filters change only what you see."],
     ["Potential support","A title suggests a possible benefit, such as the company winning an order. Check delivery dates and costs."],
@@ -136,6 +141,16 @@ const strip=(msg,cls="")=>`<div class="strip ${cls}">${msg}</div>`;
 const table=(head,rows)=>`<div class="tablewrap" role="region" aria-label="${escapeHTML(head[0])} table" tabindex="0"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 let data=null,state=null,tab="Overview",mode="research",busy=false;
 const warning=()=>state?.warnings.map(x=>strip(escapeHTML(x),"alert")).join("")||"";
+function newsReason(p){
+  const skipped=p.votes[2]==null;
+  const why=p.explanation?.news||p.news_summary?.reason;
+  if(!skipped&&!why)return "";
+  return `<p class="small newsreason"><b>${skipped?"News skipped":"News at issue"}</b> · ${escapeHTML(why||"This earlier record has no saved reason. Current headlines cannot explain a past decision.")}</p>`;
+}
+function coverageLine(summary){
+  if(summary?.received==null)return "";
+  return `<p class="small">${summary.received} returned · ${summary.excluded} excluded · ${summary.duplicates} duplicates · ${summary.retained} retained · ${summary.reviewed} reviewed</p>`;
+}
 function weights(row){
   const w=row.weights.map((x,i)=>row.votes[i]==null?0:Number(x));
   const total=w.reduce((a,b)=>a+b,0);
@@ -154,6 +169,7 @@ function outlook(r){
   return `<div class="card forecast"><div class="row"><div class="eyebrow">Owner margin forecast</div>${tag("Awaiting result")}</div>
     <h2>${arrow} ${direction(latest.call)}</h2><p>Profit for owners per ₹100 of sales<br>Quarter ending ${day(latest.target)}<br>${meaning}</p>
     ${weights(latest)}
+    ${latest.votes[2]==null?newsReason(latest):""}
     ${button("Feedback","Why these weights?")} ${button("Model","Try an outcome")}</div>`;
 }
 function change(value,suffix){
@@ -187,15 +203,93 @@ function chart(r){
       <text x="${x}" y="175" text-anchor="middle">${day(q[i].end,true)}</text>`).join("")}</svg>
     <p class="small">${r.effect?`The original margin shift since ${day(r.effect.reference)} remains open for <b>${pct(r.effect.fraction)}</b> of the tested tolerances. This measures rule sensitivity.`:"Persistence requires four usable consecutive quarters in a comparable business."}</p></div>`;
 }
+function evidenceCard(a){
+  const source=a.source;
+  const points=Object.entries(a.factors).filter(([,value])=>value>0).map(([key,value])=>`${escapeHTML(key)} +${value}`);
+  return `<div class="evidence">
+    <div class="facts"><b>${term("Relevance","relevance score")} ${a.relevance}/100</b>
+    <span>${escapeHTML(source.label)}</span><span>${escapeHTML(a.horizon)}</span></div>
+    ${a.caution?`<p class="down">${escapeHTML(a.caution)}</p>`:""}
+    <p><b>${term("Impact scenario")}</b> · ${escapeHTML(a.impact.reason)}</p>
+    <details><summary>Check the source and score</summary>
+      <p><b>${term("Source assessment")}</b> · ${escapeHTML(source.host||"Domain unavailable")}. ${escapeHTML(source.reason)} The stated source has not been authenticated.</p>
+      <p>${points.join(" · ")}. The score helps prioritise reading. It never changes a vote.</p>
+      <p>${term("Time horizon")} uses explicit timing in the text. The actual business effect may last longer or fade sooner.</p>
+    </details></div>`;
+}
+function articleResult(row,label){
+  return `<div class="article-result"><div class="row"><b>${label} · ${escapeHTML(row.topics.join(", ")||"Context")}</b>${tag(row.signal,"wait")}</div>
+    <small>${escapeHTML(row.source.host)} · ${stamp(row.published)} · Company named in ${row.matched} of ${row.sentences} sentences</small>
+    ${evidenceCard(row)}<p class="small"><b>Check next</b> · ${escapeHTML(row.check)}</p></div>`;
+}
+function otherStories(r){
+  const extras=r.insight?.others;
+  if(!extras?.length)return "";
+  return `<div class="card"><h3>Extra headlines by relevance</h3>
+    <p class="small">Scored all ${r.coverage.total} retained headlines. Here are the highest ranked outside the original selection. These inform the current review and have no vote.</p>
+    ${extras.map((x,i)=>`<div class="line story"><div class="number">${i+1}</div><div>
+      <small>${escapeHTML(x.review.topics.join(", ")||"Context")}</small>${tag(x.review.signal,"wait")}
+      <h3>${link(x.url,x.title)}</h3><small>${escapeHTML(x.publisher)} · ${stamp(x.review.published)}</small>
+      ${evidenceCard(x.review)}<p class="small">${escapeHTML(x.review.check)}</p>
+    </div></div>`).join("")}</div>`;
+}
+function articles(r){
+  if(!r.insight||!r.name)return "";
+  return `<div class="card articles"><h3>${r.demo?"Fictional article review":"Review a permitted article"}</h3>
+    <p class="small">Article text informs the current assessment only. The forecast and its News vote stay fixed.</p>
+    ${r.issues.articles?strip(escapeHTML(r.issues.articles),"alert"):""}
+    ${r.insight.articles.map((a,i)=>articleResult(a,"Article "+(i+1))).join("")}
+    ${r.demo?"":`<details id="article-editor"><summary>Analyse full text for ${escapeHTML(r.name)}</summary>
+      <form id="article-form" autocomplete="off">
+        <label>Original publisher URL<input name="source" type="url" placeholder="https://…" required maxlength="1500"></label>
+        <label>Published in the last seven days · IST<input name="published" type="datetime-local" required></label>
+        <label>Article text<textarea name="text" rows="6" placeholder="Paste the article, including the company name" required maxlength="180000"></textarea></label>
+        <label class="permission"><input type="checkbox" name="permitted" required>I have permission to analyse this text locally.</label>
+        <small>Reviewed on this device. No page download. Text is never saved by StocksML. Total request limit 256 KiB.</small>
+        <button class="primary" type="submit">Analyse article</button>
+        <span class="down" role="alert" id="article-error"></span>
+      </form></details>`}
+    <div id="article-output" aria-live="polite">${r.pasted?articleResult(r.pasted,"Pasted article"):""}</div>
+  </div>`;
+}
+panel.addEventListener("submit",async event=>{
+  if(event.target.id!=="article-form")return;
+  event.preventDefault();
+  const form=event.target, current=data, fields=new FormData(form), submit=form.querySelector("button");
+  submit.disabled=true;
+  try{
+    const result=await getJSON("/api/article",{symbol:current.symbol,company:current.name,
+      revenue:current.insight.revenue,source:fields.get("source").trim(),text:fields.get("text"),
+      published:fields.get("published")+":00+05:30",permitted:fields.has("permitted")});
+    if(data!==current||!form.isConnected)return;
+    current.pasted=result;
+    form.reset();
+    byId("article-error").textContent="";
+    byId("article-editor").open=false;
+    byId("article-output").innerHTML=articleResult(result,"Pasted article");
+    byId("article-note").innerHTML=articleNote(current);
+    byId("article-output").scrollIntoView({block:"nearest"});
+  }catch(error){
+    if(form.isConnected)byId("article-error").textContent=error.message;
+  }finally{submit.disabled=false}
+});
+function articleNote(r){
+  const a=r.pasted;
+  if(!a)return "";
+  const vote=r.news_review.original;
+  const conflicts=(vote===1&&a.signal==="Risk to check")||(vote===-1&&a.signal==="Potential support");
+  return `<p class="article-note"><b>Pasted article · ${escapeHTML(a.signal)}</b> · ${conflicts?"This challenges the current headline direction. ":""}${escapeHTML(a.caution||a.check)} ${a.impact.kind?escapeHTML(a.impact.reason):""}</p>`;
+}
 function stories(r,limit=6){
   const feed=r.coverage;
   const audit=r.news_review, full=limit===6&&!!audit;
   return `<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","Review evidence"):link(feed?.source,"Search source")}</div>
   ${full?`<div class="signalgrid">
-    <div><small>Original news rule</small><b>${direction(audit.original)}</b>Risk and support in the selected headlines</div>
+    <div><small>Original news rule</small><b>${audit.original==null?"News skipped":direction(audit.original)}</b>${escapeHTML(audit.summary?.reason||"Risk and support in the selected headlines")}</div>
     <div><small>${term("News screen")} · ${audit.hours} hours</small><b>${direction(audit.trial)}</b>${escapeHTML(audit.reason)}</div>
     </div>
-    <p class="small">This is the current review. Saved votes stay fixed. Both rules use headline text only.</p>
+    ${coverageLine(audit.summary)}
+    <p class="small">This is the current review. Saved votes stay fixed. Both forecast rules use headline text only.</p>
     <details><summary>Which stories can influence each rule?</summary>
       <p>The original rule reads up to six titles from seven days. A risk and a benefit together count as Stable. Unconfirmed stories and context carry no direction.</p>
       <p>The trial checks those same titles for recent orders, incidents, regulation or guidance. It skips uncertain wording, possible resolutions and plain earnings recaps. Conflicts block its vote. Filters below affect only this view.</p>
@@ -206,11 +300,12 @@ function stories(r,limit=6){
     ${r.stories.slice(0,limit).map((x,i)=>`<div class="line story" data-story="${i}"><div class="number">${i+1}</div><div>
     <small>${escapeHTML(x.topic)}</small>${tag(x.signal,x.signal==="Risk to check"?"down":x.signal==="Potential support"?"":"wait")}
     <h3>${link(x.url,x.title)}</h3><small>${escapeHTML(x.publisher)} · ${stamp(x.published)}</small>
+    ${full&&r.insight?.stories[i]?evidenceCard(r.insight.stories[i]):""}
     ${full?`<p><b>Trial · ${audit.rows[i].vote===0?"Conflict":direction(audit.rows[i].vote)}</b> · ${escapeHTML(audit.rows[i].reason)}</p>
       <p class="small"><b>Check next</b> · ${escapeHTML(audit.rows[i].check)}</p>`:""}</div></div>`).join("")||"<p>No matching recent headlines. Coverage may be incomplete.</p>"}
     </div><p id="filter-empty" hidden>No selected headline matches this filter.</p>
-    <p class="small"><span id="story-count" aria-live="polite">${Math.min(r.stories.length,limit)}</span> shown of ${feed.total} retained · ${feed.removed} duplicates grouped · ${feed.excluded} excluded. Headline labels need verification.</p>`}
-  </div>`;
+    <p class="small"><span id="story-count" aria-live="polite">${Math.min(r.stories.length,limit)}</span> shown of ${r.stories.length} selected. Headline labels need verification.</p>`}
+  </div>${full?articles(r)+otherStories(r):""}`;
 }
 function filterStories(key){
   let count=0;
@@ -279,9 +374,11 @@ function history(c){
     ${comparisons(c)}
     ${c.history.map(p=>`<details><summary>${day(p.target)} · Evidence and assumptions</summary>
       <p>Frozen ${stamp(p.issued)} · ${escapeHTML(p.config.version)}. ${escapeHTML(p.assessment)}. Reference quarter ending ${day(p.base)}. Equal weights would call ${direction(p.equal_call).toLowerCase()}.</p>
+      ${newsReason(p)}${coverageLine(p.news_summary)}
+      ${p.outcome_review?`<p>${escapeHTML(p.outcome_review)}</p>`:""}
       ${table(["Expert","Vote","At issue","Loss","After result"],expertNames.map((name,i)=>[name,direction(p.votes[i]),pct(p.weights[i]),p.score?fmt(p.score.losses[i]):"—",p.score?pct(p.score.after[i]):"—"]))}
       ${p.controls?`<p class="small">Without news · ${p.reconstructed?"Reconstructed from saved votes":"Saved at issue"} · Business weight ${pct(p.controls.pair_weights[0])}, Market weight ${pct(p.controls.pair_weights[1])}. Adaptive called ${direction(p.controls.no_news)}, equal weights called ${direction(p.controls.equal_no_news)}. Only active votes count.</p>`:""}
-      ${p.screen?`<p class="small">Saved news trial · ${p.screen.hours} hours · News voted ${direction(p.screen.vote)} · Combined call ${direction(p.screen.call)}.</p>`:""}
+      ${p.screen?`<p class="small">Saved news trial · ${p.screen.hours} hours · News voted ${direction(p.screen.vote)} · Combined call ${direction(p.screen.call)}. ${escapeHTML(p.screen.reason||"")}</p>`:""}
       ${p.score?`<p>Checked ${stamp(p.score.checked)}. Owner margin moved from ${fmt(p.score.base.value)}% to ${fmt(p.score.result.value)}%. ${link(p.score.base.source,"Reference filing")} · ${link(p.score.result.source,"Outcome filing")}</p>`:`<p>${reference(p)} ${p.has_result?"Target on file.":"Awaiting a verified target margin."}</p>`}
     </details>`).join("")}</div>`;
 }
@@ -346,9 +443,13 @@ function feedback(r){
   const c=r.company, p=c?.history[0], scored=c?.history.find(x=>x.score);
   const current=p?`<div class="card">
     <div class="row"><h3>Forecast for ${day(p.target)}</h3>${tag(direction(p.call))}</div>
-    <p>We expect owner margin to move ${direction(p.call).toLowerCase()==="stable"?"less than 0.50 pp in either direction":direction(p.call).toLowerCase()+" by at least 0.50 pp"} compared with ${day(p.base)}.</p>
+    <p>${p.score?"The saved call expected":"The saved call expects"} owner margin to move ${direction(p.call).toLowerCase()==="stable"?"less than 0.50 pp in either direction":direction(p.call).toLowerCase()+" by at least 0.50 pp"} compared with ${day(p.base)}.</p>
     <p class="small">${reference(p)}</p>
-    ${table(["Evidence",term("Vote"),term("Weight")],expertNames.map((x,i)=>[x,direction(p.votes[i]),pct(p.weights[i])]))}
+    ${p.explanation?`<p><b>Why this call?</b> ${escapeHTML(p.explanation.balance)}</p>
+      <p class="small">${escapeHTML(p.explanation.sensitivity)}</p>`:""}
+    ${table(["Evidence",term("Vote"),term("Weight"),term("Active influence")],expertNames.map((x,i)=>[x,direction(p.votes[i]),pct(p.weights[i]),p.explanation?pct(p.explanation.shares[i]):"—"]))}
+    ${newsReason(p)}${coverageLine(p.news_summary)}
+    ${p.explanation?`<p class="grade-test"><b>How to check it</b> · ${escapeHTML(p.explanation.test)}</p>`:""}
     <p class="small">Combined vote ${signed(p.strength,3)}. At +0.25 or higher we call up, at −0.25 or lower we call down. Otherwise we call stable. The bar shows each active vote’s share after skipping abstentions.</p>
     <details><summary>What does each rule assume?</summary>
       <p>Business assumes the year-on-year net margin trend continues. Its threshold is 0.50 percentage points (pp). Market uses a 2% threshold over 20 closing intervals. News uses the balance of risk and support in the displayed headlines. Missing evidence abstains.</p>
@@ -356,6 +457,7 @@ function feedback(r){
     </div>`:"";
   const learnCard=scored?`<div class="card"><div class="row"><h3>What the model learned</h3>${tag(scored.score.correct?"Correct":"Miss",scored.score.correct?"":"miss")}</div>
       <p>${day(scored.target)} · Predicted <b>${direction(scored.call)}</b>. Actual <b>${direction(scored.score.actual)}</b> (${signed(scored.score.change_pp,2)} pp).</p>
+      ${scored.outcome_review?`<p>${escapeHTML(scored.outcome_review)}</p>`:""}
       ${updateTable(scored,scored.score)}${updateExplanation(scored,scored.score)}
       <a class="lab" href="/softmax" target="_blank" rel="noopener">Explore Softmax weighting ↗</a></div>`:
     `<div class="card"><h3>What happens next?</h3>
@@ -365,7 +467,7 @@ function feedback(r){
   return `<div class="split">${current}${learnCard}</div>${history(c)}${r.demo?"":sources()}`;
 }
 function renderReview(r){
-  const outdated=r.news_review?"":strip("An earlier dashboard is running. To load the new Model and News tools, press Ctrl+C in its terminal, run <code>python3 -m stocksml.dashboard</code> and refresh this page.","info");
+  const outdated=r.insight?"":strip("An earlier dashboard is running. Restart the dashboard and refresh this page to load the new evidence and feedback tools.","info");
   const demo=r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
   const tabs=["Overview","Financials","News","Feedback","Model"];
@@ -375,8 +477,11 @@ function renderReview(r){
   ${r.market?`<div class="quote"><b>₹${fmt(r.market.close)}</b><small>${r.market.stale?"Stale close":"Close"} · ${day(r.market.end)}</small></div>`:`<small>Closing price unavailable</small>`}</div>
   <div class="hero"><div class="card assessment">
     <div class="eyebrow">${term("Business judgement")}</div>
-    <h2>${escapeHTML(r.label)}</h2><p>${escapeHTML(r.evidence)} ${escapeHTML(r.context)}</p>
-    <div class="next"><b>What to check next</b>${escapeHTML(r.check)}</div>
+    <h2>${escapeHTML(r.label)}</h2><p>${escapeHTML(r.evidence)}</p>
+    ${r.insight?`<p class="interpretation">${escapeHTML(r.insight.trend)}</p>
+      <div class="next"><b>What could change the picture?</b>${escapeHTML(r.insight.event)}<div id="article-note">${articleNote(r)}</div></div>
+      <details><summary>Market context and next check</summary><p>${escapeHTML(r.context)}</p><p>${escapeHTML(r.insight.test)}</p><p>${escapeHTML(r.check)}</p></details>`:
+      `<p>${escapeHTML(r.context)}</p><div class="next"><b>What to check next</b>${escapeHTML(r.check)}</div>`}
   </div>${outlook(r)}</div>
   <div class="tabs" role="group" aria-label="Company sections">${tabs.map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}" class="${x===tab?"active":""}">${x}</button>`).join("")}</div>
   <div class="section">${tab==="Model"?modelLab(r):tab==="Feedback"?feedback(r):tab==="Financials"?financials(r):tab==="News"?stories(r):kpis(r)+`<div class="split">${chart(r)}${stories(r,2)}</div>`}</div>`;
@@ -434,6 +539,8 @@ async function sync(){
     const fresh=data&&!data.demo?state.companies[data.symbol]:null;
     if(mode==="record"){
       if(!panel.querySelector("details[open]"))draw();
+    }else if(byId("article-editor")?.open){
+      return;
     }else if(fresh&&fresh.graded>(data.company?.graded||0)){
       data.company=fresh;
       draw();

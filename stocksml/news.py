@@ -71,6 +71,7 @@ class Item:
     url: str
     topic: str
     signal: str
+    source_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -178,7 +179,9 @@ def parse_feed(body, aliases, now, url, symbol):
                 or (symbol in OTHER and re.search(OTHER[symbol], _words(title)))
                 or OPINION.search(title) or BOILERPLATE.search(title)):
             continue
-        relevant.append(Item(published, title, publisher, link, *classify(title, aliases)))
+        source = row.find("source")
+        relevant.append(Item(published, title, publisher, link, *classify(title, aliases),
+                             source.attrib.get("url", "") if source is not None else ""))
     if rows and not valid:
         raise Unavailable("No readable timestamped items in returned feed.")
     kept = []
@@ -256,6 +259,34 @@ def screen_reason(item, now):
     return None, "No eligible direction."
 
 
+def vote_summary(feed):
+    """Keep enough information to explain an abstention after the feed changes."""
+    if feed is None:
+        return dict(reason="News source unavailable. No headlines could be assessed.",
+                    received=None, retained=None, reviewed=0)
+    items = selected(feed.items)
+    counts = {key: sum(i.signal == label for i in items) for key, label in (
+        ("context", "Context"), ("uncertain", "Unconfirmed"), ("risk", "Risk to check"),
+        ("support", "Potential support"), ("mixed", "Mixed"))}
+    received = len(feed.items) + feed.duplicates + feed.excluded
+    vote = news_vote(items)
+    if not received:
+        reason = "The news source returned no headlines."
+    elif not items:
+        reason = f"None of the {received} returned entries passed the time, issuer and content checks."
+    elif vote is None:
+        reason = (f"{len(items)} reviewed · {counts['context']} context only · "
+                  f"{counts['uncertain']} unconfirmed. No clear risk or support signal.")
+    elif vote == 0:
+        reason = "Both risk and support cues were present. Stable is an active vote."
+    elif vote == 1:
+        reason = "The selected headlines contained potential support and no opposing risk signal."
+    else:
+        reason = "The selected headlines contained a potential risk and no opposing support signal."
+    return dict(reason=reason, received=received, retained=len(feed.items), reviewed=len(items),
+                duplicates=feed.duplicates, excluded=feed.excluded, **counts)
+
+
 def news_evidence(feed, now):
     """Return an auditable current review. Only aggregate signals may be frozen."""
     items = selected(feed.items) if feed else ()
@@ -274,4 +305,5 @@ def news_evidence(feed, now):
         reason = "Eligible headlines point in one direction. Repeated reports add no weight."
     trial = 1 if votes == {1} else -1 if votes == {-1} else None
     return dict(version=SCREEN_VERSION, hours=SCREEN_HOURS, original=news_vote(items),
+                summary=vote_summary(feed),
                 trial=trial, reason=reason, rows=rows)

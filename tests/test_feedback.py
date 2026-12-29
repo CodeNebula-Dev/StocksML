@@ -153,6 +153,28 @@ class TestForwardLedger(unittest.TestCase):
         self.assertEqual(original, self.db.read_bytes())
         self.assertFalse(self.snapshot()["history"][0]["has_base"])
 
+    def test_feedback_records_reason_without_text_and_does_not_backfill_from_today(self):
+        item = replace(self.case.news.items[0], signal="Unconfirmed")
+        case = replace(self.case, news=News((item,), "", 3, 2))
+        record = self.snapshot(ISSUE, [BASE], case)["history"][0]
+        self.assertEqual(record["votes"][2], None)
+        self.assertEqual(record["news_summary"]["received"], 6)
+        self.assertIn("1 unconfirmed", record["explanation"]["news"])
+        self.assertEqual(record["explanation"]["shares"], [D("0.5"), D("0.5"), 0])
+        later = self.snapshot(ISSUE, [BASE], self.case)["history"][0]
+        self.assertEqual(later, record)
+        self.assertNotIn(item.title, json.dumps(later, default=str))
+        self.assertIn("10.5000%", later["explanation"]["test"])
+
+    def test_forecast_explanation_uses_only_frozen_votes(self):
+        original = self.snapshot(ISSUE, [BASE], self.case)["history"][0]
+        self.assertIn("Without Business, the call would be Stable", original["explanation"]["sensitivity"])
+        self.assertIn("News voted Down", original["explanation"]["balance"])
+        scored = self.snapshot(CHECK, [TARGET], review(True))["history"][1]
+        self.assertEqual(original["explanation"], scored["explanation"])
+        self.assertIn("matching the result · News", scored["outcome_review"])
+        self.assertIn("did not change the loss", scored["outcome_review"])
+
     def test_only_prospective_news_screen_scores_and_primary_stays_frozen(self):
         case = replace(self.case, prices=None)
         old = replace(case.news.items[0], published=ISSUE - timedelta(days=4))
@@ -167,6 +189,7 @@ class TestForwardLedger(unittest.TestCase):
         self.assertEqual(repeat["history"][0], p)
         done = self.snapshot(CHECK, [TARGET])
         m = done["comparison"]["screen"]
+        self.assertIn("lowered the loss", done["history"][0]["outcome_review"])
         self.assertEqual((m["abstained"], m["difference"]), (1, D("0.5")))
         self.assertEqual((m["graded"], m["changed"], m["loss"], m["original_loss"]),
                          (1, 1, D(1), D("0.5")))
@@ -222,10 +245,12 @@ class TestForwardLedger(unittest.TestCase):
             row = json.loads(con.execute("SELECT payload FROM calls").fetchone()[0])
             del row["controls"]
             del row["screen"]
+            del row["news_summary"]
             original = json.dumps(row)
             con.execute("UPDATE calls SET payload=?", (original,))
         c = self.snapshot(CHECK, [TARGET], review(True))
         self.assertEqual(c["comparison"]["reconstructed"], 1)
+        self.assertIn("earlier record", c["history"][1]["explanation"]["news"])
         self.assertEqual(c["comparison"]["screen"]["saved"], 1)
         self.assertEqual(c["comparison"]["screen"]["graded"], 0)
         self.assertIsNone(c["comparison"]["screen"]["loss"])

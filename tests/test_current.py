@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
 from stocksml.__main__ import main
-from stocksml.judgement import business, lookup, render, synthesis
+from stocksml.judgement import business, lookup, render, research, synthesis
 from stocksml.market import Unavailable, fetch, nse_symbol, parse_financials, prices
 from stocksml.news import classify, names_for, news_evidence, parse_feed, selected
 
@@ -191,6 +191,37 @@ class NewsTests(unittest.TestCase):
 
 
 class ReviewTests(unittest.TestCase):
+    def test_extra_stories_ranked_separately_from_original_votes(self):
+        feed = rss(*(story(f"Example Tools wins {i} contracts", i, NOW - timedelta(hours=i))
+                     for i in range(7)),
+                   story("Example Tools wins a contract for 3 years", 8, NOW - timedelta(hours=10)))
+        view = review(feed=feed)
+        before = news_evidence(view.news, view.observed)
+        extra = research(view)["others"]
+        self.assertEqual(len(extra), 2)
+        self.assertIn("3 years", extra[0]["title"])
+        self.assertEqual(before, news_evidence(view.news, view.observed))
+        self.assertEqual(before["summary"]["reviewed"], 6)
+
+    def test_recent_margin_can_challenge_the_annual_trend(self):
+        view = review(html=page(profit=(10, 11, 14, 16, 15)))
+        self.assertIn("slipped this quarter", research(view)["trend"])
+        self.assertIn("Sales rose while profit fell", research(view)["trend"])
+        self.assertIn("12.50%", research(view)["test"])
+
+    def test_conflicting_news_and_missing_data(self):
+        view = review(feed=rss(story("Example Tools wins a contract"),
+                               story("Example Tools faces tax demand", 2)))
+        self.assertIn("different directions", research(view)["event"])
+        view = review(html=TimeoutError())
+        self.assertIsNone(research(view)["revenue"])
+        self.assertIn("No usable", research(view)["event"])
+
+    def test_disputed_event_withholds_impact_and_appears_in_judgement(self):
+        view = review(feed=rss(story("Example Tools faces a ₹4 crore penalty, appeal pending")))
+        self.assertIn("possible dispute", research(view)["event"])
+        self.assertNotIn("amount_cr", research(view)["stories"][0]["impact"])
+
     def test_news_changes_judgement_without_rewriting_financials(self):
         good = story("Example Tools wins a contract")
         bad = story("Example Tools faces a tax demand", 2)

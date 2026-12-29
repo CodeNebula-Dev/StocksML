@@ -106,6 +106,8 @@ For example, *wins 200 crore rail contract* and *wins 200 crore rail contract to
 
 ## What belongs in the paper?
 
+**Additional evidence review.** The [news and judgement lesson](14-News-and-Judgement.md) extends the current assessment with publisher clues, a relevance checklist, time horizons, conditional exposure calculations and local full-text analysis. Extra headlines and articles stay separate from the frozen voting rules described above.
+
 **Parallel news trial.** The [forward trial](13-Forward-Trial.md) now freezes a second call on new eligible reviews. It uses a 72-hour screen, abstains on conflicts and holds the original weights fixed. The original seven-day vote remains the one used for learning.
 
 **Now.** Document the algorithm, source constraints, example and [synthetic tests](https://github.com/CodeNebula-Dev/StocksML/blob/main/tests/test_current.py). Run `python3 -m unittest discover -s tests -v`. The tests check implementation behaviour. They supply no accuracy estimate on actual news.

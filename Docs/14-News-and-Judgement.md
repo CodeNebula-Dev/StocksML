@@ -1,0 +1,85 @@
+# 14 · Why News voted, why it skipped and what could change the judgement
+
+[Learning path](00-Start.md) · [Forecast rules](10-Automated-Feedback-and-Outcomes.md) · [Trial](13-Forward-Trial.md) · [Paper](../research/Manuscript.md)
+
+A company can report rising profit while facing a new tax demand. StocksML shows the trend, the reported risk, the scale of the exposure when it can be measured, and what a later filing would need to show. The current review can change as evidence arrives. The forecast used for grading stays frozen.
+
+## 1. Read the News label
+
+| Label | Meaning for the recorded forecast |
+| --- | --- |
+| Up | The selected headlines contain potential support and no opposing risk signal. |
+| Down | They contain a risk signal and no opposing support. |
+| Stable | Both directions appear. News takes part with a zero vote. |
+| Skipped or Abstain | News contributes no vote. The model divides influence among the other active rules. |
+
+**Example.** A feed returned 12 entries. Six failed filtering and two repeated other reports. Of four retained headlines, three supplied context and one was unconfirmed. The tool records the counts and explains the absence of a directional signal. If Business and Market have equal stored weights, each has 50% active influence on this call.
+
+The app distinguishes source failure, an empty feed, all entries excluded, and usable titles without a directional signal. A missing vote says nothing about whether an event occurred. New calls save the reason and counts, plus the separate 72-hour screen's reason. Older calls can say **reason unavailable**. We cannot use today's headlines to reconstruct what was available at an earlier decision.
+
+**Counting the headlines.** Returned = excluded + duplicates + retained. The original rules examine up to six selected headlines from the past seven days. The research view scores every retained title and can show up to three extra titles outside the selection. Extras, article text and relevance scores do not change either forecast vote. The selected sample and the research list serve different purposes.
+
+## 2. Review an article you are allowed to use
+
+1. Open an eligible company review and select **News → Review a permitted article**. Expand **Analyse full text**.
+2. Enter the original publisher's HTTPS address, publication time in India Standard Time and English text you have permission to analyse. Confirm permission and select **Analyse article**.
+3. Review the company match count, topic, evidence direction, time horizon, source assessment and any measurable exposure. The current judgement shows the extra evidence separately. A fresh company review discards the pasted assessment.
+
+The URL supplies metadata. StocksML makes no request to that address. The local service processes the pasted text in memory, clears the form after success and returns only derived information. Pasting text does not authenticate the source. The complete JSON request must fit within 256 KiB.
+
+### Automatic local input
+
+For permitted files, create `data/private/articles/<SYMBOL>/`. Each new company lookup reads the JSON files in that symbol's directory. The files remain on your device under your control. The dashboard and terminal both support this input. Do not commit private data.
+
+This fictional example shows the structure. For an actual review use the matching symbol, company name, original source, authorised body and real publication time including timezone. Old or future items are skipped.
+
+```json
+{
+  "symbol": "HARBOUR",
+  "permitted": true,
+  "source": "https://example.invalid/bulletin/1",
+  "published": "2026-01-23T15:15:00+05:30",
+  "text": "Harbour Works faces a tax demand of ₹5 crore this quarter. Harbour Works will publish a response next week."
+}
+```
+
+A file must fit within 256 KiB. The local reader requires a matching symbol, a direct company mention and publication in the preceding seven days. It skips symbolic links, malformed files, denied or missing permissions and repeat source URLs after removing the fragment. It processes files in filename order and retains the first usable copy per URL. Files from different URLs may describe the same event. The tool never sums their amounts.
+
+## 3. How the evidence is assessed
+
+The [analysis code](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/story.py) splits the body into sentences and checks direct company names and known aliases. It scans for risk, support, conflicting cues, uncertainty, anonymous attribution and signs of a resolution. A later withdrawal can qualify an earlier claim even if the company name is omitted in that sentence. Indirect pronouns, unrelated events, complex grammar and abbreviations can still cause mistakes.
+
+### Relevance out of 100
+
+| Clue | Points |
+| --- | ---: |
+| Company explicitly named | 25 |
+| Recognised business topic | 25 |
+| Clear risk or support cue after qualification checks | 25 |
+| Publication within 72 hours | 15 |
+| Explicit timing in a company-specific sentence | 10 |
+
+Add the points once per clue. Higher scores help prioritise reading. They do not measure source reliability, event probability, financial magnitude or expected return. A score of 100 can still describe an inaccurate report. These weights are hand-set and uncalibrated.
+
+**Source assessment.** The app separates anonymous sourcing, missing domain details, recognised issuer and exchange domains, mentions of a filing or report, and other unverified outlets. The issuer list currently covers INFY, TCS, HCLTECH, RELIANCE and M&M. Exact host matching avoids treating a lookalike domain as the issuer. An article mentioning a disclosure still needs to be checked against the document. We do not have a measured track record for each publisher.
+
+**Time horizon.** A mention of this quarter, next quarter or an interval up to approximately a quarter is short term. Explicit longer durations and multi-year language indicate a longer horizon. The numeric cutoffs are 90 days, 13 weeks, three months or one quarter. The result can also be both or unclear. These labels describe timing in the text. The [persistence calculation](02-Mathematics.md) separately tests what the business figures show later.
+
+## 4. Estimate the scale without overstating the impact
+
+The tool looks for one company-linked charge or order with an explicit INR amount in lakh, crore, million or billion. It withholds an estimate when the amount, party or direction is ambiguous, when a dispute or resolution is detected, or when recent comparable consolidated sales are unavailable.
+
+For an event amount $A$ and the latest quarter's revenue $R$, both in crore, the scale is $100A/R$ percent of quarterly sales.
+
+**Fictional cost scenario.** A ₹5 crore tax demand at ₹1,000 crore of quarterly sales is 0.5% of quarterly revenue. If all ₹5 crore reduced profit attributable to owners in one quarter, with sales unchanged, owner margin would fall by 0.5 percentage points. A starting margin of 10% would become 9.5%. This scenario assumes the full hit. A demand can be disputed, deferred or recognised differently.
+
+**Fictional order.** A ₹100 crore contract at the same quarterly sales level is equivalent to 10% of one quarter's sales. Delivery could span three years. The tool leaves the profit effect unknown until timing, recognition and costs can be assessed.
+
+## 5. Challenge a judgement in Feedback
+
+- The business judgement compares year-on-year and quarter-on-quarter net margin. A rise over the year can coexist with a recent decline. Watch for sales rising while profit falls, or a higher margin on shrinking sales.
+- The event review flags possible contradictions and what to verify. A caution can take priority over an apparently directional claim. The forecast still uses the original headline rule.
+- **Why this call?** shows the saved votes and active influence. Removing one active rule at a time and rescaling the others reveals which individual omissions change the class. This checks one decision at fixed weights. The separate no-news comparison learns its own history.
+- **How to check it** translates the ±0.50 pp outcome boundary into an owner-margin target. Starting from 10%, Up needs at least 10.50%, Down needs at most 9.50%, and Stable needs a value strictly between them. Grading uses unrounded margins.
+- **After a grade** the tool lists the rules that matched the outcome. It recalculates the saved vote without News using the original Business and Market weights. A correct News vote can still leave the final decision and loss unchanged.
+- **Limit.** A prediction can be correct for the wrong reason. Attribution requires an independent event study. Review coverage, abstentions, missed events and outcome errors on future company-quarters before changing the production model.

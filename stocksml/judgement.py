@@ -11,6 +11,7 @@ from .data import shift_quarter
 from .impact import support
 from .market import Financials, Prices, Unavailable, fetch, financials, nse_symbol, prices
 from .news import CHECKS, News, headlines, news_evidence, selected
+from .story import analyse, private_articles
 
 IST = timezone(timedelta(hours=5, minutes=30))
 VERSION = "company-review-v1"
@@ -24,6 +25,7 @@ class Review:
     prices: Optional[Prices]
     news: Optional[News]
     issues: dict
+    articles: tuple = ()
 
 
 def _observation(fn, *args):
@@ -52,7 +54,17 @@ def lookup(raw, *, get=fetch, clock=lambda: datetime.now(IST)):
         market, why = price_job.result()
         if not market:
             issues["prices"] = why
-    return Review(symbol, start, data, market, feed, issues)
+    view = Review(symbol, start, data, market, feed, issues)
+    if not data:
+        return view
+    try:
+        articles, skipped = private_articles(symbol, data.name, start, comparable_revenue(view))
+        if skipped:
+            issues["articles"] = f"{skipped} local files skipped. Check dates, issuer, permissions and duplicates."
+    except OSError:
+        articles = ()
+        issues["articles"] = "Local article folder could not be read."
+    return Review(symbol, start, data, market, feed, issues, articles)
 
 
 def _periods(data):
@@ -122,6 +134,89 @@ def business(view):
     return label, evidence
 
 
+def comparable_revenue(view):
+    data = view.financials
+    if (not data or data.financing or data.scope != "Consolidated"
+            or business(view)[0] in {"Insufficient evidence", "Stale financials"}):
+        return None
+    return data.quarters[-1].revenue
+
+
+def research(view):
+    """Separate current interpretation from the saved headline-based prediction."""
+    label, _ = business(view)
+    data = view.financials
+    revenue = comparable_revenue(view)
+    items = selected(view.news.items) if view.news and data else ()
+    def assess(item):
+        return analyse(view.symbol, data.name, item.title, item.source_url, item.published,
+                       view.observed, revenue)
+
+    stories = [assess(item) for item in items]
+    # A research reader can see beyond the small vote set without altering its inputs.
+    others = []
+    if view.news and data:
+        ranked = [(item, assess(item)) for item in view.news.items if item not in items]
+        ranked.sort(key=lambda pair: (pair[1]["relevance"], pair[0].published), reverse=True)
+        for item, assessment in ranked[:3]:
+            others.append(dict(title=item.title, url=item.url, publisher=item.publisher,
+                               review=assessment))
+    summary = "A comparable annual and quarterly margin trend cannot be established."
+    test = "Verify the latest consolidated filing and its matching comparison periods."
+    if data and label not in {"Insufficient evidence", "Stale financials", "Limited history"}:
+        year, _, _, prior, latest = _periods(data)
+        annual = latest.margin - year.margin
+        if data.financing:
+            summary = "Financing businesses need a sector-specific assessment."
+            test = "Compare asset quality, funding costs and capital adequacy."
+        elif not prior:
+            summary = "The missing prior quarter prevents a check on recent momentum."
+        else:
+            recent = latest.margin - prior.margin
+            if annual * recent < 0:
+                summary = ("Margin is up over the year but slipped this quarter. The earlier gain may be fading."
+                           if annual > 0 else
+                           "Margin is down over the year but rose this quarter. A recovery is possible.")
+            elif annual and recent:
+                summary = ("Margin rose over both comparison periods." if recent > 0
+                           else "Margin fell over both comparison periods.")
+            else:
+                summary = "One comparison is flat. There is no consistent two-period direction."
+            if latest.revenue > prior.revenue and latest.profit < prior.profit:
+                summary += " Sales rose while profit fell. Check costs and one-off charges."
+            elif latest.revenue < prior.revenue and latest.margin > prior.margin:
+                summary += " The gain came alongside lower sales. Check whether cost savings will last."
+            test = (f"Compare next quarter’s net margin with {latest.margin:.2f}% now. "
+                    "Check one-off items before attributing the change to an event.")
+            if data.scope != "Consolidated":
+                summary += " Only the parent company is covered."
+    candidates = [(f"Headline {i}", a) for i, a in enumerate(stories, 1)]
+    candidates += [(f"Article {i}", a) for i, a in enumerate(view.articles, 1)]
+    candidates += [(f"Extra headline {i}", a["review"]) for i, a in enumerate(others, 1)]
+    direct = [(key, a) for key, a in candidates if a["signal"] in {"Risk to check", "Potential support", "Mixed"}]
+    qualifications = [key for key, row in candidates if row["caution"] and row["topics"]]
+    if qualifications:
+        contrary = (f"{qualifications[0]} has a possible dispute, resolution or attribution issue. "
+                    "Confirm the company’s role and current status before relying on the reported effect.")
+    elif direct:
+        key, lead = max(direct, key=lambda pair: (pair[1]["relevance"], pair[1]["mode"] == "Article"))
+        signals = {a["signal"] for _, a in direct}
+        if len(signals) > 1 or "Mixed" in signals:
+            contrary = "Reports point in different directions. Verify both the potential benefit and the cost."
+        elif lead["signal"] == "Risk to check":
+            contrary = f"{key} raises a possible downside. {lead['check']}"
+        else:
+            contrary = f"{key} suggests a possible benefit. {lead['check']}"
+        if lead["impact"].get("amount_cr") and len(signals) == 1:
+            contrary += " " + lead["impact"]["reason"]
+    elif candidates:
+        contrary = "No clear event direction survived the additional checks. The financial trend needs separate verification."
+    else:
+        contrary = "No usable recent event evidence. A missing report cannot rule out a risk."
+    return dict(trend=summary, event=contrary, test=test, stories=stories, articles=view.articles,
+                revenue=revenue, others=others)
+
+
 def synthesis(view):
     """Use only displayed news, never turn story volume into a directional score."""
     label, evidence = business(view)
@@ -168,10 +263,12 @@ def _safe(text):
 def render(view):
     data, market, feed = view.financials, view.prices, view.news
     label, evidence, news, followup = synthesis(view)
+    insight = research(view)
     name = f" · {_safe(data.name)}" if data else ""
     lines = [f"# {view.symbol}{name}", "",
              f"Lookup started {view.observed:%d %b %Y, %H:%M} IST · {VERSION}",
              "", f"## {label}", "", evidence, "", news, "", f"**Next check** · {followup}",
+             "", insight["trend"], "", insight["event"], "", insight["test"],
              "", "## Financial history", ""]
     if data:
         year, first, second, prior, latest = _periods(data)
@@ -211,9 +308,10 @@ def render(view):
     else:
         lines.append("Price feed unavailable. " + view.issues["prices"])
     lines += ["", "## Recent news · 7 days", ""]
+    audit = news_evidence(feed, view.observed)
+    lines.append(("News skipped · " if audit["original"] is None else "News vote · ") + audit["summary"]["reason"])
     if feed:
         items = selected(feed.items)
-        audit = news_evidence(feed, view.observed)
         label_for = {None: "Abstain", 0: "Stable", 1: "Up", -1: "Down"}
         lines += [f"Current news vote · {label_for[audit['original']]} · "
                   f"{audit['hours']}-hour trial · {label_for[audit['trial']]}. {audit['reason']}", ""]
@@ -227,9 +325,26 @@ def render(view):
                          f"{_safe(item.publisher)} · [{_safe(item.title)}]({item.url})")
             row = audit["rows"][i - 1]
             lines.append(f"   Trial · {row['reason']} {row['check']}")
+            lines.append("   " + _story_line(insight["stories"][i - 1]))
         lines += ["", "Labels use headline text only. Check the linked reporting and company disclosures."]
+        if insight["others"]:
+            lines += ["", "## Extra headlines by relevance · outside the forecast", ""]
+            for i, extra in enumerate(insight["others"], 1):
+                lines.append(f"{i}. [{_safe(extra['title'])}]({extra['url']}) · {_story_line(extra['review'])}")
     else:
-        lines.append(view.issues["news"])
+        lines.append(view.issues.get("news", "News unavailable."))
+    if view.articles or view.issues.get("articles"):
+        lines += ["", "## Permitted local articles · research only", ""]
+        for i, row in enumerate(view.articles, 1):
+            lines.append(f"{i}. {row['signal']} · {_story_line(row)}")
+        if view.issues.get("articles"):
+            lines.append(view.issues["articles"])
     lines += ["", "Personal research snapshot. No price target or trade instruction. "
                   "Tracked calls require independent owner results for grading."]
     return "\n".join(lines)
+
+
+def _story_line(row):
+    source = row["source"]
+    return (f"Relevance {row['relevance']}/100 · {source['label']} {source['host']} · "
+            f"{row['horizon']}. {row['caution']} {row['impact']['reason']}").strip()

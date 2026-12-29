@@ -109,6 +109,16 @@ For new eligible calls, save a parallel prediction using the same issue-time wei
 
 Only forecasts with both calls saved before their outcome enter this comparison. Define the paired difference as screened loss minus original loss. Report its mean with the number saved, graded, changed and abstaining. Analyse disagreements and omitted cases. No historical headlines are reconstructed. The comparison tests changing today's vote at shared weights. The separately trained no-news comparison tests the effect of excluding News throughout the learning history.
 
+### 5.1 · Evidence review and decision sensitivity
+
+The [review protocol](../Docs/14-News-and-Judgement.md) separates the current interpretation from the recorded decision. The research view ranks retained headlines and optionally analyses permitted full text in memory. Its exploratory reading priority is $25I_c+25I_e+25I_d+15I_r+10I_t$, where each indicator records, in order, a company mention, a recognised business topic, a clear directional cue, publication in the last 72 hours and an explicit time horizon. Source provenance is assessed separately. These hand-set points are uncalibrated. The screen does not authenticate an outlet.
+
+For a directly attributed INR amount $A$ and comparable quarterly revenue $R$, the quantity $100A/R$ expresses size relative to sales. If the full cost reduces owner earnings with revenue unchanged, the conditional margin change is $-100A/R$ pp. A contract's value provides no direct profit estimate. We withhold the calculation for ambiguous amounts or directions. The [worked example](../Docs/14-News-and-Judgement.md) distinguishes stated timing from observed persistence.
+
+For each active vote, remove it in turn and renormalise the remaining active weights. Report whether this changes the decision. Omit the calculation when only one rule is active. This measures sensitivity to one input at the saved weights. The independent no-news control instead measures the effect of a different learning history. Save aggregate vote reasons at issue. Unknown historical reasons remain missing.
+
+**Validation still required.** Use independent annotations of issuer roles, duplicate events, source claims, monetary units and timing. Measure ranking precision, coverage, conflict handling and impact extraction separately. Any future forecast using these features needs a new version, decision-time capture and a prospective comparison before attributing performance to them.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
