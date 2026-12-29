@@ -1,11 +1,89 @@
 # StocksML
 
-**Phase 1 · Source**  
-Indian equities on the NSE · Company reviews, forward tracking and historical forecast experiments
+**Phase 1 · Source** · Equity research for companies listed on India's National Stock Exchange (NSE)
 
-**What impact did a change leave behind, how long has it lasted, and what does it mean at the price being paid?** StocksML aims to form a fresh judgement from the evidence available on each research date. We will evaluate forecast performance separately on unseen data.
+**When something changes in a business, what impact does it leave behind, and how long does that impact last?** StocksML reviews a company's results, market activity and recent headlines. It explains what changed, flags risks and, when enough evidence is available, forecasts whether profit for owners per ₹100 of sales will rise, stay stable or fall next quarter.
 
-Start with the [Infosys case study](03-Case-Study.md). How much did the company earn for its shareholders per ₹100 of sales? Use the financial statements to form a view on whether that level could last, then compare it with the headlines.
+[Open the dashboard](#open-the-dashboard) · [Try the guided example](Docs/13-Forward-Trial.md) · [Read the paper draft](research/Manuscript.md)
+
+## 1. What do I enter?
+
+Enter an NSE symbol such as `INFY` for Infosys and select **Review stock**. StocksML looks up the company and gathers the available data. You can also start with the [Infosys case study](03-Case-Study.md) or explore the fictional **Learning example** offline.
+
+## 2. What does StocksML analyse?
+
+| Evidence | Question it helps answer |
+| --- | --- |
+| Financial history | How do recent results compare with the previous quarter and the same quarter last year? |
+| Revenue | Is the company earning more or less from sales? |
+| Profitability | How much profit does it keep from each ₹100 of sales? |
+| Market behaviour | How have closing prices and trading volume changed? |
+| Recent news | Which headlines from the past seven days suggest a risk or opportunity? Which claims need verification? |
+| Lasting impact | Is an earlier shift in profit margin still visible, or has it faded? |
+| Forecast | Do the business, market and news signals agree about next quarter's profitability? |
+| Feedback | Which rules made smaller mistakes when the actual results arrived? |
+
+## 3. What do I get back?
+
+You get a **business judgement**, the figures and headlines behind it, a specific question to investigate and, for eligible companies, a **next-quarter forecast**.
+
+> **Fictional example · Harbour Works**
+>
+> Revenue rose 25% and net profit rose 56.25% from the same quarter last year. Net margin improved from 8% to 10%. A reported tax demand could put some of that gain at risk. Factory expansion plans remain unconfirmed.
+>
+> **What to check next** — How much could the tax demand cost, and when might the company have to pay?
+>
+> **Forecast** — Up. The model expects the profit attributable to owners per ₹100 of sales to rise by at least ₹0.50 from the previous quarter.
+
+## 4. How does the model learn?
+
+The **StocksML Adaptive Margin Ensemble** combines three rules. Each rule gets a vote and a weight that determines its influence. In the example, Business and Market vote Up, so the model saves an Up forecast. Then the company reports that owner margin fell from 10% to 9%.
+
+| Rule | Saved vote | Influence before | Influence after |
+| --- | --- | ---: | ---: |
+| Business | Up · Miss | 33.33% | 22.41% |
+| Market | Up · Miss | 33.33% | 22.41% |
+| News | Down · Correct | 33.33% | 55.18% |
+
+News gains influence because it called the decline correctly. **With the same votes, the next forecast would be Stable.** Business and Market still offset much of the News vote. The 55.18% measures influence, and the original Up forecast stays recorded as a miss. [Follow the calculation](Docs/12-Dynamic-Weights-and-GARCH.md).
+
+## 5. How does everything connect?
+
+```mermaid
+flowchart TD
+    A[Enter an NSE symbol] --> B[Collect financials, market data and news]
+    B --> C[Measure changes and check what lasted]
+    C --> D[Explain the judgement, risks and uncertainties]
+    D --> E{Enough evidence for a forecast?}
+    E -->|No| F[Show what is missing]
+    E -->|Yes| G[Save the forecast, votes and weights]
+    G --> H[Wait for verified quarterly results]
+    H --> I[Grade the forecast and each vote]
+    I --> J[Update this company's weights]
+    J -->|Next review| B
+```
+
+## 6. What works today?
+
+| Status | Capability |
+| --- | --- |
+| **Available** | NSE lookups, financial comparisons, price and volume analysis, headline filtering and risk checks, subject to data coverage |
+| **Available** | Margin persistence analysis, explained forecasts for eligible companies, a searchable glossary and interactive learning examples |
+| **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
+| **Under evaluation** | Real-world accuracy, the value of news and whether changing weights improves predictions |
+| **Outside the current release** | Fair-value estimates, future share prices and buy or sell recommendations |
+
+## 7. What are we building towards?
+
+Our goal is to help investors form an independent judgement about a company by answering five questions.
+
+1. Is this a good business?
+2. Is it improving or deteriorating?
+3. How likely are those changes to last?
+4. Is the current share price justified?
+5. What could happen next, and what are the risks?
+
+Today, StocksML focuses on business performance and the persistence of changes in profitability. Valuation and longer-term forecasts remain research goals. [Explore the implementation plan](04-Implementation-Plan.md).
 
 ## Open the dashboard
 
