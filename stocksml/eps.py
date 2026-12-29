@@ -42,6 +42,8 @@ def read(path, symbol, cutoff):
         if sorted(reader.fieldnames or []) != sorted(FIELDS):
             raise ValueError("Check EPS headers.")
         for row in reader:
+            if path == SEED and row["symbol"] != symbol:
+                continue
             if None in row or None in row.values() or row["symbol"] != symbol:
                 raise ValueError("Invalid EPS row or symbol.")
             end, published, eligible = (date.fromisoformat(row[k]) for k in FIELDS[1:4])
@@ -63,8 +65,8 @@ def filings(symbol, now, folder, remote=()):
     if path.is_symlink():
         raise ValueError("Linked EPS input.")
     local = list(read(path, symbol, cutoff)) if path.is_file() else []
-    if not local and symbol == "INFY":
-        local = list(read(SEED, symbol, cutoff))
+    covered = {r.period for r in local}
+    local.extend(r for r in read(SEED, symbol, cutoff) if r.period not in covered)
     periods = {r.period for r in local}
     return local + [r for r in remote if r.period not in periods]
 
@@ -83,22 +85,28 @@ def review_period(view, now):
     return latest.isoformat()
 
 
-def replay(rows):
+def replay(rows, spec=EPS):
     """Use simulated filing cutoffs in a temporary ledger, never the live track record."""
     ordered = sorted(rows, key=lambda r: (r.eligible, r.period))
     if not ordered:
-        raise ValueError("No eligible EPS filings.")
+        raise ValueError("No eligible quarterly filings.")
     with TemporaryDirectory() as folder:
         db = Path(folder) / "replay.db"
         for when, batch in groupby(ordered, key=lambda r: r.eligible):
             now = datetime.combine(date.fromisoformat(when), time(18), IST)
             cases = list(batch)
-            summary = advance(db, EPS, ordered[0].symbol, now, cases, minimum=max(r.period for r in cases))
+            summary = advance(db, spec, ordered[0].symbol, now, cases, minimum=max(r.period for r in cases))
         return summary
 
 
-def describe(summary):
-    lines = ["Quarterly diluted EPS · ₹ per share", summary["note"]]
+def describe(summary, key=None):
+    key = key or summary.get("target", EPS.name)
+    if key == EPS.name:
+        key = "eps"
+    title = {"eps": "Quarterly diluted EPS", "revenue": "Revenue from operations",
+             "owner_profit": "Net profit attributable to owners"}[key]
+    unit = "per share" if key == "eps" else "crore"
+    lines = [f"{title} · ₹ {unit}", summary["note"]]
     if summary["history"]:
         call = summary["history"][0]
         label = "Saved" if call["score"] is None else "Last historical"
@@ -107,9 +115,9 @@ def describe(summary):
             ("Last", "Year ago", "Mean"), call["experts"], call["weights"])))
         if "learning_effect" in call:
             lines.append(f"With the same inputs the latest weight update moved the forecast by "
-                         f"₹{D(call['learning_effect']):+.3f} per share.")
+                         f"₹{D(call['learning_effect']):+.3f} {unit}.")
     if summary["graded"]:
-        lines.append(f"{summary['graded']} graded · MAE ₹{summary['mae']['adaptive']:.3f} per share")
+        lines.append(f"{summary['graded']} graded · MAE ₹{summary['mae']['adaptive']:.3f} {unit}")
     return "\n".join(lines)
 
 

@@ -22,7 +22,9 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 8. Separate banks | [Bank measures and forecast boundaries](Docs/17-Banking-and-Forecasts.md) | Verify eight calculations, match dates and exclude bank reviews from learning. | Implemented. Four measures available in each of three provider checks |
 | 9. Verify bank disclosures | Reconcile HDFCBANK, ICICIBANK and SBIN against dated standalone statements | Check all eight definitions, write-offs and the ROA proxy. Record unavailable fields and explain discrepancies. | Next bank research step |
 | 10. Forecast quarterly diluted EPS | [Adaptive numerical target engine](Docs/18-Adaptive-EPS.md) and [Infosys replay](reports/EPS-Infosys.md) | Freeze inputs, grade once, update EPS weights, isolate the effect of learning and preserve the margin study. | Implemented. Eleven historical grades, prospective performance untested |
-| 11. Expand the EPS evaluation | Independently verified TCS and HCLTECH diluted EPS series and prospective issuer records | Check corporate actions, missing coverage and error against each baseline on identical targets before considering other targets. | Next forecasting step |
+| 11. Expand the EPS evaluation | [Matched comparison](reports/Quarterly-Comparison.md) for INFY, TCS and HCLTECH | Compare five methods over the same 11 quarters per company. | Implemented. The four-quarter mean had the lowest pooled EPS error. |
+| 12. Forecast operating revenue and owner profit | [Algorithms, error feedback and results](Docs/19-Quarterly-Forecasts.md) | Maintain independent grades and weights, display inputs and verify the four RELIANCE quarters. | Implemented. 33 historical grades per amount, prospective performance untested. |
+| 13. Test a trend benchmark | Freeze a new comparison period and filing cutoffs | Check trend extrapolation against all five methods on later releases. Report missing coverage and the effect of revisions. | Next forecasting step |
 
 ### First automated research experiment
 

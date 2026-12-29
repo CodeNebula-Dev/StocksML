@@ -4,7 +4,7 @@
 
 **What does ₹5.53 mean?** Before a fictional company releases its March results, StocksML estimates that its diluted earnings for that three-month period will be ₹5.53 per share. When the actual result arrives, it measures the miss, updates the influence of three estimating rules and uses the new weights for the next forecast.
 
-Open **Learning example → EPS → Reveal quarterly EPS** to follow the numbers below. Resetting the example discards the simulation. Real saved calls remain unchanged.
+Open **Learning example → Forecasts → Diluted EPS → Reveal quarterly EPS** to follow the numbers below. Resetting the example discards the simulation. Real saved calls remain unchanged.
 
 ## 1 · What the model learns
 
@@ -20,7 +20,7 @@ Open **Learning example → EPS → Reveal quarterly EPS** to follow the numbers
 
 **Accounting definition.** Basic EPS divides profit available to ordinary shareholders by the weighted average ordinary shares outstanding. Diluted EPS adjusts both earnings and the share count for dilutive potential ordinary shares. StocksML uses the issuer's reported diluted EPS. Annual EPS divided by four, basic EPS, a trailing-twelve-month value and group profit divided by shares outstanding at quarter end are unsuitable substitutions. [Ind AS 33, paragraphs 10, 30–32 and 64–66](https://www.mca.gov.in/Ministry/pdf/IndAS33_2020_10112020.pdf)
 
-The **Parameters** tab measures a past financial year. The **EPS** tab estimates a future quarter. A per-share earnings estimate is different from a dividend, a return or a future share price.
+The **Parameters** tab measures a past financial year. The **Forecasts** tab estimates a future quarter. A per-share earnings estimate is different from a dividend, a return or a future share price.
 
 ## 2 · Forecast before seeing the outcome
 
@@ -136,7 +136,7 @@ If there is no pending forecast and four consecutive comparable quarters exist
 Commit the company's facts, score and new forecast together
 ~~~
 
-The [numerical engine](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/targets.py) stores each event under target name, NSE symbol, event type and quarter end. The [EPS adapter](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/eps.py) defines the accounting data and eligibility. The two SQLite tables `numeric_watch` and `numeric_events` live in the private forward database. A configuration mismatch blocks reuse. Each company and target learns independently. EPS is the first numerical target wired to this engine. Owner-margin direction retains its existing voting system.
+The [numerical engine](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/targets.py) stores each event under target name, NSE symbol, event type and quarter end. The [EPS adapter](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/eps.py) defines the accounting data and eligibility. The two SQLite tables `numeric_watch` and `numeric_events` live in the private forward database. A configuration mismatch blocks reuse. Each company and target learns independently. The [quarterly comparison](19-Quarterly-Forecasts.md) extends this engine to two amount targets. Owner-margin direction retains its existing voting system.
 
 - A first review needs a recent, complete, consolidated non-financial company quarter. Banks and other recognised financing companies are excluded. Four consecutive EPS readings are needed for a forecast. Zero and negative EPS are valid. Missing values never become zero.
 - Only one EPS forecast per company can await an outcome. If the app missed several releases, it grades the original call and may issue for the latest still-open target. There is no retrospective filling of skipped forecasts.
@@ -150,13 +150,13 @@ python3 -m stocksml.eps
 python3 -m stocksml.dashboard
 ~~~
 
-The first command replays the bundled Infosys statements in a temporary ledger. The second launches the dashboard. Select **Learning example → EPS** for the fictional walkthrough or enter an eligible symbol. A current terminal review with `python3 -m stocksml INFY --track` also saves an eligible estimate. Run `python3 -m stocksml.dashboard --check` for a single monitoring pass. The dashboard checks local files roughly every 30 seconds while running. A stopped process cannot check results.
+The first command replays the bundled Infosys statements in a temporary ledger. The second launches the dashboard. Select **Learning example → Forecasts → Diluted EPS** for the fictional walkthrough or enter an eligible symbol. A current terminal review with `python3 -m stocksml INFY --track` also saves an eligible estimate. Run `python3 -m stocksml.dashboard --check` for a single monitoring pass. The dashboard checks local files roughly every 30 seconds while running. A stopped process cannot check results.
 
 **Data paths**
 
-1. The [Infosys register](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/eps-filings.csv) supplies 15 quarterly observations through September 2026. It supplies historical inputs for the first live estimate. Replay weights are never transferred into the prospective record.
-2. A reviewed `data/private/eps/<SYMBOL>.csv` uses that exact header and one original consolidated three-month Ind AS row per period. Use the symbol in uppercase, a public HTTPS filing source, an ISIN, positive face value, `INR_per_share`, and a consistent `share_basis` such as `original`. Use a new label after a basis change. Keep the complete history in the file. A nonempty eligible private file replaces the bundled register on import. Deliver complete files by renaming them into the directory.
-3. For automatic online collection, set `TEJHQ_API_KEY` before launch or use `python3 -m stocksml.dashboard --ask-key`. One authorised request supplies both outcomes when available. The EPS adapter requires explicit `diluted_eps`, `face_value` and ISIN. It skips flagged, revised or non-quarterly filings. The default API basis label is `original`. The results service documents plan-dependent history. A latest-only response cannot supply four quarters on its own. Provide the earlier history or accumulate it over time. [TejHQ results fields and access](https://tejhq.dev/results)
+1. The [EPS register](https://github.com/CodeNebula-Dev/StocksML/blob/main/stocksml/eps-filings.csv) supplies 15 observations each for INFY, TCS and HCLTECH, and four for RELIANCE, through September 2026. It supplies historical inputs for the first live estimate. Replay weights are never transferred into the prospective record.
+2. A reviewed `data/private/eps/<SYMBOL>.csv` uses that exact header and one original consolidated three-month Ind AS row per period. Use the symbol in uppercase, a public HTTPS filing source, an ISIN, positive face value, `INR_per_share`, and a consistent `share_basis` such as `original`. Use a new label after a basis change. Eligible private rows take priority for matching quarters. The register supplies any remaining covered quarters. Deliver complete files by renaming them into the directory.
+3. For automatic online collection, set `TEJHQ_API_KEY` before launch or use `python3 -m stocksml.dashboard --ask-key`. One authorised request can supply EPS, operating revenue, owner profit and the inputs for owner margin. The EPS adapter requires explicit `diluted_eps`, `face_value` and ISIN. It skips flagged, revised or non-quarterly filings. The default API basis label is `original`. The results service documents plan-dependent history. A latest-only response cannot supply four quarters on its own. Provide the earlier history or accumulate it over time. [TejHQ results fields and access](https://tejhq.dev/results)
 4. Reviewed or bundled rows take priority over overlapping API periods during import. Stored facts remain frozen. The API is queried at startup and approximately every six hours while running, with shorter retries after an outage. The app checks date eligibility at 18:00 IST. API publication dates use the next weekday as an approximation. The register uses explicit study dates. Check exchange holidays, corrections, issuer identity and use permissions before any confirmatory analysis.
 
 ## 8 · What did the historical test show?

@@ -8,7 +8,9 @@ The proposed name describes the company-specific combination of forecasting rule
 
 **Stage** — Research proposal with a working [adaptive pilot](../Docs/00-Start.md), a derivation and reproducibility checks. The general problem of finding thresholds that satisfy a time-series rule has published solutions. Establishing originality and measuring predictive value are separate tasks. The current sample cannot settle either.
 
-**Secondary study.** The [quarterly diluted EPS extension](../Docs/18-Adaptive-EPS.md) evaluates one numerical target. Keep the [11 Infosys replay errors](../reports/EPS-Infosys.md) separate from the margin experiments. Retain the four-quarter mean, seasonal, last-value and equal-weight controls. Before testing additional issuers, specify the release cutoff, share adjustments, missingness policy and reporting horizon.
+**Secondary study.** The [quarterly forecast experiment](../Docs/19-Quarterly-Forecasts.md) covers diluted EPS, revenue and owner profit. Retain the [original Infosys replay](../reports/EPS-Infosys.md) as a subset of the [matched comparison](../reports/Quarterly-Comparison.md). Each company supplies 15 releases, with four inputs followed by 11 grades from March 2024 through September 2026. Require the same target dates and study cutoffs across the three measures. Compare latest, year ago, mean, equal and adaptive forecasts by absolute error. Retain issuer-specific weights, exclude incompatible share bases and leave unreported quarters pending. Keep these exploratory results separate from prospective calls and the margin protocol.
+
+**Next numerical comparison.** Before evaluating a trend rule, record a new time window and issuer list, freeze the rule and the five existing controls, verify first disclosure times and document revisions, exclusions and gaps. Report every issuer separately and pool only within a single unit and target. Evaluate the same dates for all alternatives. The trend hypothesis comes from the existing revenue errors, so those quarters cannot validate it.
 
 ## 1 · The question behind the algorithm
 

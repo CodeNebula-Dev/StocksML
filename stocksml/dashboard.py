@@ -16,7 +16,7 @@ from threading import Event, Thread
 import webbrowser
 
 from .adaptive import INITIAL
-from . import eps, targets
+from . import amounts, eps, targets
 from .banking import reviewed as reviewed_bank
 from .feedback import CONFIG, ROOT, advance, combine, context_forecast, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
@@ -27,7 +27,7 @@ from .outcomes import Result
 from .parameters import reviewed_inputs
 from .rates import RATES
 from .story import MAX_BYTES, article
-from .tracker import Tracker
+from .tracker import NUMERICAL, Tracker
 
 WEB = Path(__file__).with_name("web")
 FILES = {"/": (WEB / "index.html", "text/html"), "/app.js": (WEB / "app.js", "text/javascript"),
@@ -59,7 +59,7 @@ def present(view, state, company, demo=False):
                   context=context, check=check, issues=view.issues, demo=demo, company=company,
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
                   news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
-                  insight=insight, eps=(state or {}).get("eps", {}).get(view.symbol))
+                  insight=insight, **{key: (state or {}).get(key, {}).get(view.symbol) for key in NUMERICAL})
     if demo and not insight["parameters"].get("bank"):
         result["bank_example_available"] = True
         result["context_demo"] = context_example()
@@ -160,7 +160,14 @@ def example(revealed=False):
                     for end, release, value in zip(dates[1:5 + step], releases, values)]
             earnings = targets.advance(Path(folder) / "walkthrough.sqlite3", eps.EPS, "HARBOUR", now,
                                        rows, minimum=dates[4 + step])
-        return dict(present(view, None, company, True), eps=earnings)
+            forecasts = {"eps": earnings}
+            for spec, attribute in ((amounts.REVENUE, "revenue"), (amounts.PROFIT, "profit")):
+                inputs = [targets.Observation("HARBOUR", q.end.isoformat(), release,
+                                              getattr(q, attribute), "Fictional filing", amounts.BASIS)
+                          for q, release in zip(data.quarters[1:], releases)]
+                forecasts[spec.name] = targets.advance(Path(folder) / "walkthrough.sqlite3", spec,
+                                                        "HARBOUR", now, inputs, minimum=dates[4 + step])
+        return dict(present(view, None, company, True), **forecasts)
 
 
 def bank_example():

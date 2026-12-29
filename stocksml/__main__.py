@@ -33,7 +33,7 @@ def main():
     parser.add_argument("--threshold",
                         help="Band in percentage points, or rupees for DEMO (default 0.50)")
     parser.add_argument("--track", action="store_true",
-                        help="Track owner-margin direction and quarterly diluted EPS when eligible")
+                        help="Track margin direction, EPS, operating revenue and net profit when eligible")
     args = parser.parse_args()
     if not args.symbol:
         if sys.stdin.isatty():
@@ -49,7 +49,8 @@ def main():
             from .judgement import lookup, render
             if args.track:
                 from .feedback import direction
-                from .tracker import Tracker
+                from .tracker import NUMERICAL, Tracker
+                from .eps import describe
                 review, state, record = Tracker().review(args.symbol)
                 _display(render(review))
                 print("\n## Forecast tracking\n")
@@ -66,9 +67,9 @@ def main():
                         print(("News skipped · " if call["votes"][2] is None else "News · ") + explanation["news"])
                         print(explanation["test"])
                         print(f"{record['pending']} pending · {record['hits']} correct in {record['graded']} graded.")
-                if review.symbol in state["eps"]:
-                    from .eps import describe
-                    print("\n" + describe(state["eps"][review.symbol]))
+                for key in NUMERICAL:
+                    if review.symbol in state[key]:
+                        print("\n" + describe(state[key][review.symbol], key))
                 print("Run python3 -m stocksml.dashboard to monitor results.")
                 return 0 if review.financials and not state["failed"] else 1
             review = lookup(args.symbol)

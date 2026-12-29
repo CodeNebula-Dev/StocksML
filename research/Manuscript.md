@@ -1,6 +1,6 @@
 # Forecasting quarterly profit margins with the StocksML Adaptive Margin Ensemble
 
-**Working manuscript · 29 December 2026 · Development study and prospective protocol**
+**Working manuscript · 30 December 2026 · Development study and prospective protocol**
 
 [Study design](Paper-Plan.md) · [Numerical methods](../Docs/07-Paper-Methods.md) · [Prospective methods](../Docs/10-Automated-Feedback-and-Outcomes.md) · [References](References.md)
 
@@ -8,7 +8,7 @@
 
 Can the persistence of a profitability change and the past errors of forecasting rules improve one-quarter-ahead forecasts? We propose the name **StocksML Adaptive Margin Ensemble** for a framework that combines company-specific forecasts and changes their influence when results arrive. An ensemble combines several rules. The target here is the profit attributable to owners per ₹100 of revenue from operations.
 
-We reconstructed 27 scored forecasts from 39 filings across three Indian IT companies. Adaptive weighting and equal weighting both predicted the direction correctly in 21 cases. Mean absolute errors were 1.2323 and 1.2339 percentage points (pp), respectively. A simple four-quarter mean had a lower error of 1.1040 pp. A separate prospective experiment records directional predictions from business, market and headline signals. The historical sample contains no headline features. We report no prospective accuracy estimate.
+We reconstructed 27 scored forecasts from 39 filings across three Indian IT companies. Adaptive weighting and equal weighting both predicted the direction correctly in 21 cases. Mean absolute errors were 1.2323 and 1.2339 percentage points (pp), respectively. A simple four-quarter mean had a lower error of 1.1040 pp. A separate prospective experiment records directional predictions from business, market and headline signals. The historical sample contains no headline features. We report no prospective accuracy estimate. A secondary historical study examines three quarterly levels on 33 company-quarters. Adaptive weights reduced revenue error relative to equal weights, yet a single rule achieved lower pooled error for each target.
 
 ## 1 · Research questions
 
@@ -89,9 +89,13 @@ A future volatility experiment could compare a GARCH forecast and a rolling vola
 
 ### 3.6 · Separate numerical target for quarterly diluted EPS
 
-We implemented an independent online regression for consolidated quarterly diluted earnings per share (EPS). [Ind AS 33](https://www.mca.gov.in/Ministry/pdf/IndAS33_2020_10112020.pdf#page=18) For a target $y_{t+1}$, combine $y_t$, $y_{t-3}$ and the arithmetic mean of the last four quarters. The frozen scale is $s_t=\max(1,\sum_{j=0}^{3}|y_{t-j}|/4)$ in rupees per share. Apply the three-expert update in §3.3 with all rules active, learning rate 2, uniform share 0.10 and losses $\min(1,|x_i-y_{t+1}|/s_t)$. These settings are specific to EPS. Company, target and period identify each saved forecast.
+We implemented an independent online regression for consolidated quarterly diluted earnings per share (EPS). [Ind AS 33](https://www.mca.gov.in/Ministry/pdf/IndAS33_2020_10112020.pdf#page=18) For a target $y_{t+1}$, combine $y_t$, $y_{t-3}$ and the arithmetic mean of the last four quarters. The frozen scale is $s_t=\max(1,\sum_{j=0}^{3}|y_{t-j}|/4)$ in rupees per share. Apply the three-expert update in §3.3 with all rules active, learning rate 2, uniform share 0.10 and losses $\min(1,|x_i-y_{t+1}|/s_t)$. These settings apply to the three quarterly level models. Company, target and period identify each saved forecast.
 
 For two successive input vectors, we separate movement caused by the shift in the rolling window from the mechanical effect of changing weights by evaluating the new expert estimates under the old weights. The [derivation and worked example](../Docs/18-Adaptive-EPS.md) give the update, share-basis exclusions and error definitions. This extension tests the portability of an established weighting rule. It supplies no new optimality guarantee.
+
+### 3.7 · Operating revenue and net profit attributable to owners
+
+We apply §3.6 independently to consolidated revenue from operations and profit after tax attributable to owners of the parent. Both are measured in ₹ crore, with a scale floor of ₹1 crore. Profit can be negative. Each company and target has its own three weights, dates, pending forecast and outcome. We use original eligible three-month amounts and hold the date sequence fixed across targets. These univariate forecasts have no news features or joint accounting constraints. See the [mathematical specification, worked examples and data contract](../Docs/19-Quarterly-Forecasts.md).
 
 ## 4 · Exploratory findings
 
@@ -113,6 +117,18 @@ MAE was 1.23242 pp for the slower copy, 1.23234 for the current setting, 1.23285
 ### Separate EPS exercise
 
 In the [Infosys diluted EPS replay](../reports/EPS-Infosys.md), 15 quarterly releases from March 2023 through September 2026 yielded 11 scored one-quarter-ahead forecasts after a four-quarter initial window. Mean absolute error per share was ₹1.4364 for adaptive weights, ₹1.4405 for equal weights, ₹1.7855 for last quarter, ₹1.9818 for the seasonal comparison and ₹1.3352 for the four-quarter mean. The mean was the strongest comparator in this exercise. The small, overlapping sample supports no claim of generalisation. These observations are separate from the 27 margin grades and from the live record.
+
+### Matched quarterly forecasts
+
+The [expanded replay](../reports/Quarterly-Comparison.md) includes the preceding Infosys series and adds TCS and HCLTech. Fifteen releases per company yield eleven common target quarters each from March 2024 to September 2026. Four RELIANCE releases permit an initial estimate only. Across the three study companies, the 99 absolute errors correspond to 33 shared company-quarters per method. We make no independence assumption across issuers, targets or overlapping input windows.
+
+| Target | Adaptive MAE | Equal MAE | Lowest observed MAE |
+| --- | ---: | ---: | --- |
+| Diluted EPS, ₹ per share | 1.6451 | 1.6403 | 1.6155 · four-quarter mean |
+| Revenue, ₹ crore | 2,055.3612 | 2,178.1869 | 1,127.7576 · latest quarter |
+| Owner profit, ₹ crore | 567.8370 | 565.6616 | 555.8939 · four-quarter mean |
+
+TCS EPS error rose from ₹2.3269 to ₹2.3478 with adaptation. HCLTech EPS error fell from ₹1.1534 to ₹1.1512. Revenue exceeded the highest of the three component forecasts 28 times in 33 cases. A convex combination of those components cannot extrapolate beyond their range. This observation motivates a future comparison with a trend rule on fresh dates. These results remain exploratory.
 
 ## 5 · Prospective evaluation of news
 

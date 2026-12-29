@@ -327,7 +327,7 @@ def render(view):
     else:
         note = ("These measures describe reported results and prices. For eligible companies the model "
                 "tracks next quarter’s owner-margin direction and, with comparable filings, "
-                "a separate diluted EPS estimate. Use --track to save forecasts.")
+                "separate diluted EPS, operating revenue and owners’ net profit estimates. Use --track to save forecasts.")
     lines += ["", note,
               "", "## Financial history", ""]
     if data:

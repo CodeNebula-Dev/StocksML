@@ -10,6 +10,7 @@
 | Business judgement | Rules interpreting the available evidence and explaining conflicting signals | Now, by tracing each calculation and source |
 | Owner-margin forecast | The combined Business, Market and News votes, where available | Later, using eligible results for both the reference quarter and the next quarter |
 | Quarterly diluted EPS forecast | Four consecutive diluted EPS results and company-specific weights | After the next comparable eligible EPS disclosure |
+| [Operating revenue and net profit forecasts](19-Quarterly-Forecasts.md) | Four consecutive consolidated amounts per target in ₹ crore | When the respective three-month result becomes eligible |
 | Learned weights | Earlier errors for that same company | After a forecast is graded |
 | Bank measures | Bank disclosures and comparable balances | Now, against the bank's statements. Banks get no forecast or learning update. |
 
@@ -76,6 +77,6 @@ For additional coverage, save a locally reviewed file under `data/private/banks/
 - The latest quarter must match the latest usable provider quarter. Annual and balance tables must be at least as current as their provider counterparts. A valid local snapshot replaces the entire bank table set. Omitted values stay unavailable. A rejected snapshot gives a warning and preserves provider coverage.
 - Reproduce the calculation checks with `python3 -m unittest discover -s tests -p 'test_banking.py'`. The tests use fictional data and temporary files.
 
-## Which parameter now has a separate forecast?
+## Which figures have separate forecasts?
 
-The [first numerical target](18-Adaptive-EPS.md) predicts quarterly diluted EPS. The [Infosys replay](../reports/EPS-Infosys.md) compares adaptive weights and four alternatives on identical targets. These records stay separate from the owner-margin trial.
+The [first numerical target](18-Adaptive-EPS.md) predicts quarterly diluted EPS. The [Infosys replay](../reports/EPS-Infosys.md) compares adaptive weights and four alternatives on identical targets. The [expanded study](../reports/Quarterly-Comparison.md) covers EPS, revenue and owner profit across three companies. These records stay separate from the owner-margin trial.

@@ -32,6 +32,7 @@ class Observation:
     value: D
     source: str
     basis: str
+    isin: str = ""
 
 
 WAITING = "Forecast saved. Waiting for the matching quarterly result."
@@ -145,7 +146,8 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
                 save("fact", row.period, asdict(row))
             elif (row.eligible < prior["eligible"] or
                   (row.eligible == prior["eligible"] and
-                   (D(prior["value"]) != row.value or prior["basis"] != row.basis))):
+                   (D(prior["value"]) != row.value or prior["basis"] != row.basis or
+                    (row.isin and prior.get("isin") and row.isin != prior["isin"])))):
                 raise ValueError("Conflicting original observation.")
             # A later revision cannot rewrite a frozen input or grade.
 
@@ -153,8 +155,9 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
             if target not in facts:
                 continue
             call, fact = calls[target], facts[target]
-            if fact["basis"] != call["basis"]:
-                result = dict(excluded="Share basis changed. No error or weight update.")
+            if fact["basis"] != call["basis"] or (call.get("isin") and fact.get("isin")
+                                                   and call["isin"] != fact["isin"]):
+                result = dict(excluded="Issuer or reporting basis changed. No error or weight update.")
             else:
                 result = evaluate(spec, call, D(fact["value"]))
             save("score", target, dict(result, source=fact["source"], eligible=fact["eligible"]))
@@ -174,12 +177,16 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
             note = WAITING
         elif missing:
             note = "Need four consecutive quarters. Missing " + ", ".join(missing) + "."
-        elif len({facts[p]["basis"] for p in periods}) != 1:
-            note = "Need four consecutive quarters on the same share basis."
+        elif (len({facts[p]["basis"] for p in periods}) != 1 or
+              len({facts[p]["isin"] for p in periods if facts[p].get("isin")}) > 1):
+            note = "Need four consecutive quarters with the same issuer and reporting basis."
         elif now.date().isoformat() >= target:
             note = "The target quarter has ended. Waiting for a newer filing."
         elif not calls or target > max(calls):
             inputs = [facts[p] for p in periods]
+            isin = next((f["isin"] for f in inputs if f.get("isin")), "")
+            if scores and isin and calls[max(scores)].get("isin") not in (None, "", isin):
+                weights = INITIAL
             estimate = predict(spec, [D(f["value"]) for f in inputs], weights)
             # Freeze the old-weight counterfactual too. This isolates the last
             # learning step from the change in the four reported quarters.
@@ -189,7 +196,7 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
                 estimate.update(previous=D(previous["prediction"]), old_weights_estimate=bridge,
                                 input_effect=bridge - D(previous["prediction"]),
                                 learning_effect=estimate["prediction"] - bridge)
-            save("call", target, dict(estimate, target=target, base=latest, basis=facts[latest]["basis"],
+            save("call", target, dict(estimate, target=target, base=latest, basis=facts[latest]["basis"], isin=isin,
                                       inputs=inputs, config=asdict(spec)))
             note = WAITING
 

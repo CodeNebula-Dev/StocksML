@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from .data import FILINGS, margin, ordered_versions, read_filings, shift_quarter
 from .eps import observation as eps_observation
+from .amounts import provider_amount
 from .judgement import IST
 from .learn import last_cutoff
 from .market import Unavailable, fetch, nse_symbol
@@ -27,6 +28,8 @@ class Result:
 class ResultBatch(NamedTuple):
     margins: list
     eps: list
+    revenue: tuple = ()
+    owner_profit: tuple = ()
 
 
 def reviewed(inbox, now, seed=FILINGS):
@@ -54,7 +57,7 @@ def provider_batch(symbol, now, key, get=fetch):
         rows = body["data"]
         if not isinstance(rows, list):
             raise ValueError
-        results, eps = [], []
+        results, eps, revenues, profits = [], [], [], []
         for r in rows:
             if r["symbol"] != symbol or r["nature"] != "consolidated":
                 raise ValueError
@@ -82,6 +85,15 @@ def provider_batch(symbol, now, key, get=fetch):
                                                r["diluted_eps"], r.get("isin"), r["face_value"], url))
                 except (ValueError, TypeError, ArithmeticError):
                     pass  # Withhold ambiguous share units without substituting basic EPS.
+            if r.get("isin"):
+                for field, destination in (("revenue_from_operations", revenues),
+                                           ("pat_attributable_to_owners", profits)):
+                    if r.get(field) is not None:
+                        item = provider_amount(symbol, day.isoformat(), eligible.isoformat(),
+                                               r[field], url, r["isin"])
+                        if field == "revenue_from_operations" and item.value <= 0:
+                            raise ValueError("Invalid operating revenue.")
+                        destination.append(item)
             if r.get("pat_attributable_to_owners") is None or r.get("revenue_from_operations") is None:
                 continue
             profit = D(str(r["pat_attributable_to_owners"]))
@@ -91,7 +103,7 @@ def provider_batch(symbol, now, key, get=fetch):
                 raise ValueError
             results.append(Result(symbol, day.isoformat(), eligible.isoformat(),
                                   100 * profit / revenue, url, r["isin"]))
-        return ResultBatch(results, eps)
+        return ResultBatch(results, eps, tuple(revenues), tuple(profits))
     except (ArithmeticError, ValueError, KeyError, TypeError, AttributeError) as exc:
         if isinstance(exc, Unavailable):
             raise

@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 87 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 95 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -177,3 +177,20 @@ The [EPS register and historical comparison](../reports/EPS-Infosys.md) reuse th
 
 - `INFY202606` · [Infosys 2026-06-30, PDF page 12](https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q1/documents/q1-fy27-financial-results-auditorsreports.pdf#page=12) · ₹19.17 diluted EPS.
 - `INFY202609` · [Infosys 2026-09-30, PDF page 12](https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2/documents/q2-and-h1-fy27-financial-results-auditorsreports.pdf#page=12) · ₹19.30 diluted EPS.
+
+## 12 · Matched EPS, revenue and owner profit study
+
+The [three-company replay](../reports/Quarterly-Comparison.md) uses the consolidated quarterly results listed earlier for INFY, TCS and HCLTECH through March 2026, the two Infosys reports in section 11 and the TCS and HCLTech reports below. Read the three-month column for revenue from operations, profit attributable to owners of the parent, and diluted EPS. TCS reports a combined basic and diluted figure. The four RELIANCE results support the [initial forecast example](../Docs/19-Quarterly-Forecasts.md) only.
+
+The equity identifiers can be checked against [TCS investor FAQs](https://www.tcs.com/investor-relations/investor-faqs), [HCLTech investor FAQs](https://www.hcltech.com/en-us/investor-relations/investor-faq?page=1) and the [Reliance annual report](https://www.ril.com/reports/RIL-Integrated-Annual-Report-2025-26.pdf#page=32). The optional online adapter uses [TejHQ results definitions](https://tejhq.dev/results). The study runs entirely from the issuer filings.
+
+| Citation key | Consolidated amounts | Diluted EPS |
+| --- | --- | --- |
+| `TCS202606` | [TCS · 2026-06-30 · PDF p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2026-27/q1/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) | [₹36.90 · PDF p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2026-27/q1/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) |
+| `TCS202609` | [TCS · 2026-09-30 · PDF p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2026-27/q2/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) | [₹38.37 · PDF p. 1](https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2026-27/q2/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1) |
+| `HCLTECH202606` | [HCLTECH · 2026-06-30 · PDF p. 2](https://www.hcltech.com/sites/default/files/documents/investor-reports/Un-audited-Financial-Results-for-the-quarter-ended-June-30-2026.pdf#page=2) | [₹17.06 · PDF p. 2](https://www.hcltech.com/sites/default/files/documents/investor-reports/Un-audited-Financial-Results-for-the-quarter-ended-June-30-2026.pdf#page=2) |
+| `HCLTECH202609` | [HCLTECH · 2026-09-30 · PDF p. 2](https://www.hcltech.com/sites/default/files/documents/investor-reports/FinancialResults_4.pdf#page=2) | [₹18.93 · PDF p. 2](https://www.hcltech.com/sites/default/files/documents/investor-reports/FinancialResults_4.pdf#page=2) |
+| `RELIANCE202512` | [RELIANCE · 2025-12-31 · PDF p. 11](https://www.ril.com/sites/default/files/2026-01/SE_IFF_December_2025.pdf#page=11) | [₹13.78 · PDF p. 12](https://www.ril.com/sites/default/files/2026-01/SE_IFF_December_2025.pdf#page=12) |
+| `RELIANCE202603` | [RELIANCE · 2026-03-31 · PDF p. 14](https://www.ril.com/sites/default/files/2026-04/SE_25042026_IFF.pdf#page=14) | [₹12.54 · PDF p. 15](https://www.ril.com/sites/default/files/2026-04/SE_25042026_IFF.pdf#page=15) |
+| `RELIANCE202606` | [RELIANCE · 2026-06-30 · PDF p. 10](https://www.ril.com/sites/default/files/2026-07/SE_IFF.pdf#page=10) | [₹15.48 · PDF p. 11](https://www.ril.com/sites/default/files/2026-07/SE_IFF.pdf#page=11) |
+| `RELIANCE202609` | [RELIANCE · 2026-09-30 · PDF p. 10](https://www.ril.com/sites/default/files/2026-11/SE_IFF.pdf#page=10) | [₹18.88 · PDF p. 11](https://www.ril.com/sites/default/files/2026-11/SE_IFF.pdf#page=11) |

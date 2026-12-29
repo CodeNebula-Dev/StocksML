@@ -1,0 +1,11 @@
+symbol,quarter_end,published_on,eligible_on,revenue,owner_profit,prev_revenue,prev_profit,year_ago_revenue,year_ago_profit,source,scope,accounting_basis,unit
+INFY,2026-06-30,2026-07-23,2026-07-24,48211,7769,46402,8501,42279,6921,https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q1/documents/q1-fy27-financial-results-auditorsreports.pdf#page=12,consolidated,IndAS,INR_crore
+INFY,2026-09-30,2026-10-23,2026-10-26,49244,7823,48211,7769,44490,7364,https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2/documents/q2-and-h1-fy27-financial-results-auditorsreports.pdf#page=12,consolidated,IndAS,INR_crore
+TCS,2026-06-30,2026-07-09,2026-07-10,72275,13349,70698,13718,63437,12760,https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2026-27/q1/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1,consolidated,IndAS,INR_crore
+TCS,2026-09-30,2026-10-08,2026-10-09,73188,13884,72275,13349,65799,12075,https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2026-27/q2/IND%20AS/Consolidated%20and%20Standalone.pdf#page=1,consolidated,IndAS,INR_crore
+HCLTECH,2026-06-30,2026-07-13,2026-07-14,34579,4624,33981,4488,30349,3843,https://www.hcltech.com/sites/default/files/documents/investor-reports/Un-audited-Financial-Results-for-the-quarter-ended-June-30-2026.pdf#page=2,consolidated,IndAS,INR_crore
+HCLTECH,2026-09-30,2026-10-12,2026-10-13,35620,5132,34579,4624,31942,4235,https://www.hcltech.com/sites/default/files/documents/investor-reports/FinancialResults_4.pdf#page=2,consolidated,IndAS,INR_crore
+RELIANCE,2025-12-31,2026-01-16,2026-01-19,269496,18645,258898,18165,243865,18540,https://www.ril.com/sites/default/files/2026-01/SE_IFF_December_2025.pdf#page=11,consolidated,IndAS,INR_crore
+RELIANCE,2026-03-31,2026-04-25,2026-04-27,298621,16971,269496,18645,264573,19407,https://www.ril.com/sites/default/files/2026-04/SE_25042026_IFF.pdf#page=14,consolidated,IndAS,INR_crore
+RELIANCE,2026-06-30,2026-07-17,2026-07-20,311850,20946,298621,16971,248660,26994,https://www.ril.com/sites/default/files/2026-07/SE_IFF.pdf#page=10,consolidated,IndAS,INR_crore
+RELIANCE,2026-09-30,2026-10-30,2026-11-02,332861,25548,311850,20946,258898,18165,https://www.ril.com/sites/default/files/2026-11/SE_IFF.pdf#page=10,consolidated,IndAS,INR_crore
