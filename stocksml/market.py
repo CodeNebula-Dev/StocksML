@@ -86,6 +86,7 @@ class Financials:
     financing: bool
     missing: tuple
     annual: Optional[dict] = None
+    bank: Optional[dict] = None
 
 
 @dataclass(frozen=True)
@@ -179,15 +180,15 @@ def _amount(value):
     return D(clean.replace(",", ""))
 
 
-def _annual_inputs(page, today):
+def _statement_inputs(page, today, bank_scope=None):
     """Read optional public tables independently. Never align years by position."""
     def statement(key, fields):
         intro, rows = page.sections[key]
         heading = " ".join(" ".join(intro).split())
         scope = re.search(r"\b(Standalone|Consolidated)\b", heading, re.I)
-        if not rows or not scope or scope[1].casefold() != "consolidated":
+        if not rows or not scope or scope[1].casefold() != (bank_scope or "Consolidated").casefold():
             return {}
-        if key != "ratios" and not re.search(r"\bConsolidated Figures in Rs\.? Crores\b", heading, re.I):
+        if key != "ratios" and not re.search(r"\b(?:Standalone|Consolidated) Figures in Rs\.? Crores\b", heading, re.I):
             return {}
         dates = rows[0][1:]
         if not dates or len(dates) != len(set(dates)):
@@ -215,7 +216,7 @@ def _annual_inputs(page, today):
             if len(row) != len(dates)+1:
                 continue
             for day, raw in zip(dates, row[1:]):
-                if name == "roce":
+                if name in ("roce", "gnpa", "nnpa", "crar", "pcr", "nim", "roa"):
                     if not raw.endswith("%"):
                         continue
                     raw = raw[:-1]
@@ -225,6 +226,16 @@ def _annual_inputs(page, today):
                     pass
         return result
 
+    if bank_scope:
+        annual = statement("profit-loss", {"net profit": "profit", "net interest margin %": "nim",
+                                           "return on assets %": "roa"})
+        annual.pop("TTM", None)
+        return dict(years=annual,
+                    quarters=statement("quarters", {"gross npa %": "gnpa", "net npa %": "nnpa",
+                                                     "capital adequacy ratio %": "crar",
+                                                     "provision coverage ratio %": "pcr"}),
+                    balances=statement("balance-sheet", {"total assets": "assets", "deposits": "deposits",
+                                                         "advances": "loans", "gross advances": "loans"}))
     income = statement("profit-loss", {"sales": "sales", "revenue": "sales", "net profit": "profit",
                                        "eps in rs": "eps"})
     balance = statement("balance-sheet", {"equity capital": "capital", "reserves": "reserves",
@@ -286,8 +297,14 @@ def parse_financials(body, symbol, url, today):
             missing.append(end)
     if not periods:
         raise Unavailable("No usable quarterly revenue and profit pair.")
-    return Financials(name, scope[1].title(), tuple(sorted(periods, key=lambda q: q.end)),
-                      url, "financing profit" in fields, tuple(sorted(missing)), _annual_inputs(page, today))
+    # A financing-profit or NPA row also occurs for non-bank lenders.
+    financing = "financing profit" in fields or "gross npa %" in fields
+    bank = financing and bool(re.search(r"\bbank\b", name, re.I))
+    basis = scope[1].title()
+    statements = _statement_inputs(page, today, basis if bank else None)
+    return Financials(name, basis, tuple(sorted(periods, key=lambda q: q.end)),
+                      url, financing, tuple(sorted(missing)), None if bank else statements,
+                      statements if bank else None)
 
 
 def financials(symbol, today, get=fetch):
@@ -300,7 +317,17 @@ def financials(symbol, today, get=fetch):
             raise
         url = base
         body = get(url)
-    return parse_financials(body, symbol, url, today)
+    data = parse_financials(body, symbol, url, today)
+    if data.bank is not None and url != base and data.scope == "Consolidated":
+        # Use a single issuer scope for the entire bank review, including the chart.
+        try:
+            standalone = parse_financials(get(base), symbol, base, today)
+            if (standalone.bank is not None and standalone.scope == "Standalone"
+                    and standalone.quarters[-1].end >= data.quarters[-1].end):
+                return standalone
+        except (Unavailable, OSError):
+            pass
+    return data
 
 
 def prices(symbol, today, get=fetch):

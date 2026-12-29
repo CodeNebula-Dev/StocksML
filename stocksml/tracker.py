@@ -45,7 +45,7 @@ class Tracker:
                 tracked = set(self.state.get("companies", {}))
                 if not self.state:
                     tracked.update(advance(self.db, now))
-                if view and view.financials:
+                if view and view.financials and view.financials.bank is None:
                     tracked.add(view.symbol)
                 if self.key:
                     for symbol in sorted(tracked):

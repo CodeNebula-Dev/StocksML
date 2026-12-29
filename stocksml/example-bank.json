@@ -1,0 +1,20 @@
+{
+  "symbol": "MEADOWBANK",
+  "scope": "Standalone",
+  "unit": "INR_crore",
+  "source": "https://example.invalid/fictional-bank-disclosures",
+  "available_on": "2026-04-23",
+  "quarters": {
+    "2025-03-31": {"gross_npa": 200, "gross_advances": 8000, "net_npa": 80, "net_advances": 7880, "provisions": 120, "capital": 1200, "risk_assets": 7500},
+    "2026-03-31": {"gross_npa": 180, "gross_advances": 9200, "net_npa": 54, "net_advances": 9074, "provisions": 126, "capital": 1275, "risk_assets": 8500}
+  },
+  "balances": {
+    "2024-03-31": {"assets": 11000, "deposits": 9500, "loans": 7400},
+    "2025-03-31": {"assets": 13000, "deposits": 10000, "loans": 8000},
+    "2026-03-31": {"assets": 15000, "deposits": 11000, "loans": 9200}
+  },
+  "years": {
+    "2025-03-31": {"profit": 144, "interest_earned": 900, "interest_paid": 550, "earning_assets": 10000},
+    "2026-03-31": {"profit": 182, "interest_earned": 1080, "interest_paid": 672, "earning_assets": 12000}
+  }
+}

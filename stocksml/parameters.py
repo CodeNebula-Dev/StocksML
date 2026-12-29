@@ -8,6 +8,7 @@ import re
 from urllib.parse import urlsplit
 
 from .data import shift_quarter
+from .banking import assess as assess_bank
 
 PRIVATE = Path(__file__).resolve().parents[1] / "data" / "private" / "parameters"
 NAMES = {
@@ -190,6 +191,8 @@ def _effect(key, value, prior):
 
 def assess(view):
     data, quote, today = view.financials, view.prices, view.observed.date()
+    if data and data.bank is not None:
+        return assess_bank(view)
     inputs = data.annual if data and data.annual else {}
     years = inputs.get("years", {})
     end = max(years, default=None)

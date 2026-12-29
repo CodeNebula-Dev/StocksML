@@ -18,6 +18,9 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 4. Repeat independently | Full TCS and HCLTech notes using the same template | Check the calculations against each issuer. Explain one disagreement per company between news and the raw figures, or record that none was found. | Next |
 | 5. Qualify the data | Source comparison with access terms, coverage, cost, timestamps and revision history | Confirm permitted use and inspect samples covering corrections, corporate actions and missing days. Record unresolved gaps. | Open |
 | 6. Freeze a first report | One report with a cutoff, a claim-by-claim evidence trail and a future review date | Every input was available by the cutoff. A later article or filing cannot alter it. | Open |
+| 7. Review the eight measures | [Annual parameters](Docs/16-Parameter-Engine.md) and price sensitivity | Show every source, proxy, missing input and judgement effect. Keep the forecast unchanged. | Implemented with source limits |
+| 8. Separate banks | [Bank measures and forecast boundaries](Docs/17-Banking-and-Forecasts.md) | Verify eight calculations, match dates and exclude bank reviews from learning. | Implemented. Four measures available in each of three provider checks |
+| 9. Verify bank disclosures | Reconcile HDFCBANK, ICICIBANK and SBIN against dated standalone statements | Check all eight definitions, write-offs and the ROA proxy. Record unavailable fields and explain discrepancies. | Next bank research step |
 
 ### First automated research experiment
 

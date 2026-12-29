@@ -75,6 +75,8 @@ def propose(view, weights, now):
     data = view.financials
     if not data or label in {"Limited history", "Insufficient evidence", "Stale financials"}:
         return None, "Need usable current and year-ago financials."
+    if data.bank is not None:
+        return None, "Bank measures are descriptive. The owner-margin model excludes banks."
     if data.financing or data.scope != "Consolidated":
         return None, "Forecasts require a comparable consolidated non-financial company."
     if not 0 <= (now - view.observed).total_seconds() <= 600:
@@ -378,7 +380,7 @@ def advance(db, now, results=(), view=None):
         if conn.execute("SELECT spec FROM config WHERE id=1").fetchone()[0] != encode(CONFIG):
             raise ValueError("Use a separate database for a changed model.")
         symbols = {r[0] for r in conn.execute("SELECT DISTINCT symbol FROM calls")}
-        if view:
+        if view and (not view.financials or view.financials.bank is None):
             symbols.add(view.symbol)
         for row in sorted(results, key=lambda r: (r.eligible, r.symbol, r.period)):
             if row.symbol not in symbols or date.fromisoformat(row.eligible) > last_cutoff(now):
@@ -394,5 +396,8 @@ def advance(db, now, results=(), view=None):
                 continue
             _append(conn, "observations", row.symbol, row.period,
                     dict(**asdict(row), captured=now.isoformat()))
+        # Include descriptive bank reviews in the response without importing their outcomes.
+        if view:
+            symbols.add(view.symbol)
         return {symbol: _refresh(conn, symbol, now, view if view and symbol == view.symbol else None)
                 for symbol in sorted(symbols)}

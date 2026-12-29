@@ -16,6 +16,7 @@ from threading import Event, Thread
 import webbrowser
 
 from .adaptive import INITIAL
+from .banking import reviewed as reviewed_bank
 from .feedback import CONFIG, ROOT, advance, combine, context_forecast, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
 from .ledger import encode
@@ -58,7 +59,8 @@ def present(view, state, company, demo=False):
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
                   news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
                   insight=insight)
-    if demo:
+    if demo and not insight["parameters"].get("bank"):
+        result["bank_example_available"] = True
         result["context_demo"] = context_example()
     if data:
         year, _, _, prior, latest = _periods(data)
@@ -152,6 +154,20 @@ def example(revealed=False):
         return present(view, None, company, True)
 
 
+def bank_example():
+    """Show a complete, synthetic disclosure without creating a company or forecast."""
+    now = datetime(2026, 4, 23, 18, 15, tzinfo=IST)
+    doc = json.loads((WEB.parent / "example-bank.json").read_text(encoding="utf-8"))
+    bank = reviewed_bank(doc, "MEADOWBANK", "Standalone", now.date())
+    dates = ("2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31")
+    quarters = tuple(Quarter(date.fromisoformat(day), D(revenue), D(profit))
+                     for day, revenue, profit in zip(dates, (250, 260, 265, 275, 280), (38, 42, 44, 46, 50)))
+    data = Financials("Meadow Bank", "Standalone", quarters, "", True, (), bank=bank)
+    view = Review("MEADOWBANK", now, data, None, None, {"news": "No headlines in this exercise.",
+                                                        "prices": "No price in this exercise."})
+    return present(view, None, None, True)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -183,6 +199,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(path.read_bytes(), content_type=mime)
         if self.path == "/api/status":
             return self._reply(self.server.tracker.status())
+        if self.path == "/api/example/bank":
+            return self._reply(bank_example())
         if self.path in ("/api/example", "/api/example/result"):
             return self._reply(example(self.path.endswith("/result")))
         self._reply({}, 404)

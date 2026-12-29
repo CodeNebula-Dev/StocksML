@@ -8,6 +8,7 @@ from typing import Optional
 import re
 
 from .data import shift_quarter
+from .banking import load_reviewed as bank_inputs
 from .impact import support
 from .market import Financials, Prices, Unavailable, fetch, financials, nse_symbol, prices
 from .news import CHECKS, News, headlines, news_evidence, selected
@@ -55,7 +56,14 @@ def lookup(raw, *, get=fetch, clock=lambda: datetime.now(IST)):
         market, why = price_job.result()
         if not market:
             issues["prices"] = why
-    if data and not data.financing and data.scope == "Consolidated":
+    if data and data.bank is not None:
+        try:
+            snapshot = bank_inputs(symbol, data, start.date())
+            if snapshot:
+                data = replace(data, bank=snapshot)
+        except (OSError, ValueError, KeyError, AttributeError, TypeError, RecursionError, ArithmeticError):
+            issues["parameters"] = "Local bank file failed the reporting checks. Showing provider data."
+    elif data and not data.financing and data.scope == "Consolidated":
         try:
             snapshot = load_reviewed(symbol, start.date(), data.annual)
             if snapshot:
@@ -120,6 +128,9 @@ def business(view):
                 f"Net margin moved {gap:+.2f} percentage points (pp).")
     if prior:
         evidence += f" Margin changed {latest.margin - prior.margin:+.2f} pp since the previous quarter."
+    if data.bank is not None:
+        return "Bank review", (f"Reported revenue {growth:+.1f}% and net profit "
+                               f"{_profit_change(latest, year)} year on year.")
     if data.financing:
         return "Financial business · sector review needed", (
             evidence + " Check asset quality, funding costs and capital adequacy separately.")
@@ -174,7 +185,10 @@ def research(view):
     if data and label not in {"Insufficient evidence", "Stale financials", "Limited history"}:
         year, _, _, prior, latest = _periods(data)
         annual = latest.margin - year.margin
-        if data.financing:
+        if data.bank is not None:
+            summary = "Compare loan quality, funding, capital and returns across matching reporting periods."
+            test = "Check new defaults, recoveries and the cost of deposits in the next bank disclosure."
+        elif data.financing:
             summary = "Financing businesses need a sector-specific assessment."
             test = "Compare asset quality, funding costs and capital adequacy."
         elif not prior:
@@ -262,7 +276,11 @@ def synthesis(view, parameters=None):
                 or (label == "Revenue and margin under pressure" and market.change20 > 0)):
             news += " Price and business trends diverge over different time windows. Check corporate actions."
     metrics = parameters or assess_parameters(view)
-    if metrics["available"] and label not in {"Stale financials", "Insufficient evidence", "Limited history"}:
+    if metrics.get("bank") and not focus:
+        followup = "Check provisions, funding costs and capital in the bank’s next disclosure."
+    if metrics.get("bank") and label == "Bank review":
+        label = metrics["headline"]
+    elif metrics["available"] and label not in {"Stale financials", "Insufficient evidence", "Limited history"}:
         label = f"{label} · {metrics['headline'].lower()}"
     return label, evidence, news, followup
 
@@ -288,20 +306,28 @@ def render(view):
     if metrics["warning"]:
         lines.append(metrics["warning"])
     if metrics["end"]:
-        lines.append(f"Annual period ending {metrics['end']} · " +
-                     ("Reviewed filing inputs" if metrics["reviewed"] else
-                      "Provider snapshot. Check EPS basis, group profit, lease coverage and ROCE definition."))
+        if metrics.get("bank"):
+            lines.append(f"{data.scope} bank review · See the period shown for each measure.")
+        else:
+            lines.append(f"Annual period ending {metrics['end']} · " +
+                         ("Reviewed filing inputs" if metrics["reviewed"] else
+                          "Provider snapshot. Check EPS basis, group profit, lease coverage and ROCE definition."))
     lines += ["", "| Measure | Value | Basis | Effect on judgement | Calculation |",
               "| --- | ---: | --- | --- | --- |"]
     for item in metrics["rows"].values():
         unit, val = item["unit"], item["value"]
         display = "—" if val is None else f"₹{val:.2f}" if unit == "₹" else f"{val:.2f}{unit}"
-        basis = item["status"]
+        basis = item["status"] + (" · " + item["end"] if item.get("end") else "")
         if val is not None and item["note"]:
             basis += " · " + item["note"]
         lines.append(f"| {item['label']} | {display} | {basis} | "
                      f"{item['effect']} · {item['reason']} | {item.get('formula', '—')} |")
-    lines += ["", "Annual measures inform the current review. The saved forecast uses the original three votes.",
+    if metrics.get("bank"):
+        note = "These are observed bank measures. The next-quarter margin model excludes banks."
+    else:
+        note = ("These measures describe reported results and prices. For eligible companies the model "
+                "predicts only the direction of next quarter’s owner margin.")
+    lines += ["", note,
               "", "## Financial history", ""]
     if data:
         year, first, second, prior, latest = _periods(data)
@@ -342,12 +368,16 @@ def render(view):
         lines.append("Price feed unavailable. " + view.issues["prices"])
     lines += ["", "## Recent news · 7 days", ""]
     audit = news_evidence(feed, view.observed)
-    lines.append(("News skipped · " if audit["original"] is None else "News vote · ") + audit["summary"]["reason"])
+    if metrics.get("bank"):
+        lines.append("Headlines provide context only. No bank forecast is made.")
+    else:
+        lines.append(("News skipped · " if audit["original"] is None else "News vote · ") + audit["summary"]["reason"])
     if feed:
         items = selected(feed.items)
         label_for = {None: "Abstain", 0: "Stable", 1: "Up", -1: "Down"}
-        lines += [f"Current news vote · {label_for[audit['original']]} · "
-                  f"{audit['hours']}-hour trial · {label_for[audit['trial']]}. {audit['reason']}", ""]
+        if not metrics.get("bank"):
+            lines += [f"Current news vote · {label_for[audit['original']]} · "
+                      f"{audit['hours']}-hour trial · {label_for[audit['trial']]}. {audit['reason']}", ""]
         lines.append(f"[Google News India RSS]({feed.source}) · Showing {len(items)} of "
                      f"{len(feed.items)} retained headlines · {feed.duplicates} duplicates grouped · "
                      f"{feed.excluded} excluded.")
@@ -357,7 +387,8 @@ def render(view):
             lines.append(f"{i}. **{item.topic} · {item.signal}** · {when:%d %b %Y %H:%M} IST · "
                          f"{_safe(item.publisher)} · [{_safe(item.title)}]({item.url})")
             row = audit["rows"][i - 1]
-            lines.append(f"   Trial · {row['reason']} {row['check']}")
+            if not metrics.get("bank"):
+                lines.append(f"   Trial · {row['reason']} {row['check']}")
             lines.append("   " + _story_line(insight["stories"][i - 1]))
         lines += ["", "Labels use headline text only. Check the linked reporting and company disclosures."]
         if insight["others"]:

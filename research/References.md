@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 81 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 85 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -159,3 +159,14 @@ The [review protocol](../Docs/08-Automated-Data-and-News.md) links the current p
 3. **Record the comparison.** For each paper log its data universe, target, threshold rule, treatment of reversal and missingness, update time and space, validation dates, competing baselines, limitations and exact pages. Mark whether the abstract, methods and results have each been read.
 4. **Resolve the novelty question.** If another method yields the same interval and update cost, cite it directly. Test whether the accounting application improves results or understanding. Keep a record of negative findings.
 5. **Maintain the library.** Deduplicate by DOI and version, add the BibTeX entry and record the exact claim it supports here. Keep the fictional examples separate from the empirical sample. Retain permitted references to licensed data and avoid committing restricted source material.
+
+## 10 · Bank measures
+
+The [bank example](../Docs/17-Banking-and-Forecasts.md) uses these sources for definitions only. The older circulars document concepts and calculation conventions. Check the applicable edition before making any compliance claim.
+
+| Key | Reserve Bank of India source | Use in StocksML |
+| --- | --- | --- |
+| `RBIDisclosures2025` | [Commercial bank disclosures, business ratios](https://rbi.org.in/SCRIPTs/BS_ViewMasDirections.aspx?id=13143) | NIM uses average earning assets. Explains why two asset balances yield a proxy for ROA. |
+| `RBICapitalGlossary` | [Glossary, CRAR](https://www.rbi.org.in/scripts/Glossary.aspx) | Capital and risk-weighted assets. |
+| `RBINPA2014` | [Income recognition and asset classification, Annex 1](https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/74MIR010714FL.pdf#page=85) | Different denominators and deductions for gross and net NPA ratios. |
+| `RBICoverage2010` | [Provisioning, section 5.10 and Annex 3](https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/74MCIR010710_F.pdf#page=33) | Simple provision coverage and handling of write-offs. |

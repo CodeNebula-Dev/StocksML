@@ -16,6 +16,7 @@ Enter an NSE symbol such as `INFY` for Infosys and select **Review stock**. Stoc
 | --- | --- |
 | Financial history | How do recent results compare with the previous quarter and the same quarter last year? |
 | [Eight financial parameters](Docs/16-Parameter-Engine.md) | What do EPS, P/E, P/B, ROE, ROCE, debt to equity, profit margin and three-year sales growth add to the judgement? |
+| [Bank measures](Docs/17-Banking-and-Forecasts.md) | What do bad loans, provisions, capital, interest margin, returns and funding say about the bank? |
 | Revenue | Is the company earning more or less from sales? |
 | Profitability | How much profit does it keep from each ₹100 of sales? |
 | Market behaviour | How have closing prices and trading volume changed? |
@@ -27,6 +28,8 @@ Enter an NSE symbol such as `INFY` for Infosys and select **Review stock**. Stoc
 ## 3. What do I get back?
 
 You get a **business judgement**, the figures and headlines behind it, a specific question to investigate and, for eligible companies, a **next-quarter forecast**.
+
+**Are the eight parameters predicted?** No. The cards use reported figures and observed prices. The dashboard predicts a single outcome for eligible companies, the direction of next quarter’s owner margin. A move of at least 0.50 percentage points counts as Up or Down. Smaller changes count as Stable. [Compare the two kinds of margin and work through an example](Docs/17-Banking-and-Forecasts.md).
 
 > **Fictional example · Harbour Works**
 >
@@ -71,7 +74,8 @@ flowchart TD
 | **Available** | NSE lookups, financial comparisons, price and volume analysis, headline filtering and risk checks, subject to data coverage |
 | **Available** | [News and judgement](Docs/14-News-and-Judgement.md) with local article analysis, relevance scores, source checks, time horizons, conditional impact estimates and explanations for skipped votes |
 | **Available** | Margin persistence analysis, explained forecasts for eligible companies, a searchable glossary and interactive learning examples |
-| **Available with source limits** | All eight measures from [Pre](Pre.md) in **Parameters**. Provider figures and proxies are labelled. Reviewed inputs support the filing-based formulas. Financing companies require separate rules. |
+| **Available with source limits** | All eight measures from [Pre](Pre.md) in **Parameters**. Provider figures and proxies are labelled. Reviewed inputs support the filing-based formulas. Recognised financing companies are excluded from this set. |
+| **Available with source limits** | [Eight bank measures](Docs/17-Banking-and-Forecasts.md) with separate reporting dates and missing-input explanations. Banks receive a descriptive review only. |
 | **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
 | **Experiment** | [A second prediction based on similar news conditions](Docs/15-Context-and-Forward-Pilot.md) alongside each new forecast. The original prediction stays fixed. |
 | **Under evaluation** | Real-world accuracy, the value of news and whether changing weights improves predictions |
@@ -108,6 +112,7 @@ Running the command again reopens the dashboard on the same port. The first proc
 5. Under **News**, paste text you have permission to analyse or supply [private article files](Docs/14-News-and-Judgement.md). See the source assessment, timing and potential financial scale. Under **Feedback**, check which votes mattered, why a rule skipped and the exact outcome required to match a call. These research features leave the original forecast and learned weights intact.
 6. In **Learning example → Model**, switch between a one-day-old and a four-day-old headline. See why the same three votes can produce two different decisions. **Track record** shows the 12 planned company-quarters for the [2027 pilot](Docs/15-Context-and-Forward-Pilot.md).
 7. Open **Parameters**. Compare the current and prior year, expand each calculation and move the price slider. In [Harbour Works](Docs/16-Parameter-Engine.md), higher borrowing qualifies an otherwise favourable annual review. The price exercise changes the two valuation multiples while preserving all saved forecasts.
+8. Choose **Learning example → Parameters → Try the bank example**. Meadow Bank shows all eight measures with fictional figures. Look up `HDFCBANK`, `ICICIBANK` or `SBIN` to inspect which disclosures are available today.
 
 Preview the pilot without saving changes with `python3 -m stocksml.trial`. To also review INFY, TCS and HCLTECH during open pilot windows, start the dashboard with `python3 -m stocksml.dashboard --trial`. The extra reviews run after 18:00 IST while the process is running. Grading still requires a results source.
 

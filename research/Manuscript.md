@@ -155,6 +155,14 @@ The annual assessment flags higher positive returns, margin or EPS and lower lev
 
 The public snapshot may use group profit, aggregate reserves, unspecified EPS, provider book value or provider ROCE. The interface identifies those substitutions. A retrospective check reproduces the eight [Infosys FY25 worked values](../03-Case-Study.md#4-rebuild-the-eight-infosys-parameters) at displayed precision with the illustrative quote. This establishes arithmetic consistency only. These inputs have no role in the numerical replay, expert updates, 72-hour vote or context experiment. Testing their predictive contribution would require versioned observations at issue and a new prospective comparison.
 
+### 5.4 · Bank disclosures and the boundary of the forecast
+
+The [bank review](../Docs/17-Banking-and-Forecasts.md) is descriptive. The application matches the issuer, keeps one reporting scope and separates quarter-end asset quality and capital, annual returns, and year-on-year balance growth. It displays gross and net non-performing advances divided by the corresponding advances, provisioning relative to gross non-performing advances, and capital relative to risk-weighted assets. The [definition sources](References.md#10--bank-measures) distinguish the denominators and write-off conventions.
+
+Annual net interest margin is $100(I_e-I_p)/\bar A_e$ for interest earned $I_e$, interest paid $I_p$ and average interest-earning assets $\bar A_e$. Absent a disclosed return on assets, the labelled proxy divides annual profit by the mean of opening and closing total assets and multiplies by 100. This approximation can differ from the average working funds measure. [RBI disclosure directions](https://rbi.org.in/SCRIPTs/BS_ViewMasDirections.aspx?id=13143)
+
+For comparable advances $L$ and deposits $D$ observed four quarters apart, define $g_t(X)=100(X_t/X_{t-4}-1)$ with a positive base. A positive difference $g_t(L)-g_t(D)$ flags a funding question. In the synthetic exercise, advances grow 15% and deposits 10%, a gap of five percentage points. These rules identify questions for further investigation. No causal attribution, bank target, calibration result or predictive advantage follows from them. All bank measures remain outside the numerical replay, forecast ledger and adaptive updates.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.

@@ -14,7 +14,7 @@ const glossary=[
     ["Revenue or sales","Money earned from operations before costs. Revenue growth alone cannot tell us how much profit remains."],
     ["Net profit","Earnings after expenses and taxes. The review provider's total can include minority interests."],
     ["Minority interests","The part of a subsidiary’s profit that belongs to shareholders outside the parent company."],
-    ["Net margin","100 × net profit ÷ revenue. A 10% margin means ₹10 of profit per ₹100 of sales. This measure feeds the Business vote."],
+    ["Net margin","100 × net profit ÷ revenue. A 10% margin means ₹10 of profit per ₹100 of sales. For eligible companies this measure feeds the Business vote."],
     ["Owner margin","100 × profit attributable to owners of the parent ÷ revenue from operations. We grade the change in this measure using separate financial statements."],
     ["Percentage points · pp","Subtract two percentages. A fall from 10% to 9% is −1 pp. The relative change is −10%."],
     ["Consolidated and standalone","Consolidated figures cover the group. Standalone figures cover the parent alone. Only eligible consolidated data can start a tracked forecast."],
@@ -161,7 +161,11 @@ function weights(row){
   return `<div class="weights"><div class="track" aria-hidden="true">${w.map(x=>`<i style="flex:${x}"></i>`).join("")}</div>
     <div class="legend">${w.map((x,i)=>`<span>${expertNames[i]} <b>${x?pct(x/total):"Skipped"}</b></span>`).join("")}</div></div>`;
 }
+const isBank=r=>!!r.insight?.parameters?.bank;
 function outlook(r){
+  if(isBank(r))return `<div class="card forecast"><div class="eyebrow">Bank review</div>
+    <h2>Measured only</h2><p>The bank ratios describe reported results. Banks have no next-quarter forecast, score or weight update.</p>
+    ${button("Parameters","Explore bank measures")}</div>`;
   const c=r.company, latest=c?.history[0];
   const matches=latest && latest.base===r.quarters.at(-1)?.end;
   if(!matches||latest.score){
@@ -182,6 +186,10 @@ function change(value,suffix){
 function kpis(r){
   const q=r.quarters.at(-1),m=r.market;
   const item=(name,val,detail)=>`<div><small>${term(name)}</small><b>${val}</b>${detail||"<small>Comparison unavailable</small>"}</div>`;
+  if(isBank(r))return `<div class="card kpis">${["gnpa","nnpa","roa","deposits"].map(key=>{
+    const row=r.insight.parameters.rows[key];
+    return item(row.label,row.value==null?"—":measureValue(row,row.value),`<small>${row.value==null?"Unavailable":row.status+" · "+day(row.end)}</small>`);
+  }).join("")}</div>`;
   return `<div class="card kpis">
     ${item("Revenue",q?`₹${fmt(q.revenue,0)} cr`:"—",change(r.yoy?.revenue,"% YoY"))}
     ${item("Net profit",q?`₹${fmt(q.profit,0)} cr`:"—",r.yoy?`<span class="change">${escapeHTML(r.yoy.profit)} YoY</span>`:"")}
@@ -205,7 +213,7 @@ function chart(r){
     ${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="white" stroke="#138469" stroke-width="3"/>
       <text class="value" x="${x}" y="${y-15}" text-anchor="middle">${fmt(vals[i],1)}%</text>
       <text x="${x}" y="175" text-anchor="middle">${day(q[i].end,true)}</text>`).join("")}</svg>
-    <p class="small">${r.effect?`The original margin shift since ${day(r.effect.reference)} remains open for <b>${pct(r.effect.fraction)}</b> of the tested tolerances. This measures rule sensitivity.`:"Persistence requires four usable consecutive quarters in a comparable business."}</p></div>`;
+    <p class="small">${isBank(r)?"This chart shows net profit per ₹100 of reported revenue. See Parameters for net interest margin.":r.effect?`The original margin shift since ${day(r.effect.reference)} remains open for <b>${pct(r.effect.fraction)}</b> of the tested tolerances. This measures rule sensitivity.`:"Persistence requires four usable consecutive quarters in a comparable business."}</p></div>`;
 }
 function evidenceCard(a){
   const source=a.source;
@@ -288,7 +296,7 @@ function stories(r,limit=6){
   const feed=r.coverage;
   const audit=r.news_review, full=limit===6&&!!audit;
   return `<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","Review evidence"):link(feed?.source,"Search source")}</div>
-  ${full?`<div class="signalgrid">
+  ${full&&isBank(r)?`<p>News provides context for this bank. No headline vote is used.</p>${coverageLine(audit.summary)}`:full?`<div class="signalgrid">
     <div><small>Original news rule</small><b>${audit.original==null?"News skipped":direction(audit.original)}</b>${escapeHTML(audit.summary?.reason||"Risk and support in the selected headlines")}</div>
     <div><small>${term("News screen")} · ${audit.hours} hours</small><b>${direction(audit.trial)}</b>${escapeHTML(audit.reason)}</div>
     </div>
@@ -299,13 +307,13 @@ function stories(r,limit=6){
       <p>The trial checks those same titles for recent orders, incidents, regulation or guidance. It skips uncertain wording, possible resolutions and plain earnings recaps. Conflicts block its vote. Filters below affect only this view.</p>
     </details>`:""}
   ${full&&r.stories.length?`<div class="filters" role="group" aria-label="Filter headlines">
-    ${[["all","All"],["risk","Risks"],["support","Support"],["skip","Context or uncertain"],["trial","Trial votes"]].map(([key,label])=>`<button data-filter="${key}" aria-pressed="${key==="all"}">${label}</button>`).join("")}</div>`:""}
+    ${[["all","All"],["risk","Risks"],["support","Support"],["skip","Context or uncertain"],["trial","Trial votes"]].filter(([key])=>key!=="trial"||!isBank(r)).map(([key,label])=>`<button data-filter="${key}" aria-pressed="${key==="all"}">${label}</button>`).join("")}</div>`:""}
   ${!feed?`<p>${escapeHTML(r.issues.news)}</p>`:`<div class="storylist">
     ${r.stories.slice(0,limit).map((x,i)=>`<div class="line story" data-story="${i}"><div class="number">${i+1}</div><div>
     <small>${escapeHTML(x.topic)}</small>${tag(x.signal,x.signal==="Risk to check"?"down":x.signal==="Potential support"?"":"wait")}
     <h3>${link(x.url,x.title)}</h3><small>${escapeHTML(x.publisher)} · ${stamp(x.published)}</small>
     ${full&&r.insight?.stories[i]?evidenceCard(r.insight.stories[i]):""}
-    ${full?`<p><b>Trial · ${audit.rows[i].vote===0?"Conflict":direction(audit.rows[i].vote)}</b> · ${escapeHTML(audit.rows[i].reason)}</p>
+    ${full&&!isBank(r)?`<p><b>Trial · ${audit.rows[i].vote===0?"Conflict":direction(audit.rows[i].vote)}</b> · ${escapeHTML(audit.rows[i].reason)}</p>
       <p class="small"><b>Check next</b> · ${escapeHTML(audit.rows[i].check)}</p>`:""}</div></div>`).join("")||"<p>No matching recent headlines. Coverage may be incomplete.</p>"}
     </div><p id="filter-empty" hidden>No selected headline matches this filter.</p>
     <p class="small"><span id="story-count" aria-live="polite">${Math.min(r.stories.length,limit)}</span> shown of ${r.stories.length} selected. Headline labels need verification.</p>`}
@@ -343,9 +351,25 @@ glossary.push(["Annual parameters",[
   ["Proxy, provider and calculated","A proxy uses a substitute input. Provider means a value supplied directly with an unverified definition. Calculated means the tool applied the displayed formula. Review the source before using any figure in a study."],
   ["Supports, caution and excluded","Supports means a favourable annual signal. Caution flags a potential weakness. Price context describes valuation. Excluded measures have no influence. None of these labels changes the frozen forecast."]
 ]]);
+const bankInfo={
+  gnpa:"Gross non-performing advances as a percentage of gross advances. This shows the share of loans classified as troubled before deductions.",
+  nnpa:"Net non-performing advances as a percentage of net advances after applicable deductions. Read this alongside gross NPA and provisions.",
+  pcr:"Provision coverage ratio. Provisions set aside against bad loans divided by gross non-performing advances, multiplied by 100. Check how write-offs are treated.",
+  crar:"Capital to risk-weighted assets ratio. Eligible capital per ₹100 of risk-weighted assets. A decline alone cannot establish a regulatory breach.",
+  nim:"Net interest margin. Annual interest earned less interest paid per ₹100 of average interest-earning assets.",
+  roa:"Return on assets. Profit generated per ₹100 of average assets. A proxy uses the average of opening and closing total assets.",
+  loans:"Loan growth compares advances with the balance one year earlier. Faster growth than deposits raises a question about how loans were funded.",
+  deposits:"Deposit growth compares customer deposits with the balance one year earlier. The cost and mix of these deposits also matter."
+};
+glossary.push(["Bank measures",[
+  ["Gross NPA",bankInfo.gnpa],["Net NPA",bankInfo.nnpa],["PCR",bankInfo.pcr],["CRAR",bankInfo.crar],
+  ["NIM",bankInfo.nim],["ROA",bankInfo.roa],["Loan growth",bankInfo.loans],["Deposit growth",bankInfo.deposits],
+  ["Advances and provisions","Advances are amounts lent by a bank. Provisions are amounts recognised to cover potential losses."],
+  ["Reported","A percentage supplied in a local disclosure file. Check the original filing and its definition."]
+]]);
 function parameterSummary(p){
   if(!p)return "";
-  return `<div class="next annual-summary"><b>${p.available} of 8 parameters · ${p.reviewed?"Filing inputs":"Provider coverage"}</b>
+  return `<div class="next annual-summary"><b>${p.available} of 8 ${p.bank?"bank measures":"parameters"} · ${p.reviewed?"Filing inputs":"Provider coverage"}</b>
     ${escapeHTML(p.summary)} ${button("Parameters","See each calculation")}</div>`;
 }
 function measureValue(row,value){
@@ -357,13 +381,13 @@ function measureCard(p,key){
   const color={"Supports":"","Caution":"wait","Excluded":"muted"}[row.effect]??"muted";
   return `<article class="card measure" data-parameter="${key}">
     <div class="row"><h3>${term(row.label)}</h3>${tag(row.effect,color)}</div>
-    <small>${escapeHTML(row.name)}</small>
-    <div class="measure-value">${measureValue(row,row.value)}${available?`<small>${term(row.status,"proxy, provider")}</small>`:""}</div>
+    <small>${escapeHTML(row.name)}${row.end?" · "+day(row.end):""}</small>
+    <div class="measure-value">${measureValue(row,row.value)}${available?`<small>${term(row.status,row.status==="Reported"?"Reported":"proxy, provider")}</small>`:""}</div>
     ${row.prior!=null?`<p class="small">Prior year · ${measureValue(row,row.prior)}</p>`:""}
     <p>${escapeHTML(row.reason)}</p>
     ${available&&row.note?`<p class="small source-note">${escapeHTML(row.note)}</p>`:""}
     <details><summary>${available?"Calculation and checks":"What is needed?"}</summary>
-      <p>${escapeHTML(measureInfo[key])}</p>
+      <p>${escapeHTML((p.bank?bankInfo:measureInfo)[key])}</p>
       ${row.formula?`<p class="measure-math">${escapeHTML(row.formula)} = <b>${measureValue(row,row.value)}</b></p>`:""}
       <p>${escapeHTML(row.check)}</p>
     </details></article>`;
@@ -378,18 +402,24 @@ function priceExercise(p,delta){
 function parameters(r){
   const p=r.insight?.parameters;
   if(!p)return '<div class="card">Restart the dashboard and refresh to load annual measures.</div>';
-  const groups=[["Growth and profitability",["eps","margin","cagr"]],["Returns and borrowing",["roe","roce","de"]],["Price and value",["pe","pb"]]];
-  return `<div class="card parameter-intro"><div class="row"><h2>How the eight parameters affect the judgement</h2>${tag(p.available+" of 8 available",p.available===8?"":"wait")}</div>
+  const bankGroups=[["Asset quality and coverage",["gnpa","nnpa","pcr"]],["Capital and profitability",["crar","nim","roa"]],["Lending and funding",["loans","deposits"]]];
+  const groups=p.bank?bankGroups:[["Growth and profitability",["eps","margin","cagr"]],["Returns and borrowing",["roe","roce","de"]],["Price and value",["pe","pb"]]];
+  return `<div class="card parameter-intro"><div class="row"><h2>${p.bank?"What the bank reported":"How the eight parameters affect the judgement"}</h2>${tag(p.available+" of 8 available",p.available===8?"":"wait")}</div>
     <p><b>${escapeHTML(p.headline)}.</b> ${escapeHTML(p.summary)}</p>
-    <p class="small">${p.end?"Year ending "+day(p.end)+" · ":""}${r.demo?"Fictional statements":link(p.source,p.reviewed?"Local filing source":"Provider figures")}
+    <p class="small">${p.bank?escapeHTML(p.scope)+" · ":p.end?"Year ending "+day(p.end)+" · ":""}${r.demo?"Fictional statements":link(p.source,p.reviewed?"Local filing source":"Provider figures")}
     ${p.available_on?" · Available "+day(p.available_on):""}${p.quote?" · "+link(p.price_source,"Close "+day(p.quote)):""}</p>
     ${p.warning?strip(escapeHTML(p.warning),"alert"):""}
-    <p class="small">Amounts in ₹ crore and shares in crore unless shown per share. Annual evidence shapes the business judgement. The separately graded margin forecast keeps its three original votes.</p>
+    ${p.bank?`<p><b>Measured only.</b> Each card shows its own reporting date. NIM and ROA cover full years. Loan and deposit growth use balances one year apart. Amounts are in ₹ crore.</p>
+    <details><summary>How do the labels work?</summary><p>Lower bad-loan ratios and higher coverage, capital or returns support the review. A decline in those buffers or loans growing faster than deposits prompts a check. Missing figures are excluded. These comparisons cannot establish regulatory compliance or predict the next quarter.</p></details>`:
+    `<p><b>Measured now.</b> All eight parameters use financial statements and prices. They inform the current judgement.</p>
+    <p><b>Predicted separately.</b> For eligible companies, the model forecasts whether next quarter’s profit for owners per ₹100 of sales will change by at least ₹0.50 up or down. A smaller change counts as Stable. The profit margin card covers a full year.</p>
+    <p class="small">Amounts in ₹ crore and shares in crore unless shown per share. The saved forecast keeps its three original votes.</p>
     <details><summary>How do the labels work?</summary><p>Higher EPS, margin, ROE or ROCE and lower debt relative to equity support the annual assessment. The opposite moves, losses or zero returns flag caution. Revenue CAGR uses the sign of three-year growth. Price ratios describe what the market pays. We show disagreements without counting correlated signals as independent votes.</p>
     <p>${p.reviewed?"The filing inputs supply the owner and share definitions. Verify the underlying disclosure before publication.":"Provider coverage can include group profit, unverified EPS and a different ROCE definition. Proxies are labelled on each card."} A missing measure is excluded.</p></details>
+    ${r.bank_example_available?'<button id="bank-example" class="flat">Try the bank example →</button>':""}`}
     </div>
     ${groups.map(([name,keys])=>`<section class="measure-group"><h3>${name}</h3><div class="measure-grid">${keys.map(key=>measureCard(p,key)).join("")}</div></section>`).join("")}
-    ${priceExercise(p,0)?`<div class="card price-exercise">
+    ${!p.bank&&priceExercise(p,0)?`<div class="card price-exercise">
       <h3>What if only the share price changed?</h3>
       <label for="price-delta">Change from ₹${fmt(r.market.close)} <output id="price-change">0%</output></label>
       <input type="range" id="price-delta" min="-30" max="30" step="5" value="0">
@@ -408,13 +438,13 @@ function financials(r){
   const m=r.market;
   return `<div class="card"><div class="row"><h3>Quarterly results · ₹ crore</h3>${link(r.source,r.demo?"Fictional data":"Screener")}</div>
   ${r.quarters.length?table(["Quarter end","Revenue","Net profit","Net margin"],r.quarters.slice().reverse().map(x=>[day(x.end),fmt(x.revenue),fmt(x.profit),fmt(x.margin)+"%"])):"<p>Quarterly figures unavailable.</p>"}
-  <p class="small">${r.qoq?`Since the prior quarter, revenue changed ${signed(r.qoq.revenue)}%, net profit ${escapeHTML(r.qoq.profit)} and net margin ${signed(r.qoq.gap,2)} pp. `:""}Net profit may include minority interests. The forecast is for profit attributable to owners per ₹100 of revenue.</p>
+  <p class="small">${r.qoq?`Since the prior quarter, revenue changed ${signed(r.qoq.revenue)}%, net profit ${escapeHTML(r.qoq.profit)} and net margin ${signed(r.qoq.gap,2)} pp. `:""}${isBank(r)?"Net margin uses profit and reported revenue. NIM uses net interest income and average earning assets.":"Net profit may include minority interests. The forecast is for profit attributable to owners per ₹100 of revenue."}</p>
   ${r.missing?.length?`<p>Incomplete quarters excluded · ${r.missing.map(x=>day(x)).join(", ")}</p>`:""}</div>
   <div class="split">${chart(r)}<div class="card"><div class="row"><h3>Market behaviour</h3>${m?link(m.source,r.demo?"Example":"TejHQ"):""}</div>
   ${m?`<p>Closing price · ₹${fmt(m.close)} on ${day(m.end)}</p>
   <p>${m.stale?"Stale price. Movement withheld.":m.change20!=null?`Price moved ${signed(m.change20,2)}% over 20 closing intervals. ${m.volume_ratio==null?"":`Volume was ${fmt(m.volume_ratio)}× the preceding 20-observation average.`}`:"Too few observations."}</p>
   <p class="small">Raw closes can reflect splits, bonuses and dividends.</p>`:`<p>${escapeHTML(r.issues.prices)}</p>`}
-  <details><summary>How is persistence measured?</summary><p>Compare the last three quarters with the fourth-most-recent margin. Check how much of the 0.20 to 0.50 pp range keeps the first shift open. Two small readings or a material reversal close that shift.</p></details></div></div>`;
+  ${isBank(r)?"":`<details><summary>How is persistence measured?</summary><p>Compare the last three quarters with the fourth-most-recent margin. Check how much of the 0.20 to 0.50 pp range keeps the first shift open. Two small readings or a material reversal close that shift.</p></details>`}</div></div>`;
 }
 function contextStats(s){
   if(!s?.saved)return "<p class='small'>No paired forecasts yet. Earlier forecasts stay outside this test.</p>";
@@ -561,6 +591,8 @@ function scenarioResult(p,step){
     </details>`;
 }
 function modelLab(r){
+  if(isBank(r))return `<div class="card"><h3>How the bank review works</h3>
+    <p>StocksML compares a bank with its own earlier disclosures. The lending business has a different income and funding structure, so the owner-margin model skips banks.</p>${button("Parameters","Read the calculations")}</div>`;
   if(!r.scenarios)return `<div class="card"><h3>Update available</h3><p>Restart the dashboard to unlock the practice controls. Your current session can still review companies, show saved calls and monitor results.</p></div>`;
   const p=r.company?.history[0], steps=r.scenarios||[];
   const first=steps.find(x=>x.actual===-1&&Number(x.rate)===1&&x.target===p?.target);
@@ -643,6 +675,7 @@ function forecastDetails(p){
 }
 function feedback(r){
   const c=r.company, calls=c?.history||[];
+  if(isBank(r)&&!calls.length)return `<div class="card"><h3>No bank forecasts to grade</h3><p>These measures describe results already disclosed. They create no prediction or learning update.</p>${button("Parameters","See the evidence")}</div>`;
   if(!calls.length)return `<div class="card"><h3>No saved forecast yet</h3>
     <p>${escapeHTML(c?.note||"An eligible company review is needed to make a prediction.")}</p>
     <p>The five answers will appear here when a forecast is saved. Try the Learning example to see how they work.</p></div>${r.demo?"":sources()}`;
@@ -659,7 +692,7 @@ panel.addEventListener("change",event=>{
 });
 function renderReview(r){
   const outdated=r.insight?"":strip("An earlier dashboard is running. Restart the dashboard and refresh this page to load the new evidence and feedback tools.","info");
-  const demo=r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
+  const demo=r.demo&&isBank(r)?strip('<span><b>Fictional bank</b> · Explore eight measures from sample statements.</span><button id="back-example">Return to forecast example</button>'):r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
   const tabs=["Overview","Financials","Parameters","News","Feedback","Model"];
   panel.innerHTML=`${outdated}${demo}${status}<div class="row title"><div>
@@ -703,13 +736,13 @@ async function getJSON(path,payload){
   if(!r.ok)throw Error(parsed.error||"Request failed.");
   return parsed;
 }
-async function openReview(symbol,reveal=false,activeTab="Overview",feedbackTarget=null){
+async function openReview(symbol,reveal=false,activeTab="Overview",feedbackTarget=null,bank=false){
   if(busy)return;
   busy=true;
   byId("submit").disabled=true;
   byId("message").textContent=symbol?"Checking statements, market data and the latest headlines…":"Loading example…";
   try{
-    const next=await getJSON(symbol?"/api/review":reveal?"/api/example/result":"/api/example",symbol?{symbol}:null);
+    const next=await getJSON(symbol?"/api/review":bank?"/api/example/bank":reveal?"/api/example/result":"/api/example",symbol?{symbol}:null);
     next.feedbackTarget=reveal?next.company.history.find(p=>p.score)?.target:feedbackTarget;
     data=next;
     if(data.state)state=data.state;
@@ -761,6 +794,8 @@ document.addEventListener("click",e=>{
     if(tabs.getBoundingClientRect().top>window.innerHeight*.6)tabs.scrollIntoView({block:"start"});
     tabs.querySelector(".active")?.focus({preventScroll:true});
   }
+  if(b.id==="bank-example")openReview(null,false,"Parameters",null,true);
+  if(b.id==="back-example")openReview(null,false,"Parameters");
   if(b.id==="reveal")openReview(null,!data.company.graded,data.company.graded?"Overview":"Feedback");
 });
 sync().then(()=>openReview(null));
