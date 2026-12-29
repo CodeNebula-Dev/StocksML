@@ -79,7 +79,21 @@ For an event amount $A$ and the latest quarter's revenue $R$, both in crore, the
 
 - The business judgement compares year-on-year and quarter-on-quarter net margin. A rise over the year can coexist with a recent decline. Watch for sales rising while profit falls, or a higher margin on shrinking sales.
 - The event review flags possible contradictions and what to verify. A caution can take priority over an apparently directional claim. The forecast still uses the original headline rule.
-- **Why this call?** shows the saved votes and active influence. Removing one active rule at a time and rescaling the others reveals which individual omissions change the class. This checks one decision at fixed weights. The separate no-news comparison learns its own history.
-- **How to check it** translates the ±0.50 pp outcome boundary into an owner-margin target. Starting from 10%, Up needs at least 10.50%, Down needs at most 9.50%, and Stable needs a value strictly between them. Grading uses unrounded margins.
-- **After a grade** the tool lists the rules that matched the outcome. It recalculates the saved vote without News using the original Business and Market weights. A correct News vote can still leave the final decision and loss unchanged.
-- **Limit.** A prediction can be correct for the wrong reason. Attribution requires an independent event study. Review coverage, abstentions, missed events and outcome errors on future company-quarters before changing the production model.
+
+### Read the five answers for one forecast
+
+Open **Learning example → Feedback**. Select **Reveal result** to check the fictional Harbour Works forecast for 31 March 2026. When several forecasts exist, use **Forecast quarter** to switch between them. The five answers, saved weights and grade all refer to the selected quarter.
+
+| Question | Harbour Works after the March result |
+| --- | --- |
+| **1. Why did the model make this prediction?** | Business and Market voted Up. News voted Down. The combined vote was (+1 + 1 − 1) ÷ 3 ≈ +0.333. It reached the +0.25 cutoff for **Up**. |
+| **2. How much influence did each expert have?** | Each contributed one third, displayed as 33.33%. A skipped expert would have had zero influence. |
+| **3. Would removing one expert change the prediction?** | Yes. Removing either Business or Market leaves two opposing votes of equal weight, giving Stable. Removing News leaves two Up votes. |
+| **4. What actual financial result would confirm the prediction?** | Starting from 10% owner margin in December, Up required at least 10.50% in March. March came in at 9%. The model missed by predicting Up when the actual direction was Down. |
+| **5. Did including News improve the final prediction?** | No. News got the direction right, but the combined prediction stayed Up with or without News. The loss was 1 in both cases. |
+
+Before results arrive, the fourth answer gives the required change. Once a verified reference margin is available, it also gives the target level. Grading uses unrounded margins. The fifth answer distinguishes a skipped vote from a vote still waiting for a result.
+
+The removal check rescales the remaining votes using their original weights. The separate **Without news** comparison learns its own weights over time. These two calculations can give different answers.
+
+**Limit.** A prediction can be correct for the wrong reason. Attribution requires an independent event study. Review coverage, abstentions, missed events and outcome errors on future company-quarters before changing the production model.

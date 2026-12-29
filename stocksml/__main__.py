@@ -61,7 +61,8 @@ def main():
                         call = record["history"][0]
                         print(f"Latest saved call · {call['target']} · Owner margin {direction(call['call'])}")
                         explanation = call["explanation"]
-                        print(explanation["balance"], explanation["sensitivity"])
+                        print(explanation["balance"])
+                        print("Would removing one expert change the prediction?", explanation["sensitivity"])
                         print(("News skipped · " if call["votes"][2] is None else "News · ") + explanation["news"])
                         print(explanation["test"])
                         print(f"{record['pending']} pending · {record['hits']} correct in {record['graded']} graded.")

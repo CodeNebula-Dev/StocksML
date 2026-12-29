@@ -117,6 +117,20 @@ footer{align-items:flex-start;flex-direction:column}.row{flex-wrap:wrap}.legend{
 .term{font:inherit;letter-spacing:inherit;color:inherit;border-bottom:1px dotted currentColor}
 .term:hover{color:var(--green);border-bottom-style:solid}
 .forecast button+button{margin-left:20px}
+.forecast-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.forecast-picker select{font:inherit;color:var(--green);background:white;border:1px solid #bdcfc7;border-radius:9px;padding:9px 12px;max-width:100%;cursor:pointer}
+.forecast-notes{display:grid;align-content:start;gap:16px;min-width:0}
+.forecast-notes :is(td,th){padding-inline:5px}
+.forecast-notes th{white-space:normal}
+.answers ol{margin:12px 0 0;padding:0;counter-reset:question}
+.answers li{position:relative;display:block;padding:15px 0 15px 36px;border-top:1px solid var(--border);counter-increment:question}
+.answers li:before{content:counter(question);position:absolute;left:0;top:15px;width:24px;text-align:center;line-height:24px;border-radius:50%;background:var(--light);color:var(--green);font-size:13px;font-weight:650}
+.answers li:last-child{padding-bottom:0}
+.answers h3{font-size:16px}
+.answers p{margin-top:6px}
+.answers .weights{margin:10px 0 0}
+.answers .track{background:#eff3f1}
+.answers .legend{font-size:14px}
 dialog{width:min(610px,94vw);padding:24px;color:var(--ink);border:1px solid var(--border);border-radius:18px;box-shadow:0 16px 50px #102d2520}
 dialog::backdrop{background:#0a302965}
 dialog input,.picker select{display:block;padding:10px 12px;border:1px solid #bdcfc7;border-radius:9px;background:white;color:var(--ink);font:inherit;width:100%;margin-top:9px}
@@ -137,7 +151,7 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
 .assessment summary{margin-top:14px}
 .assessment details p{font-size:14px}
 .newsreason{margin-top:12px}
-.grade-test,.evidence{border-radius:10px;background:#f4f8f6;padding:12px;font-size:14px}
+.evidence{border-radius:10px;background:#f4f8f6;padding:12px;font-size:14px}
 .evidence,.article-result{margin:13px 0}
 .story>div:nth-child(2){flex:1;min-width:0}
 .evidence p,.article-result p{margin:8px 0}
@@ -156,6 +170,10 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
 .articles summary{margin-top:15px}
 .card>a{display:inline-block;margin-top:14px}
 @media(max-width:760px){
+  .forecast-picker{gap:6px}
+  .answers li{padding-left:30px}
+  .answers .legend{flex-direction:column;gap:3px}
+  .answers .legend b{float:right}
   .resources{gap:4px;margin-left:0;font-size:13px}
   .signalgrid{grid-template-columns:1fr}
   .bar{gap:13px}
@@ -163,6 +181,7 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
   dialog{padding:15px}
 }
 @media(max-width:430px){
+  .forecast-notes :is(td,th){padding-inline:3px;font-size:12px}
   .bar{height:auto;flex-wrap:wrap;gap:0;padding:9px 0 0}
   .bar nav{order:3;flex-basis:100%;height:38px;gap:20px}
   .bar .resources{margin-left:auto}

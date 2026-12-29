@@ -174,6 +174,36 @@ class TestForwardLedger(unittest.TestCase):
         self.assertEqual(original["explanation"], scored["explanation"])
         self.assertIn("matching the result · News", scored["outcome_review"])
         self.assertIn("did not change the loss", scored["outcome_review"])
+        self.assertIn("predicted Up with or without News", scored["outcome_review"])
+
+    def test_only_one_voter_and_no_verified_reference(self):
+        p = self.snapshot(view=replace(self.case, prices=None, news=None))["history"][0]
+        self.assertEqual(p["explanation"]["shares"], [1, 0, 0])
+        self.assertIn("leave no prediction", p["explanation"]["sensitivity"])
+        self.assertIn("rise by at least 0.50 percentage points", p["explanation"]["test"])
+        self.assertIsNone(p["outcome_review"])
+        graded = self.snapshot(CHECK, [BASE, TARGET])["history"][0]
+        self.assertIn("News skipped", graded["outcome_review"])
+        self.assertIn("10.5000%", graded["explanation"]["test"])
+
+    def test_feedback_distinguishes_unanimous_votes_and_skips(self):
+        p = self.snapshot(view=replace(self.case, news=None))["history"][0]
+        self.assertEqual(p["explanation"]["shares"], [D("0.5"), D("0.5"), 0])
+        self.assertTrue(p["explanation"]["sensitivity"].startswith("No."))
+        self.assertIn("unavailable", p["explanation"]["news"])
+
+    def test_news_can_raise_the_error_even_when_it_prevents_an_extreme_call(self):
+        p = self.snapshot(view=replace(self.case, prices=None))["history"][0]
+        self.assertEqual(p["call"], 0)
+        self.assertTrue(p["explanation"]["sensitivity"].startswith("Yes."))
+        self.assertIn("less than 0.50", p["explanation"]["test"])
+        self.assertIsNone(p["outcome_review"])
+        target = replace(TARGET, value=D("10.50"))
+        result = self.snapshot(CHECK, [BASE, target])["history"][0]
+        self.assertEqual(result["score"]["actual"], 1)
+        self.assertIn("strictly between 9.5000% and 10.5000%", result["explanation"]["test"])
+        self.assertIn("No. News increased the loss from 0 to 0.5", result["outcome_review"])
+        self.assertIn("from Up to Stable", result["outcome_review"])
 
     def test_only_prospective_news_screen_scores_and_primary_stays_frozen(self):
         case = replace(self.case, prices=None)
@@ -189,7 +219,7 @@ class TestForwardLedger(unittest.TestCase):
         self.assertEqual(repeat["history"][0], p)
         done = self.snapshot(CHECK, [TARGET])
         m = done["comparison"]["screen"]
-        self.assertIn("lowered the loss", done["history"][0]["outcome_review"])
+        self.assertIn("Yes. News lowered the loss from 1 to 0.5", done["history"][0]["outcome_review"])
         self.assertEqual((m["abstained"], m["difference"]), (1, D("0.5")))
         self.assertEqual((m["graded"], m["changed"], m["loss"], m["original_loss"]),
                          (1, 1, D(1), D("0.5")))

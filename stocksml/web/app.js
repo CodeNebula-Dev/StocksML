@@ -439,33 +439,75 @@ panel.addEventListener("change",e=>{
   const step=data.scenarios.find(x=>x.target===p.target&&x.actual===Number(byId("outcome").value)&&Number(x.rate)===Number(byId("rate").value));
   if(step)byId("simulation").innerHTML=scenarioResult(p,step);
 });
-function feedback(r){
-  const c=r.company, p=c?.history[0], scored=c?.history.find(x=>x.score);
-  const current=p?`<div class="card">
-    <div class="row"><h3>Forecast for ${day(p.target)}</h3>${tag(direction(p.call))}</div>
-    <p>${p.score?"The saved call expected":"The saved call expects"} owner margin to move ${direction(p.call).toLowerCase()==="stable"?"less than 0.50 pp in either direction":direction(p.call).toLowerCase()+" by at least 0.50 pp"} compared with ${day(p.base)}.</p>
-    <p class="small">${reference(p)}</p>
-    ${p.explanation?`<p><b>Why this call?</b> ${escapeHTML(p.explanation.balance)}</p>
-      <p class="small">${escapeHTML(p.explanation.sensitivity)}</p>`:""}
-    ${table(["Evidence",term("Vote"),term("Weight"),term("Active influence")],expertNames.map((x,i)=>[x,direction(p.votes[i]),pct(p.weights[i]),p.explanation?pct(p.explanation.shares[i]):"—"]))}
-    ${newsReason(p)}${coverageLine(p.news_summary)}
-    ${p.explanation?`<p class="grade-test"><b>How to check it</b> · ${escapeHTML(p.explanation.test)}</p>`:""}
-    <p class="small">Combined vote ${signed(p.strength,3)}. At +0.25 or higher we call up, at −0.25 or lower we call down. Otherwise we call stable. The bar shows each active vote’s share after skipping abstentions.</p>
-    <details><summary>What does each rule assume?</summary>
-      <p>Business assumes the year-on-year net margin trend continues. Its threshold is 0.50 percentage points (pp). Market uses a 2% threshold over 20 closing intervals. News uses the balance of risk and support in the displayed headlines. Missing evidence abstains.</p>
-      <p>These rules are hypotheses about next quarter’s owner margin. They can all be wrong. A forecast stays fixed even if the live evidence changes.</p></details>
-    </div>`:"";
-  const learnCard=scored?`<div class="card"><div class="row"><h3>What the model learned</h3>${tag(scored.score.correct?"Correct":"Miss",scored.score.correct?"":"miss")}</div>
-      <p>${day(scored.target)} · Predicted <b>${direction(scored.call)}</b>. Actual <b>${direction(scored.score.actual)}</b> (${signed(scored.score.change_pp,2)} pp).</p>
-      ${scored.outcome_review?`<p>${escapeHTML(scored.outcome_review)}</p>`:""}
-      ${updateTable(scored,scored.score)}${updateExplanation(scored,scored.score)}
+function forecastAnswers(p){
+  const why=p.explanation, score=p.score, cut=fmt(p.config.cutoff);
+  const balance=why?.balance||p.votes.map((v,i)=>v==null?"":`${expertNames[i]} voted ${direction(v)}.`).filter(Boolean).join(" ");
+  const rule=p.call===0?`strictly between −${cut} and +${cut}`:p.call===1?`at or above +${cut}`:`at or below −${cut}`;
+  const shareNote=p.votes.some(v=>v==null)?"Only experts that voted shared the decision. A skipped expert had zero influence.":
+    "All three experts voted. The percentages show their share of this decision.";
+  const band=fmt(p.config.band_pp);
+  const move=p.call===0?`move less than ${band} percentage points in either direction`:
+    `${p.call===1?"rise":"fall"} by at least ${band} percentage points`;
+  const target=why?.test||`Owner margin must ${move} compared with the reference quarter.`;
+  const news=p.votes[2]==null?"News skipped this forecast, so there was no News vote to compare.":
+    !score?`We don’t know yet. News voted ${direction(p.votes[2])}. Once the result is verified, we’ll compare the error with and without News using the original weights.`:
+    p.outcome_review||"Restart the dashboard to compare the graded forecast with and without News.";
+  return `<div class="card answers">
+    <div class="row"><h2>Forecast for ${day(p.target)}</h2>${tag(score?"Graded":"Awaiting result",score?"":"wait")}</div>
+    <ol>
+      <li><h3>Why did the model make this prediction?</h3>
+        <p>${escapeHTML(balance)} The ${term("combined vote")} was <b>${signed(p.strength,3)}</b>. A score ${rule} means <b>${direction(p.call)}</b> for next quarter’s ${term("owner margin")}.</p></li>
+      <li><h3>How much influence did each expert have?</h3>
+        ${weights(p)}
+        <p class="small">${shareNote}</p></li>
+      <li><h3>Would removing one expert change the prediction?</h3>
+        <p>${escapeHTML(why?.sensitivity||"Restart the dashboard to check each expert’s vote separately.")}</p></li>
+      <li><h3>What actual financial result would confirm the prediction?</h3>
+        <p>${escapeHTML(target)}</p>
+        <p class="small">${reference(p)}</p>
+        ${score?`<p><b>${score.correct?"Confirmed":"Missed"}.</b> Actual owner margin was ${fmt(score.result.value,4)}% (${signed(score.change_pp,2)} ${term("pp","percentage points")}, ${direction(score.actual)}).</p>`:""}</li>
+      <li><h3>Did including News improve the final prediction?</h3>
+        <p>${escapeHTML(news)}</p>
+        ${p.votes[2]==null?`<p class="small">${escapeHTML(why?.news||p.news_summary?.reason||"This earlier record has no saved reason.")}</p>`:
+          score?`<p class="small">A smaller ${term("loss")} means a smaller error. This comparison keeps the original weights for this forecast.</p>`:""}</li>
+    </ol></div>`;
+}
+function forecastDetails(p){
+  const score=p.score;
+  const learning=score?`<div class="card"><div class="row"><h3>What the model learned</h3>${tag(score.correct?"Correct":"Miss",score.correct?"":"miss")}</div>
+      <p>${day(p.target)} · Predicted <b>${direction(p.call)}</b>. Actual <b>${direction(score.actual)}</b> (${signed(score.change_pp,2)} pp).</p>
+      ${updateTable(p,score)}${updateExplanation(p,score)}
       <a class="lab" href="/softmax" target="_blank" rel="noopener">Explore Softmax weighting ↗</a></div>`:
     `<div class="card"><h3>What happens next?</h3>
-    <div class="steps"><span>Review</span>→<span>${p?"Saved":"On hold"}</span>→<span class="pending">Wait for results</span></div>
-    <p>When matching financial statements arrive, the tracker checks the direction and adjusts each rule’s influence for this company. Earlier calls stay frozen.</p>
-    <p><a target="_blank" href="/softmax" rel="noopener">Explore the Softmax lab ↗</a></p></div>`;
-  return `<div class="split">${current}${learnCard}</div>${history(c)}${r.demo?"":sources()}`;
+      <div class="steps"><span>Review</span>→<span>Saved</span>→<span class="pending">Wait for results</span></div>
+      <p>Once the tracker has verified owner margins for ${day(p.base)} and ${day(p.target)}, it grades this prediction and updates the weights for future forecasts.</p>
+      <p><a target="_blank" href="/softmax" rel="noopener">Explore the Softmax lab ↗</a></p></div>`;
+  return `<div class="split">${forecastAnswers(p)}<div class="forecast-notes">
+    <div class="card"><h3>Votes and weights at the time</h3>
+      <p class="small">Saved ${stamp(p.issued)}</p>
+      ${table(["Expert",term("Vote"),term("Weight"),term("Active influence")],expertNames.map((x,i)=>[x,direction(p.votes[i]),pct(p.weights[i]),p.explanation?pct(p.explanation.shares[i]):"—"]))}
+      ${p.votes[2]==null?"":newsReason(p)}${coverageLine(p.news_summary)}
+      <details><summary>What does each rule assume?</summary>
+        <p>Business assumes the year-on-year net margin trend continues. Its threshold is 0.50 percentage points (pp). Market uses a 2% threshold over 20 closing intervals. News uses the balance of risk and support in the headlines selected at the time.</p>
+        <p>These rules are hypotheses about next quarter’s owner margin. They can all be wrong. A forecast stays fixed even if the live evidence changes.</p></details>
+    </div>${learning}</div></div>`;
 }
+function feedback(r){
+  const c=r.company, calls=c?.history||[];
+  if(!calls.length)return `<div class="card"><h3>No saved forecast yet</h3>
+    <p>${escapeHTML(c?.note||"An eligible company review is needed to make a prediction.")}</p>
+    <p>The five answers will appear here when a forecast is saved. Try the Learning example to see how they work.</p></div>${r.demo?"":sources()}`;
+  const p=calls.find(x=>x.target===r.feedbackTarget)||calls[0];
+  const picker=calls.length>1?`<label class="forecast-picker">Forecast quarter
+    <select id="forecast-quarter">${calls.map(x=>`<option value="${escapeHTML(x.target)}" ${x===p?"selected":""}>${day(x.target)} · ${direction(x.call)} · ${x.score?"Graded":"Pending"}</option>`).join("")}</select></label>`:"";
+  return `${picker}<div id="forecast-details">${forecastDetails(p)}</div>${history(c)}${r.demo?"":sources()}`;
+}
+panel.addEventListener("change",event=>{
+  if(event.target.id!=="forecast-quarter")return;
+  const p=data.company.history.find(x=>x.target===event.target.value);
+  data.feedbackTarget=p.target;
+  byId("forecast-details").innerHTML=forecastDetails(p);
+});
 function renderReview(r){
   const outdated=r.insight?"":strip("An earlier dashboard is running. Restart the dashboard and refresh this page to load the new evidence and feedback tools.","info");
   const demo=r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
@@ -511,13 +553,14 @@ async function getJSON(path,payload){
   if(!r.ok)throw Error(parsed.error||"Request failed.");
   return parsed;
 }
-async function openReview(symbol,reveal=false,activeTab="Overview"){
+async function openReview(symbol,reveal=false,activeTab="Overview",feedbackTarget=null){
   if(busy)return;
   busy=true;
   byId("submit").disabled=true;
   byId("message").textContent=symbol?"Checking statements, market data and the latest headlines…":"Loading example…";
   try{
     const next=await getJSON(symbol?"/api/review":reveal?"/api/example/result":"/api/example",symbol?{symbol}:null);
+    next.feedbackTarget=reveal?next.company.history.find(p=>p.score)?.target:feedbackTarget;
     data=next;
     if(data.state)state=data.state;
     byId("message").textContent="";
@@ -542,10 +585,12 @@ async function sync(){
     }else if(byId("article-editor")?.open){
       return;
     }else if(fresh&&fresh.graded>(data.company?.graded||0)){
+      const previous=new Set(data.company?.history.filter(p=>p.score).map(p=>p.target));
+      data.feedbackTarget=fresh.history.find(p=>p.score&&!previous.has(p.target))?.target;
       data.company=fresh;
       draw();
-      if(!document.hidden)await openReview(data.symbol,false,"Feedback");
-    }else if(fresh&&data.company&&data.company.history[0]?.has_base!==fresh.history[0]?.has_base){
+      if(!document.hidden)await openReview(data.symbol,false,"Feedback",data.feedbackTarget);
+    }else if(fresh&&data.company&&fresh.history.some((p,i)=>p.has_base!==data.company.history[i]?.has_base)){
       data.company=fresh;
       draw();
     }
@@ -560,6 +605,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.symbol)openReview(b.dataset.symbol);
   if(b.dataset.filter)filterStories(b.dataset.filter);
   if(b.dataset.tab){
+    if(b.dataset.tab==="Feedback"&&b.closest(".forecast"))data.feedbackTarget=null;
     tab=b.dataset.tab;draw();
     const tabs=document.querySelector(".tabs");
     if(tabs.getBoundingClientRect().top>window.innerHeight*.6)tabs.scrollIntoView({block:"start"});

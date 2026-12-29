@@ -108,7 +108,7 @@ def explain(prediction, reference=None):
     reasons = [f"{' and '.join(names)} voted {direction(value)}"
                for value, names in groups.items() if names]
     if len(active) == 1:
-        sensitivity = "Only Business voted. This call has no independent confirmation from Market or News."
+        sensitivity = "Only Business voted. Removing it would leave no prediction."
     else:
         changes = []
         for i in active:
@@ -116,16 +116,21 @@ def explain(prediction, reference=None):
             alternative = sign(combine(weights, reduced), cutoff)
             if alternative != call:
                 changes.append(f"Without {EXPERTS[i]}, the call would be {direction(alternative)}.")
-        sensitivity = " ".join(changes) or "Removing any one active vote leaves the direction unchanged."
+        sensitivity = ("Yes. " + " ".join(changes) if changes
+                       else "No. Removing any one active vote leaves the direction unchanged.")
     band = D(prediction["config"]["band_pp"])
     if reference:
         level = D(reference["value"])
         low, high = level - band, level + band
         condition = {1: f"at or above {high:.4f}%", -1: f"at or below {low:.4f}%",
                      0: f"strictly between {low:.4f}% and {high:.4f}%"}[call]
-        test = f"To match this call, target owner margin must be {condition}. Display rounded. Grading uses full precision."
+        test = f"Owner margin must be {condition}. The tracker grades using unrounded figures."
     else:
-        test = "The reference owner margin is missing. Both filings are needed to check this prediction."
+        change = {1: f"rise by at least {band} percentage points",
+                  -1: f"fall by at least {band} percentage points",
+                  0: f"move by less than {band} percentage points in either direction"}[call]
+        test = (f"Owner margin must {change} from the reference quarter. "
+                "The exact target needs a verified reference margin.")
     fallback = ("No directional news vote was saved. This older record lacks the exact reason."
                 if votes[2] is None else "The earlier record has no headline breakdown.")
     return dict(balance=". ".join(reasons) + ".", sensitivity=sensitivity, test=test, shares=shares,
@@ -141,13 +146,19 @@ def outcome_review(prediction, score):
     verdict = (f"Votes matching the result · {', '.join(matched)}." if matched
                else "None of the active rules called the observed direction.")
     if votes[2] is None:
-        return verdict + " News skipped this decision and received no error penalty."
+        return "News skipped this decision and received no error penalty. " + verdict
     alt = sign(combine(tuple(map(D, prediction["weights"][:2])), votes[:2]),
                D(prediction["config"]["cutoff"]))
-    delta = D(score["loss"]) - D(abs(alt - actual)) / 2
-    effect = "lowered" if delta < 0 else "increased" if delta > 0 else "did not change"
-    return (f"{verdict} Removing News at the original weights gives {direction(alt)}. "
-            f"Including it {effect} the loss for this one call.")
+    with_news, without_news = D(score["loss"]), D(abs(alt - actual)) / 2
+    if with_news == without_news:
+        effect = f"No. News did not change the loss of {with_news:g}."
+    else:
+        change = "Yes. News lowered" if with_news < without_news else "No. News increased"
+        effect = f"{change} the loss from {without_news:g} to {with_news:g}."
+    call = prediction["call"]
+    comparison = (f"The model predicted {direction(call)} with or without News." if alt == call
+                  else f"Adding News changed the prediction from {direction(alt)} to {direction(call)}.")
+    return f"{effect} {comparison} {verdict}"
 
 
 def grade(prediction, base, target, weights, now):
