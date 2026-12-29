@@ -107,10 +107,15 @@ def describe(summary, key=None):
              "owner_profit": "Net profit attributable to owners"}[key]
     unit = "per share" if key == "eps" else "crore"
     lines = [f"{title} · ₹ {unit}", summary["note"]]
+    reported = summary.get("latest")
+    if reported:
+        lines.append(f"Reported · {reported['period']} · ₹{D(reported['value']):,.2f} {unit}")
     if summary["history"]:
         call = summary["history"][0]
-        label = "Saved" if call["score"] is None else "Last historical"
-        lines.append(f"{label} estimate for {call['target']} · ₹{D(call['prediction']):.2f}")
+        label = "Predicted" if call["score"] is None else "Previously predicted"
+        lines.append(f"{label} · {call['target']} · ₹{D(call['prediction']):,.2f} {unit}")
+        if "trend" in call:
+            lines.append(f"Trend benchmark · ₹{D(call['trend']):,.2f} {unit} · comparison only")
         lines.append(" / ".join(f"{name} ₹{D(v):.2f} ({D(w):.1%})" for name, v, w in zip(
             ("Last", "Year ago", "Mean"), call["experts"], call["weights"])))
         if "learning_effect" in call:

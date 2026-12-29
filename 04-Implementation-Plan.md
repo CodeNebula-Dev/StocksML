@@ -24,7 +24,9 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 10. Forecast quarterly diluted EPS | [Adaptive numerical target engine](Docs/18-Adaptive-EPS.md) and [Infosys replay](reports/EPS-Infosys.md) | Freeze inputs, grade once, update EPS weights, isolate the effect of learning and preserve the margin study. | Implemented. Eleven historical grades, prospective performance untested |
 | 11. Expand the EPS evaluation | [Matched comparison](reports/Quarterly-Comparison.md) for INFY, TCS and HCLTECH | Compare five methods over the same 11 quarters per company. | Implemented. The four-quarter mean had the lowest pooled EPS error. |
 | 12. Forecast operating revenue and owner profit | [Algorithms, error feedback and results](Docs/19-Quarterly-Forecasts.md) | Maintain independent grades and weights, display inputs and verify the four RELIANCE quarters. | Implemented. 33 historical grades per amount, prospective performance untested. |
-| 13. Test a trend benchmark | Freeze a new comparison period and filing cutoffs | Check trend extrapolation against all five methods on later releases. Report missing coverage and the effect of revisions. | Next forecasting step |
+| 13. Refresh and compare results | [Live review and benchmark](Docs/20-Live-Results-and-Trend.md) | Resolve duplicate citations, distinguish reported and predicted values, check current sales and freeze the trend comparison with new revenue calls. | Implemented. Authenticated requests tested with simulated responses. |
+| 14. Evaluate the revenue benchmark | Proposed 2027 comparison for INFY, TCS and HCLTECH | Compare all six estimates on the same eligible quarters. Report missing coverage and disagreements. | Awaiting prospective outcomes |
+| 15. Improve coverage | Verify online history for new issuers and check reporting dates against primary statements | Test a connected results account, verify revisions and add reviewed disclosures where the feed has gaps. | Next data step |
 
 ### First automated research experiment
 

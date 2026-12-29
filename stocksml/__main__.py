@@ -5,7 +5,7 @@ import csv
 import os
 import re
 import sys
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from .reports import company_report, cost_report
@@ -48,10 +48,11 @@ def main():
                 parser.error("--through and --threshold apply only to offline research.")
             from .judgement import lookup, render
             if args.track:
+                from .amounts import sales_check
                 from .feedback import direction
                 from .tracker import NUMERICAL, Tracker
                 from .eps import describe
-                review, state, record = Tracker().review(args.symbol)
+                review, state, record = Tracker().review(args.symbol, refresh=True)
                 _display(render(review))
                 print("\n## Forecast tracking\n")
                 for warning in state["warnings"]:
@@ -70,6 +71,11 @@ def main():
                 for key in NUMERICAL:
                     if review.symbol in state[key]:
                         print("\n" + describe(state[key][review.symbol], key))
+                live = sales_check(review, datetime.fromisoformat(state["checked"]),
+                                   state["revenue"].get(review.symbol))
+                if live and "prediction" in live:
+                    print(f"\nPredicted sales preview · {live['target']} · ₹{live['prediction']:,.2f} crore"
+                          " · public table, equal weights, unsaved")
                 print("Run python3 -m stocksml.dashboard to monitor results.")
                 return 0 if review.financials and not state["failed"] else 1
             review = lookup(args.symbol)

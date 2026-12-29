@@ -68,8 +68,11 @@ def evaluate(spec, call, actual):
     after = [(1 - spec.share) * x / total + spec.share / len(prior) for x in unnormalised]
     error = D(call["prediction"]) - actual
     absolute = [abs(e) for e in errors] + [abs(D(call["equal"]) - actual), abs(error)]
-    return dict(actual=actual, error=error, absolute=dict(zip(METHODS, absolute)),
-                errors=errors, losses=losses, after=after)
+    result = dict(actual=actual, error=error, absolute=dict(zip(METHODS, absolute)),
+                  errors=errors, losses=losses, after=after)
+    if "trend" in call:
+        result["trend_absolute"] = abs(D(call["trend"]) - actual)
+    return result
 
 
 def _quarter(day):
@@ -87,7 +90,7 @@ def registered(db, spec):
         return {s for s, in conn.execute("SELECT symbol FROM numeric_watch WHERE name=?", (spec.name,))}
 
 
-def advance(db, spec, symbol, now, observations, *, minimum=None):
+def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=False):
     """Enrol on review, then score and issue automatically on fresh disclosures.
 
     A single pending prediction makes the feedback order unambiguous. No historical
@@ -148,7 +151,7 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
                   (row.eligible == prior["eligible"] and
                    (D(prior["value"]) != row.value or prior["basis"] != row.basis or
                     (row.isin and prior.get("isin") and row.isin != prior["isin"])))):
-                raise ValueError("Conflicting original observation.")
+                raise ValueError(f"Conflicting original observation for {row.period}. Check the first filing and basis.")
             # A later revision cannot rewrite a frozen input or grade.
 
         for target in sorted(calls.keys() - scores.keys()):
@@ -188,6 +191,10 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
             if scores and isin and calls[max(scores)].get("isin") not in (None, "", isin):
                 weights = INITIAL
             estimate = predict(spec, [D(f["value"]) for f in inputs], weights)
+            if compare_trend:
+                # A separate control frozen at issue. Never feeds the three learned weights.
+                current, year_ago, _ = estimate["experts"]
+                estimate["trend"] = current + (current - year_ago) / 3
             # Freeze the old-weight counterfactual too. This isolates the last
             # learning step from the change in the four reported quarters.
             if latest in scores and "after" in scores[latest]:
@@ -204,6 +211,12 @@ def advance(db, spec, symbol, now, observations, *, minimum=None):
         graded = [s for s in scores.values() if "after" in s]
         n = len(graded)
         mae = {k: sum(D(s["absolute"][k]) for s in graded) / n for k in METHODS} if n else {}
+        paired = [s for s in graded if "trend_absolute" in s]
+        comparison = None
+        if paired:
+            comparison = dict(count=len(paired),
+                              trend=sum(D(s["trend_absolute"]) for s in paired) / len(paired),
+                              adaptive=sum(D(s["absolute"]["adaptive"]) for s in paired) / len(paired))
         return dict(symbol=symbol, target=spec.name, unit=spec.unit, history=history, weights=weights,
                     graded=n, excluded=len(scores)-n, pending=len(calls)-len(scores), mae=mae,
-                    note=note, missing=missing)
+                    note=note, missing=missing, latest=facts.get(latest), trend_comparison=comparison)

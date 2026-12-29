@@ -128,7 +128,11 @@ The [expanded replay](../reports/Quarterly-Comparison.md) includes the preceding
 | Revenue, ₹ crore | 2,055.3612 | 2,178.1869 | 1,127.7576 · latest quarter |
 | Owner profit, ₹ crore | 567.8370 | 565.6616 | 555.8939 · four-quarter mean |
 
-TCS EPS error rose from ₹2.3269 to ₹2.3478 with adaptation. HCLTech EPS error fell from ₹1.1534 to ₹1.1512. Revenue exceeded the highest of the three component forecasts 28 times in 33 cases. A convex combination of those components cannot extrapolate beyond their range. This observation motivates a future comparison with a trend rule on fresh dates. These results remain exploratory.
+TCS EPS error rose from ₹2.3269 to ₹2.3478 with adaptation. HCLTech EPS error fell from ₹1.1534 to ₹1.1512. Revenue exceeded the highest of the three component forecasts 28 times in 33 cases. A convex combination of those components cannot extrapolate beyond their range. These results remain exploratory.
+
+### Prospective revenue benchmark
+
+We now record a separate linear extrapolation $b_{t+1}=y_t+(y_t-y_{t-3})/3$ at the same time as each new revenue prediction. The increment equals the mean of the last three quarterly changes. Only the original three rules enter the adaptive weight update. We compare absolute errors on paired outcomes, with no retrospective reconstruction of benchmark predictions. The [proposed 2027 comparison](../Docs/20-Live-Results-and-Trend.md) specifies timing, coverage and exclusions. Temporary sales previews from public company tables supply no training data or evaluation observations.
 
 ## 5 · Prospective evaluation of news
 

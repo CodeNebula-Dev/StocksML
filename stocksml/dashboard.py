@@ -60,6 +60,9 @@ def present(view, state, company, demo=False):
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
                   news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
                   insight=insight, **{key: (state or {}).get(key, {}).get(view.symbol) for key in NUMERICAL})
+    if not demo and state and state.get("checked"):
+        result["sales_check"] = amounts.sales_check(view, datetime.fromisoformat(state["checked"]),
+                                                    result["revenue"])
     if demo and not insight["parameters"].get("bank"):
         result["bank_example_available"] = True
         result["context_demo"] = context_example()
@@ -166,7 +169,8 @@ def example(revealed=False):
                                               getattr(q, attribute), "Fictional filing", amounts.BASIS)
                           for q, release in zip(data.quarters[1:], releases)]
                 forecasts[spec.name] = targets.advance(Path(folder) / "walkthrough.sqlite3", spec,
-                                                        "HARBOUR", now, inputs, minimum=dates[4 + step])
+                                                        "HARBOUR", now, inputs, minimum=dates[4 + step],
+                                                        compare_trend=spec == amounts.REVENUE)
         return dict(present(view, None, company, True), **forecasts)
 
 
@@ -235,13 +239,16 @@ class Handler(BaseHTTPRequestHandler):
             if is_article:
                 return self._reply(inspect_article(form, datetime.now(IST)))
             symbol = nse_symbol(form["symbol"])
+            refresh = form.get("refresh", False)
+            if not isinstance(refresh, bool):
+                raise ValueError
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             if is_article:
                 return self._reply({"error": "Check text permissions, company match, original HTTPS source, "
                                     "publication time within seven days and the 256 KiB request limit."}, 400)
             return self._reply({"error": "Enter one NSE ticker such as INFY or M&M."}, 400)
         try:
-            self._reply(present(*self.server.tracker.review(symbol)))
+            self._reply(present(*self.server.tracker.review(symbol, refresh=refresh)))
         except (ValueError, ArithmeticError, OSError):
             self._reply({"error": "Review incomplete. Check your sources and try again."}, 503)
 

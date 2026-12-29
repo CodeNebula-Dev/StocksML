@@ -81,12 +81,20 @@ def read_filings(path, cutoff):
 
 
 def ordered_versions(rows):
-    """One unambiguous version per company, period and eligible cutoff."""
+    """Preserve the first citation when two sources report the same facts."""
     records = {}
     for row in rows:
         key = version_key(row)
-        if records.setdefault(key, row) != row:
-            raise ValueError(f"Conflicting filing versions for {key}")
+        if key not in records:
+            records[key] = row
+            continue
+        first = records[key]
+        for field in FIELDS:
+            if field == "source" or first[field] == row[field]:
+                continue
+            if field in AMOUNTS and Decimal(first[field]) == Decimal(row[field]):
+                continue
+            raise ValueError(f"Conflicting {field} for {key[0]} on {key[1]} (eligible {key[2]}).")
     ordered = sorted(records.values(), key=lambda r: (r["eligible_on"], r["symbol"], r["quarter_end"]))
     published = {}
     for row in ordered:

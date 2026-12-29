@@ -31,6 +31,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [17 · Bank measures and forecasts](17-Banking-and-Forecasts.md) | Are the cards predictions? | Grade three hypothetical margin changes and check how a bank can improve loan quality while funding becomes a concern. |
 | [18 · Adaptive EPS](18-Adaptive-EPS.md) | What moved the next estimate, new evidence or learning? | Grade a fictional earnings report, calculate the update and reproduce eleven historical comparisons. |
 | [19 · Quarterly forecasts](19-Quarterly-Forecasts.md) | Did learning help with EPS, revenue and profit? | Work through RELIANCE and compare five methods on 33 company-quarters per measure. |
+| [20 · Live results and trend](20-Live-Results-and-Trend.md) | Which numbers are reported, predicted or previews? | Refresh INFY, compare sales with filed revenue and calculate a trend benchmark. |
 
 ## What actually runs
 

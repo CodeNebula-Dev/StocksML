@@ -12,8 +12,7 @@ from .data import shift_quarter
 from .feedback import DATABASE, INBOX, advance
 from .judgement import IST, lookup
 from . import amounts, eps, targets
-from .learn import last_cutoff
-from .outcomes import ResultBatch, provider_batch, reviewed
+from .outcomes import ResultBatch, local_batches, provider_batch
 from .trial import cohort
 
 
@@ -35,6 +34,7 @@ class Tracker:
         self.remote = {}
         self.eps_folder = Path(db).parent / "eps"
         self.remote_results = {}
+        self.results_checked = {}
         self.retries = {key: {} for key in NUMERICAL}
         self.state = {}
         self.followups = set()
@@ -46,16 +46,10 @@ class Tracker:
     def status(self):
         return self.state
 
-    def _forecasts(self, watches, now, view, warnings):
+    def _forecasts(self, watches, now, view, warnings, statements, conflicts):
         """One transaction per company and numerical target. Separate from margin scores."""
         snapshot = {key: {} for key in NUMERICAL}
         period = eps.review_period(view, now)
-        statements = None
-        if period or any(watches.values()) or any(self.retries.values()):
-            try:
-                statements = amounts.archives(last_cutoff(now), self.inbox)
-            except (ValueError, OSError, DecimalException, csv.Error):
-                warnings.append("Check quarterly amounts and the reviewed outcomes inbox.")
         for key, spec in NUMERICAL.items():
             retries = self.retries[key]
             if period:
@@ -69,11 +63,12 @@ class Tracker:
                     remote = getattr(self.remote_results.get(symbol), key, ())
                     if key == "eps":
                         rows = eps.filings(symbol, now, self.eps_folder, remote)
-                    elif statements is not None:
-                        rows = amounts.observations(spec, symbol, statements, remote)
                     else:
-                        raise ValueError("Invalid statements")
-                    result = targets.advance(self.db, spec, symbol, now, rows, minimum=retries.get(symbol))
+                        if statements is None or symbol in conflicts:
+                            raise ValueError(conflicts.get(symbol, "Invalid statements"))
+                        rows = amounts.observations(spec, symbol, statements.get(symbol, ()), remote)
+                    result = targets.advance(self.db, spec, symbol, now, rows, minimum=retries.get(symbol),
+                                             compare_trend=spec == amounts.REVENUE)
                     if result["missing"] and not result["pending"]:
                         if not self.key:
                             result["note"] += " No results key is configured. The public review uses a separate source."
@@ -83,18 +78,25 @@ class Tracker:
                             result["note"] += " The results feed did not supply all required comparable quarters."
                     snapshot[key][symbol] = result
                     retries.pop(symbol, None)
-                except (ValueError, OSError, DecimalException, csv.Error, sqlite3.Error):
-                    message = f"{symbol} · {LABELS[key]} check failed. Check units, dates and conflicting results."
-                    warnings.append(message)
+                except (ValueError, OSError, DecimalException, csv.Error, sqlite3.Error) as exc:
+                    reason = "Check the reviewed file format, dates and units."
+                    if isinstance(exc, sqlite3.Error):
+                        reason = "The local forecast database could not be read or updated."
+                    elif isinstance(exc, ValueError) and str(exc).startswith(("Conflicting ", "Clock predates")):
+                        reason = str(exc)
+                    message = f"{symbol} · {LABELS[key]} check failed. {reason}"
+                    if key == "eps" or symbol not in conflicts:
+                        warnings.append(message)
                     prior = self.state.get(key, {}).get(symbol, {})
                     snapshot[key][symbol] = dict(prior, symbol=symbol, note=message, history=prior.get("history", []),
                                                  graded=prior.get("graded", 0), failed=True)
         return snapshot
 
-    def check(self, view=None):
+    def check(self, view=None, *, refresh=False):
         with self.lock:
             now = self.clock()
             warnings = []
+            statements, conflicts = None, {}
             watches = {key: set() for key in NUMERICAL}
             try:
                 # With no new view, obtain the list of tracked companies after a restart.
@@ -106,7 +108,8 @@ class Tracker:
                     tracked.add(view.symbol)
                 if self.key:
                     for symbol in sorted(tracked):
-                        if symbol in self.due and now < self.due[symbol]:
+                        force = refresh and view is not None and symbol == view.symbol
+                        if not force and symbol in self.due and now < self.due[symbol]:
                             continue
                         try:
                             batch = self.source(symbol, now, self.key)
@@ -116,6 +119,7 @@ class Tracker:
                             else:
                                 rows = batch
                             self.remote[symbol] = rows
+                            self.results_checked[symbol] = self.clock().isoformat()
                             self.errors.pop(symbol, None)
                             if not rows:
                                 self.errors[symbol] = f"{symbol} · No eligible original owner result returned."
@@ -124,8 +128,8 @@ class Tracker:
                             self.errors[symbol] = f"{symbol} · Results connection failed. Retrying in 15 minutes."
                             self.due[symbol] = now + timedelta(minutes=15)
                 now = self.clock()
-                rows = reviewed(self.inbox, now)
-                for symbol in tracked:
+                rows, statements, conflicts = local_batches(self.inbox, now)
+                for symbol in tracked - conflicts.keys():
                     rows.extend(self.remote.get(symbol, ()))
                 summary = advance(self.db, now, rows, view)
             except (ValueError, OSError, DecimalException, csv.Error, sqlite3.Error) as exc:
@@ -147,18 +151,21 @@ class Tracker:
                 if not score:
                     self.followups.discard(symbol)
             margin_failed = bool(warnings)
-            forecasts = self._forecasts(watches, now, view, warnings)
+            warnings.extend(f"{issue} Amounts and margin updates paused for {symbol}."
+                            for symbol, issue in conflicts.items())
+            forecasts = self._forecasts(watches, now, view, warnings, statements, conflicts)
             self.state = dict(companies={k: v for k, v in summary.items() if v["history"]}, **forecasts,
                               pilot=cohort(summary, now), collect_pilot=self.trial,
                               warnings=warnings + list(self.errors.values()), api=bool(self.key),
-                              checked=now.isoformat(), failed=bool(warnings), margin_failed=margin_failed)
+                              results_checked=dict(self.results_checked), checked=now.isoformat(),
+                              failed=bool(warnings), margin_failed=margin_failed)
             if view:
                 return self.state, summary.get(view.symbol)
             return self.state
 
-    def review(self, symbol, reader=lookup):
+    def review(self, symbol, reader=lookup, *, refresh=False):
         view = reader(symbol)
-        status, company = self.check(view)
+        status, company = self.check(view, refresh=refresh)
         return view, status, company
 
     def maintain(self, reader=lookup):

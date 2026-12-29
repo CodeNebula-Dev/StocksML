@@ -2,7 +2,7 @@
 
 import csv
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal as D
 import json
 from pathlib import Path
@@ -12,10 +12,10 @@ from unittest.mock import Mock
 
 from stocksml import amounts, comparison, eps, targets
 from stocksml.dashboard import example, present
-from stocksml.data import FIELDS, shift_quarter
+from stocksml.data import FIELDS, ordered_versions, shift_quarter
 from stocksml.judgement import IST, Review
 from stocksml.market import Financials, Quarter
-from stocksml.outcomes import provider_batch
+from stocksml.outcomes import Result, ResultBatch, provider_batch
 from stocksml.tracker import NUMERICAL, Tracker
 
 
@@ -72,6 +72,119 @@ class QuarterlyForecasts(unittest.TestCase):
             self.assertIn("No results key", result["note"])
             self.assertEqual(len(result["missing"]), 4)
             self.assertFalse(result["history"])
+
+    def write_reviewed(self, *items):
+        with (self.inbox / "reviewed.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=FIELDS)
+            writer.writeheader()
+            writer.writerows(items)
+
+    def test_infy_and_reliance_duplicate_citations_do_not_block_issuance(self):
+        infy = amounts.archives(date.max, symbol="INFY")[-1]
+        ril = amounts.archives(date.max, symbol="RELIANCE")[-1]
+        self.write_reviewed(dict(infy, source=URL, revenue="49244.00"),
+                            dict(ril, source=ril["source"].split("#")[0]))
+        self.assertEqual(amounts.archives(date.max, self.inbox), amounts.archives(date.max))
+        for symbol in ("INFY", "RELIANCE"):
+            payload = present(*self.tracker.review(symbol, view))
+            self.assertFalse(payload["state"]["warnings"])
+            for key in NUMERICAL:
+                self.assertEqual(payload[key]["pending"], 1)
+                description = eps.describe(payload[key])
+                self.assertIn("Reported · 2026-09-30", description)
+                self.assertIn("Predicted · 2026-12-31", description)
+        self.assertEqual(self.tracker.check()["revenue"]["INFY"]["latest"]["source"], infy["source"])
+
+    def test_true_conflict_visible_and_other_issuer_still_works(self):
+        row = amounts.archives(date.max, symbol="INFY")[-1]
+        for field in ("revenue", "owner_profit", "year_ago_profit", "published_on", "unit"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Conflicting "+field):
+                ordered_versions([row, dict(row, source=URL, **{field: "1"})])
+        self.write_reviewed(dict(row, source=URL, revenue="49245"))
+        fail, _ = self.tracker.check(view("INFY"))
+        self.assertIn("Conflicting revenue for INFY on 2026-09-30", fail["revenue"]["INFY"]["note"])
+        self.assertFalse(fail["companies"]["INFY"]["history"][0]["has_base"])
+        self.assertEqual(fail["eps"]["INFY"]["pending"], 1)
+        other, _ = self.tracker.check(view())
+        self.assertEqual(other["revenue"]["RELIANCE"]["pending"], 1)
+        self.write_reviewed(dict(row, source=URL))
+        fixed = self.tracker.check()
+        self.assertEqual(fixed["revenue"]["INFY"]["pending"], 1)
+        self.assertFalse(fixed["warnings"])
+        self.assertTrue(fixed["companies"]["INFY"]["history"][0]["has_base"])
+
+    def test_manual_refresh_fetches_only_selected_issuer_inside_six_hours(self):
+        now = NOW
+        def result(symbol, when, key):
+            row = amounts.archives(when.date(), symbol=symbol)[-1]
+            fact = Result(symbol, BASE, row["eligible_on"], D(100)*D(row["owner_profit"])/D(row["revenue"]), URL)
+            return ResultBatch([fact], [])
+
+        source = Mock(side_effect=result)
+        reader = Mock(side_effect=view)
+        t = Tracker(self.db, self.inbox, clock=lambda: now, key="fake", source=source)
+        t.review("RELIANCE", reader)
+        t.review("INFY", reader)
+        original = t.check()
+        self.assertEqual(source.call_count, 2)
+        now += timedelta(minutes=2)
+        _, refreshed, _ = t.review("RELIANCE", reader, refresh=True)
+        self.assertFalse(refreshed["warnings"])
+        self.assertEqual(source.call_count, 3)
+        self.assertEqual(reader.call_count, 3)
+        self.assertEqual(source.call_args.args[0], "RELIANCE")
+        self.assertEqual(refreshed["results_checked"]["RELIANCE"], now.isoformat())
+        self.assertEqual(refreshed["results_checked"]["INFY"], NOW.isoformat())
+        self.assertEqual(original["revenue"], refreshed["revenue"])
+        source.side_effect = OSError("offline")
+        now += timedelta(minutes=2)
+        _, outage, _ = t.review("RELIANCE", reader, refresh=True)
+        self.assertEqual(outage["results_checked"], refreshed["results_checked"])
+        self.assertIn("connection failed", " ".join(outage["warnings"]))
+        self.assertEqual(original["revenue"], outage["revenue"])
+
+    def test_live_preview_requires_four_fresh_open_quarters_and_never_trains(self):
+        sample = view("EXAMPLE")
+        payload = present(*self.tracker.review("EXAMPLE", view))
+        check = payload["sales_check"]
+        self.assertEqual(check["prediction"], D(200))
+        self.assertEqual(check["target"], "2026-12-31")
+        for key in NUMERICAL:
+            self.assertEqual(self.tracker.check()[key]["EXAMPLE"]["history"], [])
+        for patch in (dict(scope="Standalone"), dict(financing=True),
+                      dict(quarters=sample.financials.quarters[-3:])):
+            bad = replace(sample, financials=replace(sample.financials, **patch))
+            self.assertIsNone(amounts.sales_check(bad, NOW, payload["revenue"]))
+        self.assertIsNone(amounts.sales_check(sample, NOW+timedelta(minutes=11), payload["revenue"]))
+        closed = NOW.replace(day=31)
+        withheld = amounts.sales_check(replace(sample, observed=closed), closed, payload["revenue"])
+        self.assertNotIn("prediction", withheld)
+
+    def test_public_sales_cannot_replace_or_grade_recorded_figures(self):
+        payload = present(*self.tracker.review("INFY", view))
+        self.assertEqual(len(payload["sales_check"]["differences"]), 4)
+        self.assertNotIn("prediction", payload["sales_check"])
+        self.assertEqual(payload["revenue"]["latest"]["value"], "49244")
+        self.assertEqual(payload["revenue"]["graded"], 0)
+
+    def test_revenue_trend_comparison_uses_only_new_paired_calls(self):
+        rows = amounts.observations(amounts.REVENUE, "RELIANCE", amounts.archives(date.max))
+        old = targets.advance(self.db, amounts.REVENUE, "RELIANCE", NOW, rows, minimum=BASE)
+        still = self.tracker.check()["revenue"]["RELIANCE"]
+        self.assertEqual(still, old)
+        self.assertNotIn("trend", still["history"][0])
+        updated = targets.advance(self.db, amounts.REVENUE, "RELIANCE", NEXT, feed().revenue,
+                                  compare_trend=True)
+        self.assertIsNone(updated["trend_comparison"])
+        call = updated["history"][0]
+        self.assertEqual(D(call["trend"]), D("320000.5")+(D("320000.5")-D("298621"))/3)
+        demo = example(True)
+        comparison = demo["revenue"]["trend_comparison"]
+        self.assertEqual(comparison["count"], 1)
+        self.assertEqual(f"{comparison['trend']:.2f}", "66.67")
+        self.assertEqual(f"{comparison['adaptive']:.2f}", "150.83")
+        self.assertNotIn("trend", demo["owner_profit"]["history"][0])
+        self.assertNotIn("trend", demo["eps"]["history"][0])
 
     def test_local_next_release_changes_only_two_weights_once_after_restart(self):
         self.tracker.check(view())

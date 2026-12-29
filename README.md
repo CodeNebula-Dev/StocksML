@@ -143,6 +143,10 @@ The lookup sends the symbol to Screener and TejHQ and the verified name and alia
 
 ## Try the quarterly forecasts
 
+Enter **INFY**, choose **Review stock → Forecasts → Revenue**, then **Refresh latest**. This requests the public company table, daily close and recent headlines again. With a results key it also requests the selected issuer’s filings immediately. Each card separates **Reported** from **Predicted** with the quarter and unit. Check the dates because market closes and quarterly disclosures update at different times.
+
+The [live results guide](Docs/20-Live-Results-and-Trend.md) explains missing history, duplicate sources and the new trend benchmark. Four recent public sales figures can give an unsaved preview when verified history is incomplete. Only comparable releases can grade saved calls. The trend benchmark is scored separately on newly recorded revenue predictions.
+
 Review `INFY`, `TCS`, `HCLTECH` or `RELIANCE` and open **Forecasts**. These four companies have bundled quarterly inputs through September 2026. A first estimate requires an open target quarter. The public company review and the results feed are separate. If a forecast is **On hold**, check the missing quarter dates and feed status. Later releases and other companies need connected results or reviewed local files. See [coverage, units and the RELIANCE example](Docs/19-Quarterly-Forecasts.md).
 
 Run `python3 -m stocksml.comparison` to reproduce the [matched comparison](reports/Quarterly-Comparison.md) offline. There are 11 scored quarters apiece for Infosys, TCS and HCLTech per measure. Adaptive weights beat equal weights on pooled revenue error only. Repeating the most recent revenue and using the four-quarter mean for EPS and net profit produced smaller average errors. These are historical tests.

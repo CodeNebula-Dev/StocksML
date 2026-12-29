@@ -139,7 +139,7 @@ For EPS and owner profit the adaptive method had 18 wins, three ties and 12 loss
 
 These 99 grades represent **33 shared company-quarters** across three related targets. EPS and owner profit share earnings information. Companies share industry conditions. Four-quarter input windows overlap. There is no basis here for treating the grades as 99 independent trials, claiming mathematical novelty, or inferring profitable trading. Pooled amounts in crore can give larger companies greater influence over error magnitudes. Report the company rows alongside pooled results and keep units separate.
 
-**Next test.** Freeze a new evaluation window and add one trend benchmark, for example $y_t+(y_t-y_{t-3})/3$. This extrapolates the average of the last three quarterly changes. Measure its error on later releases against the same five methods before changing production weights. Keep the present results as exploratory evidence. Verify original publication versions, corporate actions and missing-data coverage on a broader issuer set.
+**Next test.** New revenue calls now record a [separate trend benchmark](20-Live-Results-and-Trend.md) alongside the adaptive prediction. It extrapolates the average of the last three quarterly changes. Compare its error on later releases with the same five methods. The original comparison remains exploratory.
 
 ## 7 · Reproduce and audit
 

@@ -1,5 +1,6 @@
 """Eligible consolidated owner margins. Personal viewer tables never enter this feed."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal as D
@@ -9,7 +10,7 @@ from typing import NamedTuple
 
 from .data import FILINGS, margin, ordered_versions, read_filings, shift_quarter
 from .eps import observation as eps_observation
-from .amounts import provider_amount
+from .amounts import ARCHIVES, provider_amount
 from .judgement import IST
 from .learn import last_cutoff
 from .market import Unavailable, fetch, nse_symbol
@@ -32,12 +33,39 @@ class ResultBatch(NamedTuple):
     owner_profit: tuple = ()
 
 
+def local_batches(inbox, now, seed=FILINGS):
+    """Check a single snapshot before either the margin or amount learner writes.
+
+    Extended statements validate overlapping inbox rows without expanding the
+    original margin study. An inconsistent issuer cannot block the other issuers.
+    """
+    cutoff = last_cutoff(now)
+    original, extended = defaultdict(list), defaultdict(list)
+    for path in [seed, *sorted(inbox.glob("*.csv"))]:
+        for row in read_filings(path, cutoff):
+            original[row["symbol"]].append(row)
+    for path in ARCHIVES[1:]:
+        for row in read_filings(path, cutoff):
+            extended[row["symbol"]].append(row)
+    results, statements, conflicts = [], {}, {}
+    for symbol in sorted(original.keys() | extended.keys()):
+        try:
+            rows = ordered_versions(original[symbol])
+            statements[symbol] = ordered_versions(extended[symbol] + rows)
+        except ValueError as exc:
+            conflicts[symbol] = str(exc)
+            continue
+        results.extend(Result(symbol, r["quarter_end"], r["eligible_on"], margin(r), r["source"])
+                       for r in rows)
+    return results, statements, conflicts
+
+
 def reviewed(inbox, now, seed=FILINGS):
-    """Files have the existing validated CSV contract. Honour the 18:00 IST cutoff."""
-    paths = [seed, *sorted(inbox.glob("*.csv"))]
-    rows = ordered_versions(r for path in paths for r in read_filings(path, last_cutoff(now)))
-    return [Result(r["symbol"], r["quarter_end"], r["eligible_on"], margin(r), r["source"])
-            for r in rows]
+    """A standalone preview must surface any rejected issuer."""
+    results, _, conflicts = local_batches(inbox, now, seed)
+    if conflicts:
+        raise ValueError(" ".join(conflicts.values()))
+    return results
 
 
 def provider(symbol, now, key, get=fetch):
