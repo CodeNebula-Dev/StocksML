@@ -71,6 +71,7 @@ flowchart TD
 | **Available** | [News and judgement](Docs/14-News-and-Judgement.md) with local article analysis, relevance scores, source checks, time horizons, conditional impact estimates and explanations for skipped votes |
 | **Available** | Margin persistence analysis, explained forecasts for eligible companies, a searchable glossary and interactive learning examples |
 | **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
+| **Experiment** | [A second prediction based on similar news conditions](Docs/15-Context-and-Forward-Pilot.md) alongside each new forecast. The original prediction stays fixed. |
 | **Under evaluation** | Real-world accuracy, the value of news and whether changing weights improves predictions |
 | **Outside the current release** | Fair-value estimates, future share prices and buy or sell recommendations |
 
@@ -103,6 +104,9 @@ Running the command again reopens the dashboard on the same port. The first proc
 3. Open **Feedback** for [five questions and answers about the prediction](Docs/14-News-and-Judgement.md#read-the-five-answers-for-one-forecast). Use **Forecast quarter** to switch between saved calls. **Track record** shows pending calls and grades by company. Expand **Did changing the weights help?** to compare six methods on the same targets. The independent [Softmax lab](Docs/09-Softmax-and-Activations.md) lets you experiment with the learning rate.
 4. Select **Model** to change the assumed result and learning rate without saving changes. Open **Glossary** or select a dotted term for definitions. **News** explains which headlines pass a parallel 72-hour screen. Only newly saved paired calls can test this screen.
 5. Under **News**, paste text you have permission to analyse or supply [private article files](Docs/14-News-and-Judgement.md). See the source assessment, timing and potential financial scale. Under **Feedback**, check which votes mattered, why a rule skipped and the exact outcome required to match a call. These research features leave the original forecast and learned weights intact.
+6. In **Learning example → Model**, switch between a one-day-old and a four-day-old headline. See why the same three votes can produce two different decisions. **Track record** shows the 12 planned company-quarters for the [2027 pilot](Docs/15-Context-and-Forward-Pilot.md).
+
+Preview the pilot without saving changes with `python3 -m stocksml.trial`. To also review INFY, TCS and HCLTECH during open pilot windows, start the dashboard with `python3 -m stocksml.dashboard --trial`. The extra reviews run after 18:00 IST while the process is running. Grading still requires a results source.
 
 For a local preview without starting the server, use `python3 -m stocksml.readiness`. It checks eligible filings against a temporary copy of the private ledger. To reproduce the [learning-rate experiment](reports/Learning-Rates.md), use `python3 -m stocksml.rates`.
 

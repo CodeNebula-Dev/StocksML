@@ -45,6 +45,10 @@ const glossary=[
     ["Earnings and operations","Earnings cover reported financial performance. Operations cover delivery, outages and day-to-day activity. Check any margin effect in a later filing."],
     ["Regulation and leadership","Regulation covers potential legal or compliance costs. Leadership covers management changes. Check effective dates and company disclosures."],
     ["Investment and capital","Investment concerns expansion or acquisitions. Capital covers payouts, share count and funding. Check who pays, how much and when."],
+    ["Context model","An experiment that keeps the same three votes. It blends the company’s usual weights with weights learned from earlier graded disagreements in the same news conditions. It never replaces the official forecast."],
+    ["Matching news conditions","A 72-hour screen separates recent event headlines pointing one way from other usable headlines. With no usable headlines the model falls back to the original weights."],
+    ["Paired forecasts","Two predictions saved at the same time for one company and quarter. We compare their errors only after the same financial result is available."],
+    ["Issue window","Dates when a new forecast qualifies for the 2027 pilot. Both endpoints use Indian calendar dates. The outcome must be checked by the stated grading deadline."],
     ["News screen or trial","A parallel test of a stricter headline rule. The original model keeps its own vote. Only new paired calls can compare their losses."],
     ["Coverage and abstention","A missing feed, no retained titles and no directional evidence are different reasons to lack a vote. None rules out a real event."]
   ]],
@@ -333,6 +337,70 @@ function financials(r){
   <p class="small">Raw closes can reflect splits, bonuses and dividends.</p>`:`<p>${escapeHTML(r.issues.prices)}</p>`}
   <details><summary>How is persistence measured?</summary><p>Compare the last three quarters with the fourth-most-recent margin. Check how much of the 0.20 to 0.50 pp range keeps the first shift open. Two small readings or a material reversal close that shift.</p></details></div></div>`;
 }
+function contextStats(s){
+  if(!s?.saved)return "<p class='small'>No paired forecasts yet. Earlier forecasts stay outside this test.</p>";
+  return `<p class="small">Paired forecasts · ${s.saved} saved · ${s.pending} pending · ${s.graded} graded · ${s.unavailable} without usable headlines${s.expired?` · ${s.expired} missing at deadline`:""}.</p>
+    ${s.graded?`<p>Average ${term("loss")} on the same results · Original <b>${fmt(s.original_loss,3)}</b> · Context <b>${fmt(s.loss,3)}</b>.
+    The difference is ${signed(s.difference,3)}. A negative value favours the context model.</p>
+    <p class="small">Of ${s.graded} graded pairs, ${s.informed} used earlier matching results and ${s.changed} changed direction.
+    ${s.changed?"This comparison is exploratory.":"Identical predictions cannot show an improvement."}</p>`:
+      "<p class='small'>Waiting for verified outcomes before comparing errors.</p>"}`;
+}
+function pilotCard(plan,collect){
+  if(!plan)return "";
+  const symbols=[...new Set(plan.rows.map(x=>x.symbol))];
+  const targets=[...new Set(plan.rows.map(x=>x.target))];
+  return `<div class="card pilot"><div class="row"><h3>2027 pilot · ${plan.rows.length} planned forecasts</h3>${tag(collect?"Evening reviews on":"Manual reviews",collect?"":"wait")}</div>
+    <p>Does learning from similar news conditions improve the forecast? We compare ${term("paired forecasts")} on the same companies and quarters.</p>
+    ${contextStats(plan.stats)}
+    ${table(["Target","Issue window · IST",...symbols.map(escapeHTML),"Grade by"],targets.map(t=>{
+      const group=plan.rows.filter(x=>x.target===t);
+      return [day(t),day(group[0].start)+" – "+day(group[0].end),...symbols.map(symbol=>escapeHTML(group.find(x=>x.symbol===symbol).status)),day(group[0].deadline)];
+    }))}
+    <p class="small">${collect?"While running, the dashboard tries each open company after 18:00 IST once per day per session.":
+      "For automatic evening reviews during the issue windows, start the dashboard with <code>python3 -m stocksml.dashboard --trial</code>."}
+      Grading still needs a verified result source. Other forecasts stay in the regular track record.</p></div>`;
+}
+function contextCard(p){
+  const t=p.context_trial;
+  if(!t)return `<div class="card"><h3>Context comparison</h3><p>This forecast has no saved context prediction. Only new forecasts can enter the comparison.</p></div>`;
+  const description={event:"The 72-hour screen found a consistent direction in recent event headlines.",
+    other:"Headlines were available, but the 72-hour screen found no single direction.",
+    unavailable:"No usable headlines were available. The trial kept the original weights."};
+  const loss=p.score?Math.abs(t.call-p.score.actual)/2:null;
+  const result=loss==null?"Waiting for a verified result.":`Original loss ${fmt(p.score.loss,1)} · Context loss ${fmt(loss,1)}.`;
+  return `<div class="card context-card"><div class="row"><h3>Would similar news conditions change the prediction?</h3>${tag("Experiment","wait")}</div>
+    <p><b>${p.call===t.call?"No.":"Yes."}</b> For ${day(p.target)} the original model predicted <b>${direction(p.call)}</b> and the ${term("context model")} predicted <b>${direction(t.call)}</b>. ${result}</p>
+    <p>${description[t.group]} ${t.group==="unavailable"?"":t.n?
+      `Earlier graded disagreements under matching conditions for this company · ${t.n}. The trial gave that history ${pct(t.mix)} of the weight.`:
+      "No earlier graded disagreements matched, so both models used the same weights."}</p>
+    <details><summary>Compare the saved weights</summary>
+      ${table(["Expert","Original","Context model","Vote"],expertNames.map((name,i)=>[name,pct(p.weights[i]),pct(t.weights[i]),direction(p.votes[i])]))}
+      <p>The trial kept the original votes. It used ${pct(1-t.mix)} of the original weights and ${pct(t.mix)} of the weights learned under matching conditions. Only active votes count. The original forecast stays fixed.</p>
+    </details></div>`;
+}
+function contextLab(demo){
+  if(!demo)return "";
+  return `<div class="card context-lab"><div class="row"><h3>Can the same votes lead to a different prediction?</h3>${tag("Separate fictional exercise")}</div>
+    <p>Business and Market vote Up. News votes Down. In the first quarter, a four-day-old risk headline accompanied an Up result. In the second, a recent risk headline accompanied a Down result. Keep those outcomes fixed and change only the age of the next risk headline.</p>
+    <div class="filters" role="group" aria-label="Age of the next headline">
+      <button data-context="event" aria-pressed="true">One day old</button>
+      <button data-context="other" aria-pressed="false">Four days old</button>
+    </div>
+    <div id="context-result" aria-live="polite">${contextResult(demo,"event")}</div></div>`;
+}
+function contextResult(demo,key){
+  const t=demo[key];
+  return `<p>${key==="event"?"The headline passes the 72-hour screen. News was right in the matching quarter.":"The headline is outside the 72-hour screen. Business and Market were right in the matching quarter."} Both ages qualify for the original seven-day News vote.</p>
+    <div class="signalgrid">${[[demo,"Original model"],[t,"Context model"]].map(([m,title])=>`<div>${title}<b>${direction(m.call)} · ${signed(m.strength,3)}</b>News influence ${pct(m.weights[2])}</div>`).join("")}</div>
+    <p>One graded disagreement matches. The trial blends ${pct(t.mix)} of the weights learned in that situation with ${pct(1-t.mix)} of the original weights. Up requires +0.25 or more. This exercise never changes the ledger.</p>`;
+}
+panel.addEventListener("click",e=>{
+  const b=e.target.closest("[data-context]");
+  if(!b)return;
+  panel.querySelectorAll("[data-context]").forEach(item=>item.setAttribute("aria-pressed",item===b));
+  byId("context-result").innerHTML=contextResult(data.context_demo,b.dataset.context);
+});
 function trialSummary(screen){
   if(!screen?.saved)return "<p class='small'>Earlier forecasts have no saved news trial. They are excluded from this comparison.</p>";
   return `<p class="small"><b>News screen</b> · ${screen.saved} saved · ${screen.graded} graded.
@@ -359,6 +427,7 @@ function comparisons(c){
     Lower loss is better. An exact match costs 0, one step away costs 0.5 and opposite directions cost 1.</p>
     ${stats.reconstructed?`<p class="small">Extra comparisons reconstructed from saved votes · ${stats.reconstructed}. The original calls are unchanged.</p>`:""}
     ${trialSummary(stats.screen)}
+    ${stats.context?`<p><b>Context model · all saved pairs for this company</b></p>${contextStats(stats.context)}`:""}
   </details>`;
 }
 function reference(p){
@@ -428,6 +497,7 @@ function modelLab(r){
         `<p>No saved forecast available for this exercise. Open the learning example to try a fictional one.</p>`}
       <a href="/softmax" target="_blank" rel="noopener">Try the numerical Softmax lab ↗</a>
     </div><div class="card" id="simulation" aria-live="polite">${first?scenarioResult(p,first):"<h3>Waiting for an eligible forecast</h3>"}</div></div>
+    ${contextLab(r.context_demo)}
     <div class="card"><h3>What drives the prediction?</h3>
       <p>${term("Business")} checks year-on-year net margin against ±0.50 pp. ${term("Market")} checks a ±2% change across 20 closing intervals. ${term("News")} checks signals in seven days of headlines.</p>
       <p>The ${term("combined vote")} must reach +0.25 for Up or −0.25 for Down. The actual grade compares the change in owner margin with ±0.50 ${term("pp","percentage points")}. These are different scales.</p>
@@ -490,7 +560,7 @@ function forecastDetails(p){
       <details><summary>What does each rule assume?</summary>
         <p>Business assumes the year-on-year net margin trend continues. Its threshold is 0.50 percentage points (pp). Market uses a 2% threshold over 20 closing intervals. News uses the balance of risk and support in the headlines selected at the time.</p>
         <p>These rules are hypotheses about next quarter’s owner margin. They can all be wrong. A forecast stays fixed even if the live evidence changes.</p></details>
-    </div>${learning}</div></div>`;
+    </div>${learning}</div></div>${contextCard(p)}`;
 }
 function feedback(r){
   const c=r.company, calls=c?.history||[];
@@ -539,7 +609,7 @@ function renderTrack(){
     ${waiting.length?`<p>${ready} of ${waiting.length} pending forecasts have a verified ${term("reference","base and target")}. ${ready<waiting.length?"Check the missing reference quarters below.":"Waiting for target filings."}</p>`:""}
     ${!total("graded")?"<p>Accuracy is unavailable until a real outcome is graded.</p>":""}
     ${entries.length?table(["Company","Last target","Call","Waiting","Correct / graded"],entries.map(c=>[`<button data-symbol="${escapeHTML(c.symbol)}">${escapeHTML(c.symbol)} ↗</button>`,day(c.history[0].target),direction(c.history[0].call),c.pending,c.hits+" / "+c.graded])):`<p>Enter a ticker to save your first eligible forecast. Results will appear here.</p>`}</div>
-    ${entries.map(history).join("")}${sources()}</div>`;
+    ${pilotCard(state?.pilot,state?.collect_pilot)}${entries.map(history).join("")}${sources()}</div>`;
 }
 function draw(){
   byId("research").classList.toggle("active",mode==="research");

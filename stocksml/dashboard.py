@@ -15,7 +15,8 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import webbrowser
 
-from .feedback import ROOT, advance, combine, learn, sign
+from .adaptive import INITIAL
+from .feedback import CONFIG, ROOT, advance, combine, context_forecast, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
 from .ledger import encode
 from .market import Financials, Prices, Quarter, nse_symbol
@@ -55,6 +56,8 @@ def present(view, state, company, demo=False):
                   state=state, effect=persistence(view), quarters=[], coverage=None, stories=[],
                   news_review=news_evidence(feed, view.observed), scenarios=scenarios(company),
                   insight=research(view))
+    if demo:
+        result["context_demo"] = context_example()
     if data:
         year, _, _, prior, latest = _periods(data)
         result.update(name=data.name, scope=data.scope, source=data.source, missing=data.missing,
@@ -76,6 +79,26 @@ def present(view, state, company, demo=False):
                                   signal=x.signal, published=x.published.astimezone(IST))
                              for x in selected(feed.items)]
     return result
+
+
+def context_example():
+    """Separate fictional exercise. Hold all three votes fixed across the two settings."""
+    calls, scores, weights = {}, {}, INITIAL
+    votes = [1, 1, -1]
+
+    def scenario(issued, screen_vote):
+        p = dict(symbol="EXERCISE", issued=issued, weights=weights, votes=votes, config=CONFIG,
+                 news_summary=dict(reviewed=1), screen=dict(vote=screen_vote))
+        return dict(p, context_trial=context_forecast(p, calls, scores))
+
+    for i, (screen_vote, actual) in enumerate(((None, 1), (-1, -1))):
+        calls[i] = scenario(f"2025-{1 + 3*i:02}-23", screen_vote)
+        scores[i] = dict(checked=f"2025-{4 + 3*i:02}-23", actual=actual)
+        _, weights = learn(weights, votes, actual)
+    strength = combine(weights, votes)
+    return dict(weights=weights, strength=strength, call=sign(strength, CONFIG["cutoff"]),
+                event=scenario("2025-07-23", -1)["context_trial"],
+                other=scenario("2025-07-23", None)["context_trial"])
 
 
 def inspect_article(form, now):
@@ -204,9 +227,9 @@ def _is_dashboard(port):
         client.close()
 
 
-def _tracker(ask_key):
+def _tracker(ask_key, trial=False):
     key = getpass("TejHQ results key (hidden) · ").strip() if ask_key else None
-    return Tracker(key=key)
+    return Tracker(key=key, trial=trial)
 
 
 def main():
@@ -214,10 +237,12 @@ def main():
     parser.add_argument("--port", type=int, default=8765, help="Local port (default 8765, 0 picks a free port)")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--check", action="store_true", help="Check tracked outcomes once and exit")
+    parser.add_argument("--trial", action="store_true",
+                        help="Also review missing 2027 pilot companies after 18:00 IST in open windows")
     parser.add_argument("--ask-key", action="store_true", help="Enter a TejHQ results key privately for this session")
     args = parser.parse_args()
     if args.check:
-        state = _tracker(args.ask_key).maintain()
+        state = _tracker(args.ask_key, args.trial).maintain()
         print(encode(state))
         return int(bool(state["warnings"]))
     if not 0 <= args.port <= 65535:
@@ -232,16 +257,16 @@ def main():
             parser.error(f"Port {args.port} is busy and StocksML could not be verified. "
                          "Use python3 -m stocksml.dashboard --port 0 to choose a free port.")
         origin = f"http://127.0.0.1:{args.port}"
-        if args.ask_key:
+        if args.ask_key or args.trial:
             parser.error(f"StocksML is already running at {origin}. "
-                         "Stop the existing dashboard before changing the results key.")
+                         "Stop the existing dashboard before changing the results key or pilot tracking.")
         print(f"StocksML is already running at {origin}. Reusing the existing session.", flush=True)
         if not args.no_browser:
             webbrowser.open(origin)
         return 0
     stop = Event()
     with http:
-        tracker = http.tracker = _tracker(args.ask_key)
+        tracker = http.tracker = _tracker(args.ask_key, args.trial)
         tracker.maintain()
         Thread(target=tracker.poll, args=(stop,), daemon=True).start()
         print("StocksML · " + http.origin + " · Ctrl+C to stop", flush=True)

@@ -11,12 +11,13 @@ from .data import shift_quarter
 from .feedback import DATABASE, INBOX, advance
 from .judgement import IST, lookup
 from .outcomes import provider, reviewed
+from .trial import cohort
 
 
 class Tracker:
     """Poll only registered symbols through an authorised results source."""
 
-    def __init__(self, db=DATABASE, inbox=INBOX, *, key=None, clock=None, source=provider):
+    def __init__(self, db=DATABASE, inbox=INBOX, *, key=None, clock=None, source=provider, trial=False):
         self.db, self.inbox = db, inbox
         self.key = os.environ.get("TEJHQ_API_KEY", "").strip() if key is None else key
         self.clock = clock or (lambda: datetime.now(IST))
@@ -27,6 +28,8 @@ class Tracker:
         self.remote = {}
         self.state = {}
         self.followups = set()
+        self.trial = trial
+        self.attempted = {}
         self.started = self.clock()
         self.inbox.mkdir(parents=True, exist_ok=True)
 
@@ -82,6 +85,7 @@ class Tracker:
                 if not score:
                     self.followups.discard(symbol)
             self.state = dict(companies={k: v for k, v in summary.items() if v["history"]},
+                              pilot=cohort(summary, now), collect_pilot=self.trial,
                               warnings=warnings + list(self.errors.values()), api=bool(self.key),
                               checked=now.isoformat(), failed=bool(warnings))
             if view:
@@ -94,11 +98,18 @@ class Tracker:
         return view, status, company
 
     def maintain(self, reader=lookup):
-        """After a new grade, request one fresh review if the next quarter is open."""
+        """Review after a grade and optionally try open pilot slots once per evening."""
         if self.check()["failed"]:
             return self.state
         with self.lock:
             symbols, self.followups = self.followups, set()
+            now = self.clock().astimezone(IST)
+            if self.trial and now.hour >= 18:
+                for slot in self.state["pilot"]["rows"]:
+                    symbol = slot["symbol"]
+                    if slot["status"] == "Open" and self.attempted.get(symbol) != now.date():
+                        symbols.add(symbol)
+                        self.attempted[symbol] = now.date()
         for symbol in sorted(symbols):
             self.review(symbol, reader)
         return self.state

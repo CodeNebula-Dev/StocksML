@@ -24,6 +24,8 @@ BAND = D("0.50")
 CUTOFF = D("0.25")
 EXPERTS = ("Business", "Market", "News")
 CONTROL_VERSION = "paired-direction-v1"
+CONTEXT_VERSION = "news-context-v1"
+CONTEXT_PRIOR = 4
 PAIR_INITIAL = (D("0.5"), D("0.5"))
 METHODS = ("adaptive", "equal", "no_news", "equal_no_news", "business", "stable")
 CONFIG = dict(version=VERSION, review=REVIEW_VERSION, band_pp=BAND, cutoff=CUTOFF,
@@ -205,6 +207,53 @@ def paired_controls(calls, scores):
     return rows
 
 
+def context_forecast(prediction, calls, scores):
+    """Freeze an experimental reweighting alongside the original decision.
+
+    Called only at issue. Scores are in the ledger's update order, including
+    ties when several filings were checked together before this new decision.
+    """
+    group = ("unavailable" if not prediction["news_summary"]["reviewed"] else
+             "event" if prediction["screen"]["vote"] in (-1, 1) else "other")
+    local, n = INITIAL, 0
+    for target, score in scores.items():
+        past = calls[target]
+        saved = past.get("context_trial", {})
+        if (group == "unavailable" or saved.get("version") != CONTEXT_VERSION
+                or saved.get("group") != group or past["symbol"] != prediction["symbol"]
+                or score["checked"] > prediction["issued"]):
+            continue
+        # Unanimity or a lone expert reveals no difference in their errors.
+        if len({v for v in past["votes"] if v is not None}) < 2:
+            continue
+        _, local = learn(local, past["votes"], score["actual"])
+        n += 1
+    mix = D(n) / (n + CONTEXT_PRIOR)
+    original = tuple(map(D, prediction["weights"]))
+    weights = [w + mix * (u - w) for w, u in zip(original, local)]
+    strength = combine(weights, prediction["votes"])
+    return dict(version=CONTEXT_VERSION, group=group, n=n, prior=CONTEXT_PRIOR, mix=mix,
+                local_weights=local, weights=weights, strength=strength,
+                call=sign(strength, D(prediction["config"]["cutoff"])))
+
+
+def context_summary(rows):
+    """Compare only pairs actually saved together. Rows may span several issuers."""
+    pairs = [(p, score) for p, score in rows
+             if p.get("context_trial", {}).get("version") == CONTEXT_VERSION]
+    graded = [(p, score) for p, score in pairs if score is not None]
+    n = len(graded)
+    losses = [D(abs(p["context_trial"]["call"] - s["actual"])) / 2 for p, s in graded]
+    base = [D(s["loss"]) for _, s in graded]
+    return dict(saved=len(pairs), graded=n, pending=len(pairs)-n,
+                unavailable=sum(p["context_trial"]["group"] == "unavailable" for p, _ in pairs),
+                informed=sum(p["context_trial"]["n"] > 0 for p, _ in graded),
+                changed=sum(p["call"] != p["context_trial"]["call"] for p, _ in graded),
+                hits=losses.count(0), original_hits=base.count(0),
+                loss=sum(losses) / n if n else None, original_loss=sum(base) / n if n else None,
+                difference=(sum(losses) - sum(base)) / n if n else None)
+
+
 def screen_comparison(calls, scores):
     """Compare only calls with a screened prediction saved before the outcome."""
     matched = [k for k in scores if "screen" in calls[k]]
@@ -234,6 +283,7 @@ def comparison(calls, scores, controls):
     for stats in totals.values():
         stats["loss"] = stats["loss"] / n if n else None
     return dict(methods=totals, graded=n, screen=screen_comparison(calls, scores),
+                context=context_summary((p, scores.get(t)) for t, p in calls.items()),
                 news_active=sum(calls[t]["votes"][2] is not None for t in scores),
                 reconstructed=sum("controls" not in p for p in calls.values()))
 
@@ -297,6 +347,8 @@ def _refresh(conn, symbol, now, view):
     controls = paired_controls(calls, scores)
     if new_target:
         calls[new_target]["controls"] = controls[new_target]
+        trial = context_forecast(calls[new_target], calls, scores)
+        calls[new_target]["context_trial"] = json.loads(encode(trial))
         _append(conn, "calls", symbol, new_target, calls[new_target])
     history = [dict(p, controls=controls[t], reconstructed="controls" not in p,
                     explanation=explain(p, facts.get(p["base"])),

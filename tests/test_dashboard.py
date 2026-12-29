@@ -66,6 +66,14 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(self.launch("--check"), 0)
         self.server.assert_not_called()
 
+    def test_pilot_matching_is_explicit_and_requires_a_fresh_process(self):
+        self.tracker.return_value.maintain.return_value = {"warnings": []}
+        self.assertEqual(self.launch("--trial", "--check"), 0)
+        self.tracker.assert_called_once_with(False, True)
+        with self.assertRaises(SystemExit):
+            self.launch("--trial")
+        self.assertIn("pilot tracking", self.output.getvalue())
+
     def test_other_bind_errors_do_not_probe_a_port(self):
         self.server.side_effect = PermissionError(errno.EACCES, "Permission denied")
         with self.assertRaises(PermissionError):

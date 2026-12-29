@@ -15,8 +15,9 @@ We reconstructed 27 scored forecasts from 39 filings across three Indian IT comp
 1. Does measuring an earlier change across a range of thresholds improve the next margin forecast relative to a seasonal rule?
 2. Holding the forecasting rules fixed, does reweighting them after each eligible result reduce future error?
 3. When the financial outcome is delayed, does a screened headline vote improve the combined directional decision on matched company-quarters?
+4. With votes held fixed, does conditioning expert weights on earlier disagreements in similar news conditions reduce directional loss?
 
-The first two questions use a historical replay. The third requires newly recorded calls. The name covers the shared forecasting procedure. Each experiment has its own inputs, target definition and weights.
+The first two questions use a historical replay. The last two require newly recorded calls. The name covers the shared forecasting procedure. Each experiment has its own inputs, target definition and weights.
 
 ## 2 · Data and decision time
 
@@ -119,17 +120,32 @@ For each active vote, remove it in turn and renormalise the remaining active wei
 
 **Validation still required.** Use independent annotations of issuer roles, duplicate events, source claims, monetary units and timing. Measure ranking precision, coverage, conflict handling and impact extraction separately. Any future forecast using these features needs a new version, decision-time capture and a prospective comparison before attributing performance to them.
 
+### 5.2 · Learning from earlier disagreements in similar conditions
+
+We record a second parallel decision, `news-context-v1`. It retains all original votes. The 72-hour screen partitions cases with reviewed titles into those giving a consistent directional event signal and all others. With no usable titles, the experiment copies the primary prediction and excludes this observation from group-specific training.
+
+For each issuer and group, we initialise weights $u$ uniformly. We apply the original delayed update to earlier graded forecasts from this version in check order, restricting to the same issuer and group and requiring at least two distinct active votes. Let $n$ count those forecasts and let $w$ denote the primary weights at issue. We calculate
+
+$$
+w_i^* = w_i + \frac{n}{n+4}(u_i-w_i).
+$$
+
+The constant four limits the initial influence of sparse group histories. It is a design choice. We apply the same active-vote normalisation and decision thresholds to $w^*$. The two histories overlap. When $n=0$ or $w=u$, the two procedures coincide. Observations with tied expert losses can enter if their votes differ. The ledger saves the group, count, blending fraction, weight vectors, combined score and experimental decision before the target outcome. Earlier records receive no reconstructed comparison.
+
+The [2027 pilot protocol](../Docs/15-Context-and-Forward-Pilot.md) selects INFY, TCS and HCLTECH for four calendar quarters. Include the first paired issue from the start of each quarter through 30 calendar days before quarter end, with the result checked within 90 calendar days after quarter end. Earlier eligible history can train both learners. Estimate the mean of context minus primary directional loss over timely pairs, retaining identical predictions and coverage fallbacks. Report the number issued and graded against all 12 planned observations, missing outcomes, disagreements and availability of earlier matching feedback. The pilot measures feasibility. The fictional example verifies the calculation and contributes no performance observations.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
 
-Run the following from the repository root. The first two commands operate on historical data. The third runs synthetic and reproducibility checks. The last previews local outcomes on a temporary copy and never publishes private forecasts.
+Run the following from the repository root. The first two commands operate on historical data. The third runs synthetic and reproducibility checks. The last two preview local outcomes and pilot coverage on temporary copies and never publish private forecasts.
 
 ```sh
 python3 -m stocksml.validation
 python3 -m stocksml.rates
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
+python3 -m stocksml.trial
 ```
 
 The [paper plan](Paper-Plan.md) records the proof obligations, comparisons and remaining literature review. The candidate contribution concerns how threshold sensitivity and delayed feedback are applied and evaluated. Priority and predictive advantage remain open.
