@@ -30,7 +30,8 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 16. Validate on new quarters | [Prospective plan](research/Paper-Plan.md) | Compare rate policies with simple controls on the same eligible observations. Audit missing filings, delays, direction errors and news coverage. | Awaiting outcomes |
 | 17. Extend across sectors | [Matched comparison](reports/Sector-Comparison.md) | Add Sun Pharma and Tata Consumer, extend Reliance and rerun both rate policies. | 76 releases and 208 forecast pairs. Common-start comparison overlaps the full study. |
 | 18. Trace news impact | [Scenario and duration methods](Docs/22-Sectors-and-News-Impact.md) | Estimate delivery scenarios and track changes in subsequent margins. | Four retrospective disclosure examples. Prospective event attribution remains open. |
-| 15. Improve coverage | Verify online history for new issuers and check reporting dates against primary statements | Test a connected results account, verify revisions and add reviewed disclosures where the feed has gaps. | Next data step |
+| 19. Model trends and seasonality | [Methods and examples](Docs/23-Trend-and-Seasonality.md) | Save a separate adaptive estimate. Compare both existing learners, simple controls and trials with each new input disabled. | [Six-company replay](reports/Trend-and-Seasonality.md) complete. New outcomes pending. |
+| 20. Improve coverage | Verify online history for new issuers and check reporting dates against primary statements | Test a connected results account, verify revisions and add reviewed disclosures where the feed has gaps. | Next data step |
 
 ### First automated research experiment
 

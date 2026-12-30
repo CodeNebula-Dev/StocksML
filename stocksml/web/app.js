@@ -73,6 +73,9 @@ const glossary=[
     ["Loss and mean loss","An exact direction costs 0. One step away costs 0.5. Opposite directions cost 1. Mean loss averages these penalties over graded calls. Lower is better."],
     ["Learning rate · η","Controls how strongly an error reduces influence. A larger rate reacts more sharply. The main model uses 1 for direction and 2 for amounts and EPS. A separate trial learns its rate from past errors."],
     ["Variable-rate trial","A second forecast saved at the same time. It learns whether a stronger update would have helped the latest prediction. Each company and target learns separately. Earlier forecasts stay fixed."],
+    ["Trend and seasonality","A separate forecast learns how much to trust the last result, a trend line and last year’s matching quarter adjusted for growth. Its errors update only this trial."],
+    ["Median trend","Fit a line using the middle slope across every pair of quarters. This reduces the influence of a single jump. Extend that line by one quarter."],
+    ["Adjusted seasonal","A seasonal pattern repeats at the same time each year. Start from last year’s matching quarter and add the median change across recent year-apart pairs. One pair gives a first estimate. It cannot establish a regular pattern."],
     ["Softmax and exponential weighting","Multiply each active weight by exp(−rate × loss), then divide by the sum and restore the active weight total. At rate 1 a loss of 1 gives a multiplier near 0.368."],
     ["Recovery share · ρ","After updating, keep 90% of the revised weights and divide the other 10% equally across all rules. This prevents a rule from losing all influence."],
     ["Adaptive and equal weights","Adaptive weights use previous errors. Equal weights give every active rule the same influence, providing a comparison."],
@@ -230,6 +233,7 @@ function epsDetails(p,unit){
     ${Number(s.error)===0?"Exact match.":`The estimate was ${epsMoney(s.absolute.adaptive,3)} ${unit} too ${s.error>0?"high":"low"}.`}</p>
     ${table(["Rule","Estimate","Miss","Before","After"],epsNames.map((name,i)=>[name,epsMoney(p.experts[i],3),
       epsMoney(Math.abs(s.errors[i]),3),pct(p.weights[i]),pct(s.after[i])]))}
+    ${s.patterns?`<p class="small">Trend and seasonality trial predicted ${epsMoney(p.patterns.trial.prediction,3)} ${unit}. Its miss was ${epsMoney(s.patterns.trial.absolute,3)} ${unit}.</p>`:""}
     <small>Graded ${stamp(s.captured)} · ${link(s.source,"Outcome source")} · Weights apply to the next estimate.</small>`;
 }
 function salesNote(r,p){
@@ -259,6 +263,39 @@ function ratePanel(p,pairs,unit,examples){
     <p>The model saves how much a stronger previous update would have moved this prediction. When the result arrives, it increases the rate if that movement would have reduced the miss. It slows down if the movement would have made the miss worse.</p>
     <p>With no useful signal, the rate stays put. The trial keeps it between 0.25 and 4. Both versions update weights independently. Saved predictions stay fixed.</p>
     ${levels?"":"<p>The trial learns from the distance between the combined vote and the actual direction. We grade the final Up, Stable or Down call separately.</p>"}</details></div>`;
+}
+function patternPanel(p,pairs,unit){
+  if(!p)return "";
+  const f=p.patterns;
+  if(!f)return `<div class="card"><h3>${term("Trend and seasonality")}</h3>
+    <p>This prediction predates the trial. The next eligible forecast will include it.</p></div>`;
+  const active=f.votes.reduce((total,x,i)=>total+(x==null?0:Number(f.trial.weights[i])),0);
+  const count=f.changes.length, inputs=[...f.older_inputs,...p.inputs];
+  const value=x=>epsMoney(x,3)+" "+unit;
+  const labels=["Last quarter",term("Median trend"),term("Adjusted seasonal")];
+  const previous=p.score?.patterns?.trial;
+  return `<div class="card pattern-trial">
+    <div class="row"><h3>${term("Trend and seasonality")}</h3>${tag("Comparison only","wait")}</div>
+    <p>${p.score?"Trial predicted":"Trial prediction for"} ${day(p.target)} · <b>${value(f.trial.prediction)}</b>
+      ${previous?" · Miss "+value(previous.absolute):""}</p>
+    <dl class="eps-metrics">${f.votes.map((x,i)=>`<div><dt>${labels[i]}</dt>
+      <dd>${x==null?"Waiting":epsMoney(x,3)}</dd>
+      <small>${x==null?"Needs five quarters":pct(f.trial.weights[i]/active)+" influence"}</small></div>`).join("")}</dl>
+    <p class="small">${count?`${count} year-over-year ${count===1?"change is available. This is an early estimate.":"changes are available."}`:
+      "Four quarters give us a trend. The fifth gives us the first year-over-year change."}
+      Each new result updates these weights separately from the main forecast.</p>
+    <details><summary>How did we get these estimates?</summary>
+      <p>We use ${f.quarters} consecutive reports. The middle slope across pairs is ₹${signed(f.slope,3)} ${unit} per quarter.
+        We draw a line with that slope through the middle of the observations and extend it one quarter.</p>
+      ${count?`<p>Last year’s matching quarter was ${value(f.year_ago)}. We add the middle change from the year-over-year comparisons
+        (${f.changes.map(x=>"₹"+signed(x,3)).join(", ")}). For an even count we average the two middle values.</p>`:""}
+      ${p.config.name==="revenue"?"<p>We set negative trend and seasonal revenue estimates to zero.</p>":""}
+      <p>We divide each active weight by the total active weight, then take the weighted average. Trial learning rate at issue · ${fmt(f.trial.rate,5)}.</p>
+      ${table(["Quarter","Reported","Eligible"],inputs.map(row=>[link(row.source,day(row.period)),epsMoney(row.value,3),day(row.eligible)]))}
+    </details>
+    ${pairs?`<p class="small">Average miss on ${pairs.count} matched ${pairs.count===1?"result":"results"} · Fixed rate <b>${value(pairs.fixed)}</b> · Variable rate <b>${value(pairs.variable)}</b> · Combined <b>${value(pairs.combined)}</b>. Lower is better. The seasonal estimate was active for ${pairs.seasonal_count} of ${pairs.count}.</p>`:
+      '<p class="small">No matched results yet. We compare all three forecasts when the filing arrives.</p>'}
+  </div>`;
 }
 function forecastPanel(r){
   const key=r.measure||"eps", {name,short,unit}=forecastTypes[key];
@@ -311,6 +348,7 @@ function forecastPanel(r){
       <p>Divide each absolute miss by the mean absolute value of the four inputs, using at least ${isEPS?"₹1 per share":"₹1 crore"}. Cap this loss at 1. Multiply each old weight by exp(−2 × loss) and normalise. Share 10% equally across the three rules to keep them in play. An incompatible reporting basis blocks scoring.</p></details>
     </div>
     ${ratePanel(p,e.speed_comparison,unit,e.rate_examples)}
+    ${patternPanel(p,e.pattern_comparison,unit)}
     ${e.graded?`<div class="card eps-mae"><h3>${term("MAE","MAE ·")} · ${e.graded} graded quarter${e.graded===1?"":"s"}</h3>
     <p class="small">Average miss in ₹ ${unit}. Compare lower errors across these same quarters. ${e.excluded} excluded.</p>
     <dl class="eps-metrics">${["adaptive","equal","last","seasonal","mean"].map((k,i)=>`<div><dt>${["Adaptive","Equal",...epsNames][i]}</dt><dd>${epsMoney(e.mae[k],3)}</dd></div>`).join("")}</dl>
@@ -794,11 +832,17 @@ function scenarioResult(p,step){
 function historicalStudy(r){
   const study=r.historical;
   if(!study)return r.issues?.historical?strip(escapeHTML(r.issues.historical),"alert"):"";
-  return `<div class="card historical"><div class="row"><h3>Which learning rate worked better?</h3>${tag("Historical replay","wait")}</div>
+  return `<div class="card historical"><div class="row"><h3>Which forecasts had smaller errors?</h3>${tag("Historical replay","wait")}</div>
     <p>${escapeHTML(r.symbol)} · ${escapeHTML(study.sector)} · ${day(study.first,true)} to ${day(study.end,true)} · ${study.rows[0].n} quarters per measure</p>
-    <p class="small">Average absolute miss. Lower is better within each row. Last repeats the previous quarter. Both models update weights. Only the trial adjusts its learning rate.</p>
-    ${table(["Measure","Last","Fixed rate","Variable rate"],study.rows.map(row=>[
-      escapeHTML(row.label)+"<br><small>"+escapeHTML(row.unit)+"</small>",...[row.last,row.fixed,row.variable].map(x=>Number(x)===Math.min(row.last,row.fixed,row.variable)?`<b>${fmt(x,6)}</b>`:fmt(x,6))]))}
+    <p class="small">Average absolute miss. The lowest error in each row is bold. Last repeats the previous quarter.
+      Fixed and variable rates control how fast the original models learn. Drift extends the average change over the last three steps.</p>
+    ${table(["Measure","Last","Fixed rate","Variable rate","Drift","Trend","Combined"],study.rows.map(row=>{
+      const values=[row.last,row.fixed,row.variable,row.drift,row.trend,row.combined];
+      return [escapeHTML(row.label)+"<br><small>"+escapeHTML(row.unit)+"</small>",
+        ...values.map(x=>Number(x)===Math.min(...values)?`<b>${fmt(x,6)}</b>`:fmt(x,6))];
+    }))}
+    <p class="small">Trend uses the ${term("median trend","Median trend")} alone. Combined learns weights for the last result, trend and ${term("adjusted seasonal","Adjusted seasonal")} estimate.
+      The seasonal estimate was available in ${study.rows[0].seasonal_count} of ${study.rows[0].n} quarters per measure.</p>
     <small>Replayed with archived statements. Margin is a numerical estimate without historical headlines. These results stay outside your live track record.</small></div>`;
 }
 function modelLab(r){

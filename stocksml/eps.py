@@ -116,6 +116,12 @@ def describe(summary, key=None):
         lines.append(f"{label} · {call['target']} · ₹{D(call['prediction']):,.2f} {unit}")
         if "trend" in call:
             lines.append(f"Trend benchmark · ₹{D(call['trend']):,.2f} {unit} · comparison only")
+        if "patterns" in call:
+            trial = call["patterns"]
+            _, trend, seasonal = trial["votes"]
+            value = f"₹{D(seasonal):,.2f}" if seasonal is not None else "needs five quarters"
+            lines.append(f"Trend and seasonality trial · ₹{D(trial['trial']['prediction']):,.2f} {unit} · "
+                         f"trend ₹{D(trend):,.2f} · adjusted seasonal {value} · comparison only")
         lines.append(" / ".join(f"{name} ₹{D(v):.2f} ({D(w):.1%})" for name, v, w in zip(
             ("Last", "Year ago", "Mean"), call["experts"], call["weights"])))
         if "learning_effect" in call:
@@ -123,6 +129,10 @@ def describe(summary, key=None):
                          f"₹{D(call['learning_effect']):+.3f} {unit}.")
     if summary["graded"]:
         lines.append(f"{summary['graded']} graded · MAE ₹{summary['mae']['adaptive']:.3f} {unit}")
+    paired = summary.get("pattern_comparison")
+    if paired:
+        lines.append(f"{paired['count']} matched · fixed MAE ₹{paired['fixed']:.3f} · "
+                     f"variable ₹{paired['variable']:.3f} · trend and seasonality ₹{paired['combined']:.3f}")
     return "\n".join(lines)
 
 

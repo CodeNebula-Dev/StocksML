@@ -4,9 +4,9 @@ from datetime import date
 from decimal import Decimal as D
 from functools import lru_cache
 
-from . import adaptive, amounts, eps, events
+from . import adaptive, amounts, eps, events, patterns
 from .comparison import STUDY
-from .data import shift_quarter
+from .data import margin, shift_quarter
 from .speed_study import level_pairs, margin_pairs, metrics
 
 SECTORS = {"INFY": "IT services", "TCS": "IT services", "HCLTECH": "IT services",
@@ -16,6 +16,29 @@ END = "2026-09-30"
 CUTOFF = date(2026, 11, 30)
 TARGETS = [(spec.name, name, unit) for spec, name, unit in STUDY] + [
     ("margin", "Owner margin", "percentage points")]
+
+
+def _margin_trials(pairs, disclosures):
+    """Replay the numerical margin challenger at the archived forecast dates."""
+    lookup = {(r["symbol"], r["quarter_end"]): r for r in disclosures}
+    states = {}
+    for pair in pairs:
+        symbol, target = pair["symbol"], pair["target"]
+        previous = states.get(symbol)
+        if previous and previous["grade"] > pair["issue"]:
+            raise ValueError("The preceding margin result is still unknown.")
+        history = []
+        for lag in range(1, patterns.WINDOW + 1):
+            row = lookup.get((symbol, shift_quarter(target, -lag)))
+            if not row or row["eligible_on"] > pair["issue"]:
+                break
+            history.append(margin(row))
+        if not history or history[0] != pair["last"]:
+            raise ValueError("Margin windows disagree.")
+        call = patterns.issue(history[::-1], adaptive.CAP, adaptive.RATE, adaptive.SHARE,
+                              previous["score"] if previous else None)
+        states[symbol] = dict(grade=pair["grade"], score=patterns.settle(call, pair["actual"]))
+        yield dict(pair, patterns=call)
 
 
 def sample(common=False):
@@ -36,10 +59,19 @@ def sample(common=False):
         for spec, _, _ in STUDY:
             inputs = earnings if spec == eps.EPS else amounts.observations(spec, symbol, rows)
             runs[spec.name, symbol] = eps.replay(inputs, spec)
-    pairs = [*level_pairs(runs), *margin_pairs(adaptive.replay(disclosures))]
+    margins = margin_pairs(adaptive.replay(disclosures))
+    pairs = [*level_pairs(runs), *_margin_trials(margins, disclosures)]
     if (len(pairs) != len(expected) or {(p["symbol"], p["name"], p["target"]) for p in pairs} != expected
             or any(not p["issue"] < p["target"] < p["grade"] <= CUTOFF.isoformat() for p in pairs)):
         raise ValueError("Unmatched or mistimed quarterly forecast.")
+    for p in pairs:
+        call = p["patterns"]
+        last, trend, seasonal = call["votes"]
+        year = D(call["year_ago"])
+        if D(last) != p["last"]:
+            raise ValueError("Different starting values in a matched comparison.")
+        p.update(year=year, drift=p["last"] + (p["last"] - year)/3, trend=D(trend),
+                 seasonal=None if seasonal is None else D(seasonal), combined=D(call["trial"]["prediction"]))
     return pairs
 
 
@@ -56,7 +88,10 @@ def dashboard_results():
         rows = []
         for name, label, unit in TARGETS:
             subset = [p for p in pairs if p["symbol"] == symbol and p["name"] == name]
-            rows.append(dict(label=label, unit=unit, last=mean_error(subset, "last"), **metrics(subset)))
+            rows.append(dict(label=label, unit=unit, last=mean_error(subset, "last"),
+                             drift=mean_error(subset, "drift"), combined=mean_error(subset, "combined"),
+                             trend=mean_error(subset, "trend"),
+                             seasonal_count=sum(p["seasonal"] is not None for p in subset), **metrics(subset)))
         output[symbol] = dict(sector=sector, first=min(p["target"] for p in pairs if p["symbol"] == symbol),
                               end=END, rows=rows)
     return output

@@ -10,6 +10,8 @@ Can the persistence of a profitability change and the past errors of forecasting
 
 We reconstructed 27 scored forecasts from 39 filings across three Indian IT companies. Adaptive weighting and equal weighting both predicted the direction correctly in 21 cases. Mean absolute errors were 1.2323 and 1.2339 percentage points (pp), respectively. A simple four-quarter mean had a lower error of 1.1040 pp. A separate prospective experiment records directional predictions from business, market and headline signals. The historical sample contains no headline features. We report no prospective accuracy estimate. A secondary historical study examines three quarterly levels on 33 company-quarters. Adaptive weights reduced revenue error relative to equal weights, yet a single rule achieved lower pooled error for each target.
 
+An exploratory extension compared trend and seasonality across six companies. On 52 company-quarters the combined forecast reduced operating revenue error against both adaptive benchmarks. Simple drift performed better in aggregate. Removing the seasonal vote reduced error for three of four measures on matched dates.
+
 ## 1 · Research questions
 
 1. Does measuring an earlier change across a range of thresholds improve the next margin forecast relative to a seasonal rule?
@@ -213,6 +215,16 @@ The [methods appendix](../Docs/22-Sectors-and-News-Impact.md) describes two dist
 
 For four retrospectively reviewed disclosures, we followed $G_t=100(P_t/R_t-P_{t-4}/R_{t-4})$, with $P$ denoting profit attributable to owners. An opposite material gap or two successive readings inside ±0.50 percentage points closed the episode. The initial direction reversed for Infosys, Reliance and Sun Pharma. Tata Consumer remained unresolved through September 2026. At ±1.00 points, Reliance and Tata Consumer instead met the fade criterion. The estimand is persistence of a company-wide change. Identifying an event-specific causal effect would require additional assumptions and controls.
 
+### 5.7 · Trend, annual differences and delayed feedback
+
+On the same six issuers, we tested an independently trained three-rule ensemble. With $n$ consecutive observations indexed from zero and $4\le n\le8$, we combined $y_{n-1}$, a one-step [Theil–Sen trend](https://www.tandfonline.com/doi/abs/10.1080/01621459.1968.10480934) and $y_{n-4}+\operatorname{median}_{4\le i<n}(y_i-y_{i-4})$. The third rule is inactive until $n=5$. We dated all inputs by filing eligibility, used the existing variable-rate update, and retained the original forecasts for paired evaluation. The [methods appendix](../Docs/23-Trend-and-Seasonality.md) gives the intercept, active-weight normalisation, derivative and worked examples.
+
+In the [full replay](../reports/Trend-and-Seasonality.md), operating revenue MAE in ₹ crore was 4,060.89 at fixed rate, 4,060.54 at variable rate and 2,216.95 for the new ensemble. The new ensemble beat both existing learners on 47 of 52 forecasts and had smaller average errors at every issuer. Simple endpoint drift achieved 1,546.21. Combined EPS MAE fell to ₹1.5459 per share from ₹1.5897 at variable rate. That advantage disappeared when all histories started in December 2024. Combined owner-profit and owner-margin errors were higher in both replays.
+
+The revenue ranking depended on the weighting convention. Averaging issuer-level percentage changes in MAE relative to fixed rate gave reductions of 54.76% for the median trend, 52.21% for the ensemble and 48.59% for drift. This measure gives each issuer equal weight, though small denominators can inflate relative differences.
+
+To isolate the seasonal contribution, we disabled that vote throughout a fresh replay. On the 46 eligible company-quarters, adding the seasonal vote changed MAE from 1.4822 to 1.5107 for EPS, 2,107.63 to 2,236.80 for revenue, 658.52 to 648.16 for owner profit and 1.3518 to 1.4638 for owner margin in their respective units. The only improvement was for owner profit. The three new rules reuse established estimators and online updates. These development results motivate a prospective comparison.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
@@ -226,6 +238,7 @@ python3 -m stocksml.eps
 python3 -m stocksml.comparison
 python3 -m stocksml.speed_study
 python3 -m stocksml.sectors
+python3 -m stocksml.season_study
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

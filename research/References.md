@@ -2,11 +2,19 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 125 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 128 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
 **Start with three readings.** Read Fama and French for the business question, Bakhirkin and co-authors for the mathematical overlap, then Kundu and Banerjee for the Indian disclosure setting.
+
+## Trend and seasonality
+
+| Key | Source | Use in the [quarterly forecast trial](../Docs/23-Trend-and-Seasonality.md) |
+| --- | --- | --- |
+| `Sen1968` | [Sen (1968), Estimates of the Regression Coefficient Based on Kendall’s Tau](https://www.tandfonline.com/doi/abs/10.1080/01621459.1968.10480934) | Median of pairwise slopes. The eight-quarter cap and one-step extrapolation are study choices. |
+| `SciPyTheilSlopes` | [SciPy documentation for theilslopes](https://docs.scipy.org/doc/scipy-1.11.2/reference/generated/scipy.stats.theilslopes.html) | Specifies the joint intercept convention. The code uses standard-library decimal calculations. |
+| `HyndmanAthanasopoulos2021` | [Forecasting principles and practice, chapter 5](https://otexts.com/fpp3/toolbox.html) | Naïve, seasonal naïve and drift controls, forecast errors and evaluation at successive forecast origins. |
 
 ## 1 · Closest algorithmic work
 

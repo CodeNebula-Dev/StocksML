@@ -34,6 +34,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [20 · Live results and trend](20-Live-Results-and-Trend.md) | Which numbers are reported, predicted or previews? | Refresh INFY, compare sales with filed revenue and calculate a trend benchmark. |
 | [21 · Adaptive learning rates](21-Adaptive-Learning-Rates.md) | Would learning faster last time have helped this prediction? | Try two possible EPS outcomes, derive the rate update and compare both models on 126 matched forecasts. |
 | [22 · Sectors and news impact](22-Sectors-and-News-Impact.md) | Does the learning rate transfer across businesses? How long did the margin shift last? | Compare six issuers, allocate an order across months and follow four real disclosures. |
+| [23 · Trend and seasonality](23-Trend-and-Seasonality.md) | Does the same quarter last year help after adjusting for growth? | Fit a median trend, calculate a seasonal estimate and compare both existing models across six companies. |
 
 ## What actually runs
 

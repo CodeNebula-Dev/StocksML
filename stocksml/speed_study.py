@@ -19,7 +19,7 @@ def level_pairs(runs=None):
             yield dict(name=name, symbol=symbol, target=call["target"], issue=call["captured"][:10],
                        grade=score["eligible"], fixed=D(call["prediction"]), variable=D(trial["prediction"]),
                        actual=D(score["actual"]), before=D(trial["rate"]), after=D(score["speed"]["rate"]),
-                       last=D(call["experts"][0]), equal=D(call["equal"]))
+                       last=D(call["experts"][0]), equal=D(call["equal"]), patterns=call.get("patterns"))
 
 
 def margin_pairs(events=None):

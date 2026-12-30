@@ -56,6 +56,8 @@ News gains influence because it called the decline correctly. **With the same vo
 
 **Does this transfer across sectors?** The [six-company study](Docs/22-Sectors-and-News-Impact.md) compares both learning rates and simple controls across IT services, pharmaceuticals, consumer goods and a diversified business. The [full results](reports/Sector-Comparison.md) include 76 releases, 208 matched forecasts and four reviewed events. On this sample, repeating the latest revenue was more accurate than either weighted model.
 
+**Do trends and seasonality help?** Open **Forecasts → Trend and seasonality** for a separate estimate that learns from the last result, a fitted trend and the matching quarter adjusted for annual change. On the [same 208 historical forecasts](reports/Trend-and-Seasonality.md), it reduced revenue error against both learners at all six companies. Simple drift still had the smallest pooled revenue error. The [maths and examples](Docs/23-Trend-and-Seasonality.md) show where the seasonal estimate helped and where it hurt. Run `python3 -m stocksml.season_study` to reproduce the comparison offline. The main forecast stays unchanged.
+
 ## 5. How does everything connect?
 
 ```mermaid

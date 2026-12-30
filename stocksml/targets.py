@@ -9,7 +9,7 @@ from pathlib import Path
 import sqlite3
 
 from .adaptive import blend, INITIAL
-from . import speed
+from . import patterns, speed
 from .data import shift_quarter
 from .learn import IST, last_cutoff
 from .ledger import encode
@@ -75,6 +75,8 @@ def evaluate(spec, call, actual):
         result["trend_absolute"] = abs(D(call["trend"]) - actual)
     if "speed" in call:
         result["speed"] = speed.settle(call["speed"], actual, D(call["scale"]), losses, spec.share)
+    if "patterns" in call:
+        result["patterns"] = patterns.settle(call["patterns"], actual)
     return result
 
 
@@ -207,6 +209,13 @@ def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=
             estimate = predict(spec, [D(f["value"]) for f in inputs], weights)
             if speed.LOW <= spec.rate <= speed.HIGH:
                 estimate["speed"] = speed.issue(estimate["experts"], weights, spec.rate, previous_speed)
+                older = patterns.older_inputs(facts, inputs, isin)
+                previous_trial = None
+                if latest in scores and previous_speed:
+                    previous_trial = scores[latest].get("patterns")
+                trial = patterns.issue([f["value"] for f in older + inputs], estimate["scale"],
+                                       spec.rate, spec.share, previous_trial, revenue=spec.name == "revenue")
+                estimate["patterns"] = dict(trial, older_inputs=older)
             if compare_trend:
                 # A separate control frozen at issue. Never feeds the three learned weights.
                 current, year_ago, _ = estimate["experts"]
@@ -236,4 +245,4 @@ def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=
         return dict(symbol=symbol, target=spec.name, unit=spec.unit, history=history, weights=weights,
                     graded=n, excluded=len(scores)-n, pending=len(calls)-len(scores), mae=mae,
                     note=note, missing=missing, latest=facts.get(latest), trend_comparison=comparison,
-                    speed_comparison=speed.comparison(graded))
+                    speed_comparison=speed.comparison(graded), pattern_comparison=patterns.comparison(graded))
