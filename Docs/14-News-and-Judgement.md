@@ -4,6 +4,8 @@
 
 A company can report rising profit while facing a new tax demand. StocksML shows the trend, the reported risk, the scale of the exposure when it can be measured, and what a later filing would need to show. The current review can change as evidence arrives. The forecast used for grading stays frozen.
 
+The [sector study and news impact guide](22-Sectors-and-News-Impact.md) adds explicit delivery schedules, charge scenarios and later margin readings for four reviewed events. Filter `headline-v3` also recognises shortened names for Sun Pharma and Tata Consumer and excludes Sun Pharma Advanced Research. The timing and amount scenarios remain separate from the news vote.
+
 ## 1. Read the News label
 
 | Label | Meaning for the recorded forecast |

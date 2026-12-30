@@ -28,6 +28,8 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 14. Evaluate the revenue benchmark | Proposed 2027 comparison for INFY, TCS and HCLTECH | Compare all six estimates on the same eligible quarters. Report missing coverage and disagreements. | Awaiting prospective outcomes |
 | 15. Learn the rate of adaptation | [One-step rate update](Docs/21-Adaptive-Learning-Rates.md) | Save a second prediction and learn its rate by company and target. | [126 historical comparisons](reports/Adaptive-Rates.md) completed. Prospective trial enabled on new eligible forecasts. |
 | 16. Validate on new quarters | [Prospective plan](research/Paper-Plan.md) | Compare rate policies with simple controls on the same eligible observations. Audit missing filings, delays, direction errors and news coverage. | Awaiting outcomes |
+| 17. Extend across sectors | [Matched comparison](reports/Sector-Comparison.md) | Add Sun Pharma and Tata Consumer, extend Reliance and rerun both rate policies. | 76 releases and 208 forecast pairs. Common-start comparison overlaps the full study. |
+| 18. Trace news impact | [Scenario and duration methods](Docs/22-Sectors-and-News-Impact.md) | Estimate delivery scenarios and track changes in subsequent margins. | Four retrospective disclosure examples. Prospective event attribution remains open. |
 | 15. Improve coverage | Verify online history for new issuers and check reporting dates against primary statements | Test a connected results account, verify revisions and add reviewed disclosures where the feed has gaps. | Next data step |
 
 ### First automated research experiment

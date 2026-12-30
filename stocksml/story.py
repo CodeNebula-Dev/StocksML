@@ -7,13 +7,15 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from .events import scenario
 from .news import (CHECKS, OTHER, QUALIFIER, SCREEN_HOURS, UNCERTAIN, WINDOW,
                    _matches, _words, classify, names_for)
 
 ARTICLES = Path(__file__).resolve().parents[1] / "data" / "private" / "articles"
 MAX_BYTES = 256 * 1024
 ISSUERS = {"INFY": "infosys.com", "HCLTECH": "hcltech.com", "TCS": "tcs.com",
-           "RELIANCE": "ril.com", "M&M": "mahindra.com"}
+           "RELIANCE": "ril.com", "M&M": "mahindra.com", "SUNPHARMA": "sunpharma.com",
+           "TATACONSUM": "tataconsumer.com"}
 EXCHANGES = {"nseindia.com", "nsearchives.nseindia.com", "archives.nseindia.com", "bseindia.com"}
 SHORT = re.compile(r"\b(?:today|tomorrow|this (?:week|month|quarter)|next (?:week|month|quarter)|"
                    r"short[- ]term|immediately|within (?:a|one|1) quarter)\b", re.I)
@@ -93,6 +95,8 @@ def estimate(sentences, signal, revenue, aliases):
     if classify(sentence, aliases)[1] != signal or not _matches(sentence[:match.start()], aliases):
         return dict(reason="The amount may belong to a different party.")
     if (AMOUNT_WORDS.search(sentence) or QUALIFIER.search(sentence) or UNCERTAIN.search(sentence)
+            or re.search(r"\b(?:per (?:month|year|quarter|annum)|annual(?:ly)?|each year|"
+                         r"monthly|yearly|consortium|jointly|shared with|bid value)\b", sentence, re.I)
             or re.search(r"\b(?:billion|million|crores?|lakhs?|cr)\b\s*(?:to|[-–])", sentence, re.I)
             or len(re.findall(r"₹|\b(?:INR|Rs)\b", sentence, re.I)) != 1):
         return dict(reason="Amount, status or attribution is uncertain.")
@@ -114,8 +118,11 @@ def estimate(sentences, signal, revenue, aliases):
                 f"owner margin would fall by {scale:.4f} pp. Payment and accounting treatment are unknown.")
     else:
         note = "Order value is a sales opportunity. Delivery, recognition and costs determine eventual profit."
-    return dict(kind="cost" if cost else "order", amount_cr=amount, scale_pct=scale,
-                reason=f"₹{amount:,f} crore equals {scale:.4f}% of the latest quarter’s revenue. {note}")
+    kind = "cost" if cost else "order"
+    projection = scenario(kind, amount, revenue, sentence)
+    return dict(kind=kind, amount_cr=amount, scale_pct=scale, **projection,
+                reason=f"₹{amount:,f} crore equals {scale:.4f}% of the latest quarter’s revenue. "
+                       f"{note} {projection['timing']}")
 
 
 def analyse(symbol, name, text, source, published, now, revenue, *, full=False):
@@ -143,6 +150,9 @@ def analyse(symbol, name, text, source, published, now, revenue, *, full=False):
         signal = "Context"
     topics = list(dict.fromkeys(topic for topic, _ in labels if topic != "Context"))
     timing = horizon(" ".join(related))
+    impact = estimate(related, signal, revenue, aliases)
+    if impact.get("duration") and timing == "Timing unclear":
+        timing = horizon(f"{impact['duration']} months")
     factors = {"Company named": 25 if related else 0, "Recognised business event": 25 if topics else 0,
                "Clear directional cue": 25 if signal in {"Risk to check", "Potential support"} else 0,
                "Published within 72 hours": 15 if timedelta(0) <= now - published <= timedelta(hours=SCREEN_HOURS) else 0,
@@ -150,7 +160,7 @@ def analyse(symbol, name, text, source, published, now, revenue, *, full=False):
     return dict(mode="Article" if full else "Headline", signal=signal, topics=topics,
                 sentences=len(lines), matched=len(related), relevance=sum(factors.values()), factors=factors,
                 source=provenance(symbol, source, text), horizon=timing, published=published,
-                impact=estimate(related, signal, revenue, aliases), check=CHECKS[topics[0] if topics else "Context"],
+                impact=impact, check=CHECKS[topics[0] if topics else "Context"],
                 caution="Possible dispute, resolution or attribution issue. Check the latest disclosure." if caveat else "")
 
 

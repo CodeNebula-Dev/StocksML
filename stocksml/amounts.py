@@ -18,7 +18,8 @@ BASIS = "Consolidated Ind AS · INR crore"
 CRORE = D(10000000)
 # The original margin files predate the ISIN column in the EPS register.
 ISSUERS = {"INFY": "INE009A01021", "TCS": "INE467B01029",
-           "HCLTECH": "INE860A01027", "RELIANCE": "INE002A01018"}
+           "HCLTECH": "INE860A01027", "RELIANCE": "INE002A01018",
+           "SUNPHARMA": "INE044A01036", "TATACONSUM": "INE192A01025"}
 
 
 def archives(cutoff, inbox=None, *, symbol=None):

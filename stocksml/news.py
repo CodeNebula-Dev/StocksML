@@ -10,8 +10,9 @@ import xml.etree.ElementTree as ET
 from .market import Unavailable, fetch
 
 WINDOW = timedelta(days=7)
-HEADLINE_VERSION = "headline-v2"
+HEADLINE_VERSION = "headline-v3"
 ALIASES = {
+    "SUNPHARMA": ("Sun Pharma",), "TATACONSUM": ("Tata Consumer",),
     "TCS": ("TCS",), "HCLTECH": ("HCLTech", "HCL Tech"), "RELIANCE": ("RIL",),
     "LT": ("L&T",), "M&M": ("M&M",), "SBIN": ("SBI",), "ITC": ("ITC",),
     "HINDUNILVR": ("HUL",), "BHARTIARTL": ("Airtel",), "WIPRO": ("Wipro",),
@@ -55,6 +56,7 @@ RISK = re.compile(SUBJECT + r"(?:(?:faces |gets |receives |under |hit by |served
 SUPPORT = re.compile(SUBJECT + r"(?:(?:wins?|won|bags?|bagged|secures?|secured|lands?|landed)\b.{0,55}\b(?:orders?|contracts?|deals?|mandate)|"
                      r"raises? guidance|" + INCREASE.pattern + r")\b")
 OTHER = {
+    "SUNPHARMA": r"\bsun pharma(?:ceutical)? advanced research\b",
     "M&M": r"(?:mahindra and mahindra|m and m) (?:financial|finance)|"
            r"\b(?:cand(?:y|ies)|chocolates?|mars wrigley|hackettstown|peanuts?|confectionery|snacks?)\b",
     "SBIN": r"sbi (?:life|cards?|mutual|general)|sbi mf",

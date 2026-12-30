@@ -291,7 +291,7 @@ def _safe(text):
     return re.sub(r"([\\`*_{}\[\]<>|])", r"\\\1", text)
 
 
-def render(view):
+def render(view, *, cases=None):
     data, market, feed = view.financials, view.prices, view.news
     insight = research(view)
     metrics = insight["parameters"]
@@ -404,6 +404,20 @@ def render(view):
             lines.append(f"{i}. {row['signal']} · {_story_line(row)}")
         if view.issues.get("articles"):
             lines.append(view.issues["articles"])
+    if cases is None and data and not data.financing and data.bank is None:
+        from .amounts import archives
+        from .events import follow_all
+        from .learn import last_cutoff
+        cutoff = last_cutoff(view.observed)
+        cases = follow_all(archives(cutoff, symbol=view.symbol), cutoff.isoformat(), symbol=view.symbol)
+    for case in cases or ():
+        lines += ["", "## Reviewed event · " + case["event"], "",
+                  f"[{case['period']}]({case['source']}) · ₹{case['signed_cr']:+,.2f} crore · "
+                  f"{case['scale_pct']:+.3f}% of operating revenue.",
+                  f"{case['material']} material quarter(s) in the initial direction · {case['status']}.",
+                  "Year-on-year owner-margin gaps include all business changes. Attribution is unknown."]
+        for p in case["path"]:
+            lines.append(f"- {p['period']} · {p['gap']:+.3f} pp · {p['status']}")
     lines += ["", "Personal research snapshot. No price target or trade instruction. "
                   "Tracked calls require independent owner results for grading."]
     return "\n".join(lines)
@@ -411,5 +425,12 @@ def render(view):
 
 def _story_line(row):
     source = row["source"]
+    impact = row["impact"]
+    extra = ""
+    if impact.get("schedule"):
+        extra = " Even delivery by quarter (₹ crore, 50% / 100% fulfilled) · " + ", ".join(
+            f"Q{q['quarter']} {q['half_cr']:.2f} / {q['full_cr']:.2f}" for q in impact["schedule"])
+    elif "half_pp" in impact:
+        extra = f" Half recognised at unchanged sales would move margin by {impact['half_pp']:.4f} pp."
     return (f"Relevance {row['relevance']}/100 · {source['label']} {source['host']} · "
-            f"{row['horizon']}. {row['caution']} {row['impact']['reason']}").strip()
+            f"{row['horizon']}. {row['caution']} {impact['reason']}{extra}").strip()

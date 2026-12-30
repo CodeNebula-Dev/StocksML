@@ -33,7 +33,9 @@ const glossary=[
     ["Relevance score","A checklist out of 100 for deciding what to read first. A higher score means more company and timing clues. It gives no probability that the story is true."],
     ["Source assessment","The stated publisher domain may match a company or an exchange. A matching label is a lead to verify. StocksML cannot authenticate text or confirm the publisher’s accuracy."],
     ["Impact scenario","Compare one directly linked INR amount with recent quarterly revenue. A possible cost can be stress-tested against owner margin. Order value is not profit."],
-    ["Time horizon","Short term means up to one quarter. Long term means beyond one quarter. These labels describe explicit timing clues in company-specific text. Duration of the actual effect remains unknown."],
+    ["Time horizon","Timing words describe the disclosure. An explicit order term supports a delivery scenario. A tax deadline alone cannot establish the length of the financial impact."],
+    ["Material quarter","In the event review, owner margin moved by more than 0.50 percentage points from the same quarter a year earlier, in the original direction. Two small readings close the episode. A material reversal closes it immediately."],
+    ["Equivalent gap","The change in owner margin compared with the same quarter a year ago, applied to current sales. It reflects all changes in the business. It cannot isolate a single event."],
     ["Active influence","A rule’s weight divided by the total weight of rules that voted. An abstaining rule contributes nothing to this call."],
     ["Retained, excluded and duplicate","Retained headlines passed the filters. Excluded entries failed checks such as timing, identity or relevance. Duplicate reports are grouped so repetition has less influence."],
     ["Selected headlines","Up to six retained titles. The latest two come first, then directional signals and other topics. Filters change only what you see."],
@@ -376,6 +378,34 @@ function chart(r){
       <text x="${x}" y="175" text-anchor="middle">${day(q[i].end,true)}</text>`).join("")}</svg>
     <p class="small">${isBank(r)?"This chart shows net profit per ₹100 of reported revenue. See Parameters for net interest margin.":r.effect?`The original margin shift since ${day(r.effect.reference)} remains open for <b>${pct(r.effect.fraction)}</b> of the tested tolerances. This measures rule sensitivity.`:"Persistence requires four usable consecutive quarters in a comparable business."}</p></div>`;
 }
+function impactScenario(x){
+  if(x.schedule)return `<details class="delivery"><summary>Explore ${x.duration} months of possible deliveries</summary>
+    <p>Assume even delivery from the start of work. Each row covers up to three months. The columns show sales under two fulfilment assumptions.</p>
+    ${table(["From start","50% filled","100% filled","Full / sales"],x.schedule.map(q=>[
+      "Q"+q.quarter+" · "+q.months+" mo",epsMoney(q.half_cr),epsMoney(q.full_cr),fmt(q.sales_pct,3)+"%"]))}
+    <small>₹ crore · Percentages use the latest quarter’s revenue. Start date, margins and payment terms need confirmation.</small></details>`;
+  if(x.half_pp!=null)return `<details><summary>What if part of the charge hits profit?</summary>
+    <p>Assume unchanged sales and a direct reduction in profit for owners. The three cases are hypothetical.</p>
+    ${table(["Share recognised","Cost (₹ crore)","Margin change"],[[0,0],[50,x.half_pp],[100,x.full_pp]].map(([f,pp])=>
+      [f+"%",epsMoney(Number(x.amount_cr)*f/100),signed(pp,4)+" pp"]))}</details>`;
+  return "";
+}
+function eventHistory(c){
+  const max=Math.max(...c.path.map(p=>Math.abs(Number(p.gap))),0.01);
+  return `<div class="card event-history">
+    <div class="row"><div class="eyebrow">Reviewed disclosure · ${day(c.period)}</div>${tag(c.status,"wait")}</div>
+    <h3>${link(c.source,c.event)}</h3>
+    <p>Reported item · <b>${epsMoney(c.signed_cr)} crore</b> (${signed(c.scale_pct,3)}% of that quarter’s operating revenue).</p>
+    <p>How long did the margin change last? <b>${c.material} ${term("material quarter","Material quarter")}${c.material===1?"":"s"}</b> in the initial direction.${c.status==="Still open"?" The final duration is unknown.":""}</p>
+    ${!c.aligned?"<p>The initial movement does not support attributing the change to this item alone.</p>":""}
+    <p class="small">Owner margin vs the same quarter last year · percentage points</p>
+    ${c.path.map(p=>`<div class="gaprow"><span>${day(p.period,true)}</span><span class="gapbar" aria-hidden="true"><i style="width:${50*Math.abs(Number(p.gap))/max}%;${Number(p.gap)<0?"right:50%;background:#a65436":"left:50%"}"></i></span><b>${signed(p.gap,3)}</b><small>${escapeHTML(p.status)}</small></div>`).join("")}
+    <p class="small">Other changes in the business affect these results. The chart cannot tell us how much this item caused.</p>
+    <details><summary>Check the dates and calculations</summary>
+      <p>Two consecutive readings inside ±${fmt(c.band)} pp confirm a fade. One reading beyond the opposite boundary ends the run. A missing quarter leaves the outcome unresolved.</p>
+      ${table(["Quarter","Eligible",term("Equivalent gap")+" (₹ crore)"],c.path.map(p=>[link(p.source,day(p.period)),day(p.eligible),epsMoney(p.gap_cr)]))}
+    </details></div>`;
+}
 function evidenceCard(a){
   const source=a.source;
   const points=Object.entries(a.factors).filter(([,value])=>value>0).map(([key,value])=>`${escapeHTML(key)} +${value}`);
@@ -384,6 +414,7 @@ function evidenceCard(a){
     <span>${escapeHTML(source.label)}</span><span>${escapeHTML(a.horizon)}</span></div>
     ${a.caution?`<p class="down">${escapeHTML(a.caution)}</p>`:""}
     <p><b>${term("Impact scenario")}</b> · ${escapeHTML(a.impact.reason)}</p>
+    ${impactScenario(a.impact)}
     <details><summary>Check the source and score</summary>
       <p><b>${term("Source assessment")}</b> · ${escapeHTML(source.host||"Domain unavailable")}. ${escapeHTML(source.reason)} The stated source has not been authenticated.</p>
       <p>${points.join(" · ")}. The score helps prioritise reading. It never changes a vote.</p>
@@ -456,7 +487,8 @@ function articleNote(r){
 function stories(r,limit=6){
   const feed=r.coverage;
   const audit=r.news_review, full=limit===6&&!!audit;
-  return `<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","Review evidence"):link(feed?.source,"Search source")}</div>
+  const cases=full&&!isBank(r)?r.state?.event_cases?.[r.symbol]||[]:[];
+  return `${cases.map(eventHistory).join("")}<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","Review evidence"):link(feed?.source,"Search source")}</div>
   ${full&&isBank(r)?`<p>News provides context for this bank. No headline vote is used.</p>${coverageLine(audit.summary)}`:full?`<div class="signalgrid">
     <div><small>Current review · 7 days</small><b>${newsStatus(audit)}</b>${escapeHTML(audit.summary?.reason||"Risk and support in the selected headlines")}</div>
     <div><small>${term("News screen")} · ${audit.hours} hours</small><b>${direction(audit.trial)}</b>${escapeHTML(audit.reason)}</div>
@@ -730,7 +762,7 @@ function sources(){
   <details><summary>Background checks on macOS</summary><p>Run <code>python3 -m stocksml.connect --automate</code> to verify the key, save it in Keychain and schedule checks every six hours while logged in. To replace a key, run <code>python3 -m stocksml.connect</code>. Enter keys only in the hidden terminal prompt.</p>
   <p>Test the connection with <code>python3 -m stocksml.connect --status</code>. Remove the schedule with <code>python3 -m stocksml.connect --stop</code>.</p></details>
   ${Object.values(state?.filing_notes||{}).map(note=>strip(escapeHTML(note),"info")).join("")}
-  <p class="small">The public company review and the results feed are separate. StocksML includes quarterly forecast inputs for INFY, TCS, HCLTECH and RELIANCE through September 2026. A feed with only the latest quarter cannot fill four missing quarters.</p>
+  <p class="small">The public company review and the results feed are separate. Quarterly forecast inputs through September 2026 cover INFY, TCS, HCLTECH, SUNPHARMA, TATACONSUM and RELIANCE. A feed with only the latest quarter cannot fill four missing quarters.</p>
   <p class="small">Every 30 seconds the dashboard checks reviewed CSV files in <code>data/private/eps/</code> for diluted EPS and <code>data/private/outcomes/</code> for revenue and owner profit. Each numerical forecast learns when its own result arrives. Margin direction needs both the reference and target owner margins.</p>
   ${state?.checked?`<p class="small">Last local check · ${stamp(state.checked)}</p>`:""}</div>`;
 }
@@ -759,6 +791,16 @@ function scenarioResult(p,step){
       <p>Scale active weights to their previous combined share. Keep 90% of each revised weight and add 10% ÷ 3 to each. Only active votes enter the next combined score.</p>
     </details>`;
 }
+function historicalStudy(r){
+  const study=r.historical;
+  if(!study)return r.issues?.historical?strip(escapeHTML(r.issues.historical),"alert"):"";
+  return `<div class="card historical"><div class="row"><h3>Which learning rate worked better?</h3>${tag("Historical replay","wait")}</div>
+    <p>${escapeHTML(r.symbol)} · ${escapeHTML(study.sector)} · ${day(study.first,true)} to ${day(study.end,true)} · ${study.rows[0].n} quarters per measure</p>
+    <p class="small">Average absolute miss. Lower is better within each row. Last repeats the previous quarter. Both models update weights. Only the trial adjusts its learning rate.</p>
+    ${table(["Measure","Last","Fixed rate","Variable rate"],study.rows.map(row=>[
+      escapeHTML(row.label)+"<br><small>"+escapeHTML(row.unit)+"</small>",...[row.last,row.fixed,row.variable].map(x=>Number(x)===Math.min(row.last,row.fixed,row.variable)?`<b>${fmt(x,6)}</b>`:fmt(x,6))]))}
+    <small>Replayed with archived statements. Margin is a numerical estimate without historical headlines. These results stay outside your live track record.</small></div>`;
+}
 function modelLab(r){
   if(isBank(r))return `<div class="card"><h3>How the bank review works</h3>
     <p>StocksML compares a bank with its own earlier disclosures. The lending business has a different income and funding structure, so the owner-margin model skips banks.</p>${button("Parameters","Read the calculations")}</div>`;
@@ -778,6 +820,7 @@ function modelLab(r){
       <a href="/softmax" target="_blank" rel="noopener">Try the numerical Softmax lab ↗</a>
     </div><div class="card" id="simulation" aria-live="polite">${first?scenarioResult(p,first):"<h3>Waiting for an eligible forecast</h3>"}</div></div>
     ${ratePanel(p,r.company?.comparison?.speed)}
+    ${historicalStudy(r)}
     ${contextLab(r.context_demo)}
     <div class="card"><h3>What drives the prediction?</h3>
       <p>${term("Business")} checks year-on-year net margin against ±0.50 pp. ${term("Market")} checks a ±2% change across 20 closing intervals. ${term("News")} checks signals in seven days of headlines.</p>
@@ -949,6 +992,7 @@ async function sync(){
     const fresh=data&&!data.demo?state.companies[data.symbol]:null;
     let changed=false;
     if(data&&!data.demo){
+      if(JSON.stringify(data.state?.event_cases?.[data.symbol])!==JSON.stringify(state.event_cases?.[data.symbol]))changed=true;
       data.state=state;
       for(const key of Object.keys(forecastTypes)){
         const forecast=state[key]?.[data.symbol];

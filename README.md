@@ -54,6 +54,8 @@ News gains influence because it called the decline correctly. **With the same vo
 
 **How fast should the weights change?** The main forecast uses a fixed learning rate. A [parallel trial](Docs/21-Adaptive-Learning-Rates.md) automatically adjusts that rate after verified results. On [126 historical comparisons](reports/Adaptive-Rates.md) it marginally reduced revenue error and slightly increased the other three average errors. Open **Model** for owner-margin direction or **Forecasts** for amounts and EPS. Older calls remain unchanged.
 
+**Does this transfer across sectors?** The [six-company study](Docs/22-Sectors-and-News-Impact.md) compares both learning rates and simple controls across IT services, pharmaceuticals, consumer goods and a diversified business. The [full results](reports/Sector-Comparison.md) include 76 releases, 208 matched forecasts and four reviewed events. On this sample, repeating the latest revenue was more accurate than either weighted model.
+
 ## 5. How does everything connect?
 
 ```mermaid
@@ -79,7 +81,8 @@ flowchart TD
 | **Available** | Margin persistence analysis, explained forecasts for eligible companies, a searchable glossary and interactive learning examples |
 | **Available with source limits** | All eight measures from [Pre](Pre.md) in **Parameters**. Provider figures and proxies are labelled. Reviewed inputs support the filing-based formulas. Recognised financing companies are excluded from this set. |
 | **Available with source limits** | [Eight bank measures](Docs/17-Banking-and-Forecasts.md) with separate reporting dates and missing-input explanations. Banks receive a descriptive review only. |
-| **Experimental** | Separate next-quarter EPS, revenue and net profit estimates after four comparable reports. See the [three-company comparison](reports/Quarterly-Comparison.md) for the errors of all five methods. |
+| **Experimental** | Separate next-quarter EPS, revenue and net profit estimates after four comparable reports. Compare the [initial study](reports/Quarterly-Comparison.md) and [expanded historical results](reports/Sector-Comparison.md). |
+| **Available for research** | Conditional sales schedules for orders with a clear term, charge scenarios and [margin changes after reviewed announcements](Docs/22-Sectors-and-News-Impact.md). |
 | **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
 | **Experiment** | [A second prediction based on similar news conditions](Docs/15-Context-and-Forward-Pilot.md) alongside each new forecast. The original prediction stays fixed. |
 | **Under evaluation** | Real-world accuracy, the value of news and whether changing weights improves predictions |
@@ -155,7 +158,9 @@ Enter **INFY**, choose **Review stock → Forecasts → Revenue**, then **Refres
 
 The [live results guide](Docs/20-Live-Results-and-Trend.md) explains missing history, duplicate sources and the new trend benchmark. Four recent public sales figures can give an unsaved preview when verified history is incomplete. Only comparable releases can grade saved calls. The trend benchmark is scored separately on newly recorded revenue predictions.
 
-Review `INFY`, `TCS`, `HCLTECH` or `RELIANCE` and open **Forecasts**. These four companies have bundled quarterly inputs through September 2026. A first estimate requires an open target quarter. The public company review and the results feed are separate. If a forecast is **On hold**, check the missing quarter dates and feed status. Later releases and other companies need connected results or reviewed local files. See [coverage, units and the RELIANCE example](Docs/19-Quarterly-Forecasts.md).
+Review `INFY`, `TCS`, `HCLTECH`, `SUNPHARMA`, `TATACONSUM` or `RELIANCE` and open **Forecasts**. These six companies have bundled quarterly inputs through September 2026. A first estimate requires an open target quarter. The public company review and the results feed are separate. If a forecast is **On hold**, check the missing quarter dates and feed status. Later releases and other companies need connected results or reviewed local files. See [coverage, units and the RELIANCE example](Docs/19-Quarterly-Forecasts.md).
+
+Try **SUNPHARMA → News** for the June 2025 charge and its subsequent margin history. **Model** compares average errors for that company. In **Learning example → News**, reveal the result and expand the eight-month order to see two possible delivery schedules. Run `python3 -m stocksml.sectors` to reproduce the cross-sector tables offline.
 
 Run `python3 -m stocksml.comparison` to reproduce the [matched comparison](reports/Quarterly-Comparison.md) offline. There are 11 scored quarters apiece for Infosys, TCS and HCLTech per measure. Adaptive weights beat equal weights on pooled revenue error only. Repeating the most recent revenue and using the four-quarter mean for EPS and net profit produced smaller average errors. These are historical tests.
 

@@ -254,8 +254,8 @@ class QuarterlyForecasts(unittest.TestCase):
             writer.writerow(dict(original, quarter_end="2026-12-31", published_on="2027-01-15",
                                  eligible_on="2027-01-18", diluted_eps="17", source=URL))
         rows = eps.filings("RELIANCE", NEXT, folder)
-        self.assertEqual(len(rows), 5)
-        self.assertEqual(eps.replay(rows)["graded"], 1)
+        self.assertEqual(len(rows), 9)
+        self.assertEqual(eps.replay(rows)["graded"], 5)
 
     def test_teaching_example_has_independent_amounts(self):
         for key, value, change in (("revenue", "1011.56", "5.726"), ("owner_profit", "93.56", "1.028")):
@@ -268,10 +268,10 @@ class QuarterlyForecasts(unittest.TestCase):
     def test_matched_dates_sources_and_amount_comparatives(self):
         rows = amounts.archives(date.max)
         index = {(r["symbol"], r["quarter_end"]): r for r in rows}
-        self.assertEqual(len(rows), 49)
+        self.assertEqual(len(rows), 76)
         for symbol, isin in amounts.ISSUERS.items():
             filings = list(eps.read(eps.SEED, symbol, date.max))
-            self.assertEqual(len(filings), 4 if symbol == "RELIANCE" else 15)
+            self.assertEqual(len(filings), 8 if symbol in ("RELIANCE", "TATACONSUM") else 15)
             for f in filings:
                 row = index[symbol, f.period]
                 self.assertEqual(f.eligible, row["eligible_on"])

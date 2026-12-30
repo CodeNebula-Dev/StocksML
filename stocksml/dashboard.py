@@ -16,7 +16,7 @@ from threading import Event, Thread
 import webbrowser
 
 from .adaptive import INITIAL
-from . import amounts, eps, targets
+from . import amounts, eps, sectors, targets
 from .banking import reviewed as reviewed_bank
 from .feedback import CONFIG, ROOT, advance, combine, context_forecast, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
@@ -63,6 +63,11 @@ def present(view, state, company, demo=False):
     if not demo and state and state.get("checked"):
         result["sales_check"] = amounts.sales_check(view, datetime.fromisoformat(state["checked"]),
                                                     result["revenue"])
+    if not demo and view.symbol in sectors.SECTORS and view.observed.date() >= sectors.CUTOFF:
+        try:
+            result["historical"] = sectors.dashboard_results()[view.symbol]
+        except (ValueError, OSError, ArithmeticError):
+            result["issues"] = dict(result["issues"], historical="Check the archived filings and dates.")
     if demo and not insight["parameters"].get("bank"):
         result["bank_example_available"] = True
         result["context_demo"] = context_example()
@@ -151,6 +156,11 @@ def example(revealed=False):
                                 text="Harbour Works faces a tax demand of ₹5 crore this quarter. "
                                      "Harbour Works will publish a response next week.")
                 articles = (article(document, "HARBOUR", data.name, now, quarters[4].revenue),)
+            else:
+                document = dict(symbol="HARBOUR", permitted=True, source="https://example.invalid/contract",
+                                published=now.isoformat(),
+                                text="Harbour Works wins a ₹120 crore supply contract over 8 months.")
+                articles = (article(document, "HARBOUR", data.name, now, quarters[5].revenue),)
             view = Review("HARBOUR", now, data, market, News(stories, "", 2, 3), {}, articles)
             outcome = Result("HARBOUR", dates[4 + step], now.date().isoformat(),
                              D(margins[4 + step]), "Fictional statement")

@@ -93,6 +93,14 @@ def registered(db, spec):
         return {s for s, in conn.execute("SELECT symbol FROM numeric_watch WHERE name=?", (spec.name,))}
 
 
+def recorded_facts(db, symbol, specs):
+    """Read only original observations, without issuing or grading forecasts."""
+    with closing(sqlite3.connect(db, timeout=10)) as conn:
+        return {spec.name: {period: json.loads(payload) for period, payload in conn.execute(
+            "SELECT period,payload FROM numeric_events WHERE name=? AND symbol=? AND kind='fact'",
+            (spec.name, symbol))} for spec in specs}
+
+
 def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=False):
     """Enrol on review, then score and issue automatically on fresh disclosures.
 

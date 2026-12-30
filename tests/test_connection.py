@@ -114,7 +114,7 @@ class NewsDiagnosticsTests(unittest.TestCase):
         self.assertEqual(feed.excluded, 4)
         audit = news.news_evidence(feed, NOW)
         self.assertEqual((audit["original"], audit["trial"]), (1, 1))
-        self.assertEqual(audit["summary"]["rules"], "headline-v2")
+        self.assertEqual(audit["summary"]["rules"], news.HEADLINE_VERSION)
 
     def test_abstaining_is_different_from_stable_or_missing(self):
         for feed, vote, explanation in [
@@ -124,6 +124,6 @@ class NewsDiagnosticsTests(unittest.TestCase):
                 (self.feed("M&M may win new contracts"), None, "unconfirmed"),
                 (self.feed("M&M profit rose", "M&M revenue fell"), 0, "active vote")]:
             audit = news.news_evidence(feed, NOW)
-            self.assertEqual(audit["summary"]["rules"], "headline-v2")
+            self.assertEqual(audit["summary"]["rules"], news.HEADLINE_VERSION)
             self.assertEqual(audit["original"], vote)
             self.assertIn(explanation, audit["summary"]["reason"])

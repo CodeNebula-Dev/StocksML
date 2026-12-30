@@ -232,3 +232,11 @@ The [news screen](../Docs/13-Forward-Trial.md) changes only the current News vot
 3. Compare variable minus fixed absolute error for each level separately. Report directional loss differences for owner margin using the discrete calls. Include the number of pairs, per-company results, rate paths and wins, ties and losses. Report simple and equal-weight controls on identical quarters. Report the revenue trend comparison separately.
 4. Record abstentions, filter version, filing delay and issuer definition exceptions. Both rate policies must use identical frozen inputs. Keep the 72-hour screen and context trials separate. Do not combine rupees, crore and direction losses into one metric.
 5. Show all eligible comparisons, including ties. Treat the small related sample as descriptive. Retain the primary forecast unless subsequent independent evidence warrants a change. A switch would need a new documented model version and fresh evaluation.
+
+## 13 · Sector coverage and duration study
+
+The [six-company comparison](../reports/Sector-Comparison.md) is a development study. The common-start run resets all weights and rates before the four matched test quarters. Report that exercise separately from the longer replay. Keep the original prospective cohort unchanged. The [mathematics and event examples](../Docs/22-Sectors-and-News-Impact.md) define the two analyses.
+
+For a future event study, select the event types, neutral band, matching criteria and horizon before observing outcomes. Save the first publication time, source, stated amount, exact unit and delivery term. Label uncertain, duplicate and multi-party cases separately. With permission, double-review a sample to measure precision, recall and duration-extraction errors. Count withheld estimates as part of coverage.
+
+Score an order schedule only against explicitly linked deliveries or revenue disclosures. Use a distinct test for recognised charges. Record incomplete follow-up as censored, report reversals separately from confirmed fades and test sensitivity to the threshold. Compare against sector peers and pre-event trends before attempting causal interpretation. Retain simple forecasts as controls and expand the number of issuers per group before generalising.

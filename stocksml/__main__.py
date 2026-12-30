@@ -53,7 +53,7 @@ def main():
                 from .tracker import NUMERICAL, Tracker
                 from .eps import describe
                 review, state, record = Tracker().review(args.symbol, refresh=True)
-                _display(render(review))
+                _display(render(review, cases=state["event_cases"].get(review.symbol, [])))
                 print("\n## Forecast tracking\n")
                 print("TejHQ ·", state["connection"]["status"])
                 if review.symbol in state["filing_notes"]:

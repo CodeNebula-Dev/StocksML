@@ -7,8 +7,10 @@ from .adaptive import CAP, RATE, SHARE, INITIAL
 from .validation import experiment
 
 
-def level_pairs():
-    for (name, symbol), run in comparison.study().items():
+def level_pairs(runs=None):
+    if runs is None:
+        runs = comparison.study()
+    for (name, symbol), run in runs.items():
         for call in reversed(run["history"]):
             score = call["score"]
             if not score or "speed" not in score:
@@ -16,27 +18,31 @@ def level_pairs():
             trial = call["speed"]
             yield dict(name=name, symbol=symbol, target=call["target"], issue=call["captured"][:10],
                        grade=score["eligible"], fixed=D(call["prediction"]), variable=D(trial["prediction"]),
-                       actual=D(score["actual"]), before=D(trial["rate"]), after=D(score["speed"]["rate"]))
+                       actual=D(score["actual"]), before=D(trial["rate"]), after=D(score["speed"]["rate"]),
+                       last=D(call["experts"][0]), equal=D(call["equal"]))
 
 
-def margin_pairs():
+def margin_pairs(events=None):
     """Replay the archived continuous margin model, which never saw news votes."""
+    if events is None:
+        events = experiment()[0]["events"]
     states, pending = {}, {}
-    for event in experiment()[0]["events"]:
+    for event in events:
         symbol, target = key = event["symbol"], event["target"]
         if event["kind"] == "forecast":
             values = event["estimates"]
             inputs = tuple(values[k] for k in ("last", "mean", "persistence"))
             trial = speed.issue(inputs, INITIAL, RATE, states.get(symbol))
-            pending[key] = event["date"], values["adaptive"], inputs, trial
+            pending[key] = event["date"], values, inputs, trial
         elif event["kind"] == "score":
-            issue, fixed, inputs, trial = pending.pop(key)
+            issue, values, inputs, trial = pending.pop(key)
             actual = event["actual"]
             losses = [min(D(1), abs(x-actual)/CAP) for x in inputs]
             state = speed.settle(trial, actual, CAP, losses, SHARE, current=states.get(symbol))
             states[symbol] = state
             yield dict(name="margin", symbol=symbol, target=target, issue=issue, grade=event["date"],
-                       fixed=fixed, variable=trial["prediction"], actual=actual,
+                       fixed=values["adaptive"], variable=trial["prediction"], actual=actual,
+                       last=values["last"], equal=values["equal"],
                        before=trial["rate"], after=state["rate"])
 
 

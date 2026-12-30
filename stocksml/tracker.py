@@ -11,7 +11,8 @@ from .data import shift_quarter
 from .connect import configured, monitor_status
 from .feedback import DATABASE, INBOX, advance
 from .judgement import IST, lookup
-from . import amounts, eps, targets
+from . import amounts, eps, events, targets
+from .learn import last_cutoff
 from .outcomes import ResultBatch, local_batches, provider_batch
 from .trial import cohort
 
@@ -165,9 +166,28 @@ class Tracker:
             warnings.extend(f"{issue} Amounts and margin updates paused for {symbol}."
                             for symbol, issue in conflicts.items())
             forecasts = self._forecasts(watches, now, view, warnings, statements, conflicts)
+            followups = {}
+            if statements is not None:
+                cutoff = last_cutoff(now).isoformat()
+                for event in events.register():
+                    symbol = event["symbol"]
+                    if symbol not in tracked or symbol in conflicts:
+                        continue
+                    try:
+                        rows = list(statements.get(symbol, ()))
+                        if all(symbol in forecasts[k] and not forecasts[k][symbol].get("failed")
+                               for k in ("revenue", "owner_profit")):
+                            facts = targets.recorded_facts(self.db, symbol, amounts.SPECS)
+                            rows.extend(events.extensions(symbol, amounts.ISSUERS[symbol], facts, cutoff))
+                        case = events.follow(event, rows, cutoff)
+                        if case:
+                            followups.setdefault(symbol, []).append(case)
+                    except (ValueError, DecimalException, sqlite3.Error):
+                        warnings.append(f"{symbol} · Event follow-up unavailable. Check the filing history.")
             connection = ("Disconnected" if not self.key else "Check connection" if self.errors else
                           "Verified" if self.results_checked else "Awaiting first request")
             self.state = dict(companies={k: v for k, v in summary.items() if v["history"]}, **forecasts,
+                              event_cases=followups,
                               pilot=cohort(summary, now), collect_pilot=self.trial,
                               warnings=warnings + list(self.errors.values()), api=bool(self.key),
                               connection=dict(status=connection, source=self.key_source,

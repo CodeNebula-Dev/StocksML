@@ -201,16 +201,31 @@ Annual net interest margin is $100(I_e-I_p)/\bar A_e$ for interest earned $I_e$,
 
 For comparable advances $L$ and deposits $D$ observed four quarters apart, define $g_t(X)=100(X_t/X_{t-4}-1)$ with a positive base. A positive difference $g_t(L)-g_t(D)$ flags a funding question. In the synthetic exercise, advances grow 15% and deposits 10%, a gap of five percentage points. These rules identify questions for further investigation. No causal attribution, bank target, calibration result or predictive advantage follows from them. All bank measures remain outside the numerical replay, forecast ledger and adaptive updates.
 
+### 5.5 · Cross-sector extension
+
+The [expanded comparison](../reports/Sector-Comparison.md) contains 76 consolidated disclosures across six issuers. Sun Pharma joins the IT firms from March 2023. Reliance and Tata Consumer enter in December 2024. All end in September 2026. The first four quarters of each series initialise the rules. The 52 subsequent company-quarters yield 208 paired forecasts of four related measures. A second exercise reinitialises all six firms in December 2024 and evaluates 24 overlapping company-quarters. Neither exercise uses historical headlines.
+
+Across the full series, variable minus fixed MAE was +₹0.000047 per diluted share, −₹0.349918 crore for operating revenue, +₹0.006556 crore for owner profit and +0.000592 percentage points for owner margin. The common-start comparison gave the same signs. Repeating the last revenue gave ₹2,305.924231 crore MAE against ₹4,060.543413 crore for the variable policy. This supports retaining simple controls. Three business groups have only one representative each.
+
+### 5.6 · Exposure scenarios and event duration
+
+The [methods appendix](../Docs/22-Sectors-and-News-Impact.md) describes two distinct quantities. For a stated order amount $A$ over $M$ months, even delivery at assumed fulfilment $f$ gives $fA m_k/M$ in a block of $m_k$ months. A direct one-period cost scenario gives a margin change of $-100fA/R$ percentage points at sales $R$. Neither quantity is a learned forecast.
+
+For four retrospectively reviewed disclosures, we followed $G_t=100(P_t/R_t-P_{t-4}/R_{t-4})$, with $P$ denoting profit attributable to owners. An opposite material gap or two successive readings inside ±0.50 percentage points closed the episode. The initial direction reversed for Infosys, Reliance and Sun Pharma. Tata Consumer remained unresolved through September 2026. At ±1.00 points, Reliance and Tata Consumer instead met the fade criterion. The estimand is persistence of a company-wide change. Identifying an event-specific causal effect would require additional assumptions and controls.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
 
-Run the following from the repository root. The first three commands operate on historical data. The fourth runs synthetic and reproducibility checks. The last two preview local outcomes and pilot coverage on temporary copies and never publish private forecasts.
+Run the following from the repository root. Historical replays and tests are offline. The last two commands preview local outcomes and pilot coverage using temporary copies.
 
 ```sh
 python3 -m stocksml.validation
 python3 -m stocksml.rates
 python3 -m stocksml.eps
+python3 -m stocksml.comparison
+python3 -m stocksml.speed_study
+python3 -m stocksml.sectors
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial
