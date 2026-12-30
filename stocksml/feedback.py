@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 
 from .adaptive import INITIAL, RATE, SHARE
+from . import speed
 from .data import shift_quarter
 from .judgement import IST, VERSION as REVIEW_VERSION, _periods, business
 from .learn import last_cutoff
@@ -284,7 +285,13 @@ def comparison(calls, scores, controls):
             stats["disagreements"] += call != p["call"]
     for stats in totals.values():
         stats["loss"] = stats["loss"] / n if n else None
+    paired = [s for s in scores.values() if "speed" in s]
+    rates = None
+    if paired:
+        rates = dict(count=len(paired), fixed=sum(D(s["loss"]) for s in paired) / len(paired),
+                     variable=sum(D(s["speed"]["loss"]) for s in paired) / len(paired))
     return dict(methods=totals, graded=n, screen=screen_comparison(calls, scores),
+                speed=rates,
                 context=context_summary((p, scores.get(t)) for t, p in calls.items()),
                 news_active=sum(calls[t]["votes"][2] is not None for t in scores),
                 reconstructed=sum("controls" not in p for p in calls.values()))
@@ -323,6 +330,7 @@ def _refresh(conn, symbol, now, view):
     # The insertion order is the order of learning, even for older targets.
     latest = next(reversed(scores.values()), None)
     weights = tuple(map(D, latest["after"])) if latest else INITIAL
+    rate_state = next((s["speed"] for s in reversed(scores.values()) if "speed" in s), None)
     for period, prediction in calls.items():
         if period in scores or period not in facts or prediction["base"] not in facts:
             continue
@@ -330,6 +338,12 @@ def _refresh(conn, symbol, now, view):
         if base["isin"] and target["isin"] and base["isin"] != target["isin"]:
             raise ValueError("Company identifier changed. Check the filings.")
         score = grade(prediction, base, target, weights, now)
+        if "speed" in prediction:
+            trial = prediction["speed"]
+            rate_state = speed.settle(trial, score["actual"], D(2), score["losses"], SHARE,
+                                      current=rate_state)
+            rate_state["loss"] = D(abs(trial["call"] - score["actual"])) / 2
+            score["speed"] = rate_state
         _append(conn, "scores", symbol, period, score)
         scores[period] = json.loads(encode(score))
         weights = score["after"]
@@ -348,6 +362,9 @@ def _refresh(conn, symbol, now, view):
                 note = "New forecast saved on this device."
     controls = paired_controls(calls, scores)
     if new_target:
+        candidate = speed.issue(calls[new_target]["votes"], weights, RATE, rate_state)
+        candidate["call"] = sign(candidate["prediction"], CUTOFF)
+        calls[new_target]["speed"] = json.loads(encode(candidate))
         calls[new_target]["controls"] = controls[new_target]
         trial = context_forecast(calls[new_target], calls, scores)
         calls[new_target]["context_trial"] = json.loads(encode(trial))

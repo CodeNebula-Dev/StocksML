@@ -69,7 +69,8 @@ const glossary=[
     ["Outcome, pending and graded","The outcome comes from eligible company results. A pending call is waiting for evidence. A graded call has been checked once against the outcome."],
     ["Correct, miss and accuracy","A correct call matches the realised class. Otherwise it is a miss. Accuracy divides matches by graded calls only. With no grades it is unknown."],
     ["Loss and mean loss","An exact direction costs 0. One step away costs 0.5. Opposite directions cost 1. Mean loss averages these penalties over graded calls. Lower is better."],
-    ["Learning rate · η","Controls how strongly an error reduces influence. A larger rate reacts more sharply to one result. The live model uses 1."],
+    ["Learning rate · η","Controls how strongly an error reduces influence. A larger rate reacts more sharply. The main model uses 1 for direction and 2 for amounts and EPS. A separate trial learns its rate from past errors."],
+    ["Variable-rate trial","A second forecast saved at the same time. It learns whether a stronger update would have helped the latest prediction. Each company and target learns separately. Earlier forecasts stay fixed."],
     ["Softmax and exponential weighting","Multiply each active weight by exp(−rate × loss), then divide by the sum and restore the active weight total. At rate 1 a loss of 1 gives a multiplier near 0.368."],
     ["Recovery share · ρ","After updating, keep 90% of the revised weights and divide the other 10% equally across all rules. This prevents a rule from losing all influence."],
     ["Adaptive and equal weights","Adaptive weights use previous errors. Equal weights give every active rule the same influence, providing a comparison."],
@@ -150,7 +151,18 @@ function newsReason(p){
   const skipped=p.votes[2]==null;
   const why=p.explanation?.news||p.news_summary?.reason;
   if(!skipped&&!why)return "";
-  return `<p class="small newsreason"><b>${skipped?"News skipped":"News at issue"}</b> · ${escapeHTML(why||"This earlier record has no saved reason. Current headlines cannot explain a past decision.")}</p>`;
+  return `<p class="small newsreason"><b>Saved News · ${skipped?"No vote":direction(p.votes[2])}</b> · ${escapeHTML(why||"This earlier record has no saved reason. Current headlines cannot explain a past decision.")}</p>`;
+}
+function newsStatus(audit){
+  if(audit.original!=null)return direction(audit.original);
+  if(!audit.summary)return "No vote";
+  if(audit.summary.received==null)return "Feed unavailable";
+  return audit.summary.reviewed?"Reviewed · no vote":"No matching headlines";
+}
+function currentNews(r){
+  const audit=r.news_review;
+  if(!audit||isBank(r))return "";
+  return `<p class="small"><b>News now · ${newsStatus(audit)}</b><br>${escapeHTML(audit.summary?.reason||"")} ${button("News","See headlines")}</p>`;
 }
 function coverageLine(summary){
   if(summary?.received==null)return "";
@@ -160,7 +172,7 @@ function weights(row){
   const w=row.weights.map((x,i)=>row.votes[i]==null?0:Number(x));
   const total=w.reduce((a,b)=>a+b,0);
   return `<div class="weights"><div class="track" aria-hidden="true">${w.map(x=>`<i style="flex:${x}"></i>`).join("")}</div>
-    <div class="legend">${w.map((x,i)=>`<span>${expertNames[i]} <b>${x?pct(x/total):"Skipped"}</b></span>`).join("")}</div></div>`;
+    <div class="legend">${w.map((x,i)=>`<span>${expertNames[i]} <b>${x?pct(x/total):"No vote"}</b></span>`).join("")}</div></div>`;
 }
 const isBank=r=>!!r.insight?.parameters?.bank;
 glossary.push(["Quarterly forecasts",[
@@ -225,6 +237,27 @@ function salesNote(r,p){
     "The public table shows "+epsMoney(s.value)+" crore for "+day(s.period)+". Sales differ from filed operating revenue for "+s.differences.map(d=>day(d)).join(", ")+". The prediction keeps the filing amounts.":
     "All four quarters match the saved revenue inputs."}</p>`;
 }
+function ratePanel(p,pairs,unit,examples){
+  if(!p)return "";
+  const trial=p.speed, update=p.score?.speed, levels=!!unit;
+  const value=x=>levels?epsMoney(x,5)+" "+unit:fmt(x,4);
+  const fixed=Number(levels?p.config.rate:p.config.eta);
+  const issued=trial?(levels?value(trial.prediction):direction(trial.call)+" ("+signed(trial.prediction,4)+")"):"";
+  return `<div class="card"><div class="row"><h3>${term("Variable-rate trial")}</h3>${tag("Comparison only","wait")}</div>
+    ${trial?`<p>Trial prediction for ${day(p.target)} · <b>${issued}</b></p>
+      <p>At issue · Main ${term("learning rate")} <b>${fmt(fixed,0)}</b> · Trial <b>${fmt(trial.rate,5)}</b></p>
+      ${update?`<p>After this result · ${fmt(update.before,5)} → <b>${fmt(update.rate,5)}</b></p>`:""}`:
+      "<p>This prediction predates the trial. The next eligible forecast will save both versions.</p>"}
+    <p class="small">${pairs?`${pairs.count} matched ${pairs.count===1?"result":"results"} · ${levels?"Average miss":"Mean direction loss"} · Main <b>${value(pairs.fixed)}</b> · Trial <b>${value(pairs.variable)}</b>. Lower is better.`:"No matched results yet. A rate can first change after two consecutive trial results."}</p>
+    ${examples?`<div class="eps-effect"><b>What if the next EPS were different?</b>
+      <p>A stronger previous update would have raised this estimate. Compare two possible outcomes for the same prediction.</p>
+      ${table(["If EPS is","Next rate","Response"],examples.map(x=>[epsMoney(x.actual),fmt(x.rate,5),Number(x.rate)<Number(trial.rate)?"Slow down":"Speed up"]))}
+      <p class="small">Fictional outcomes. Neither is saved.</p></div>`:""}
+    <details><summary>How does it learn faster or slower?</summary>
+    <p>The model saves how much a stronger previous update would have moved this prediction. When the result arrives, it increases the rate if that movement would have reduced the miss. It slows down if the movement would have made the miss worse.</p>
+    <p>With no useful signal, the rate stays put. The trial keeps it between 0.25 and 4. Both versions update weights independently. Saved predictions stay fixed.</p>
+    ${levels?"":"<p>The trial learns from the distance between the combined vote and the actual direction. We grade the final Up, Stable or Down call separately.</p>"}</details></div>`;
+}
 function forecastPanel(r){
   const key=r.measure||"eps", {name,short,unit}=forecastTypes[key];
   const e=r[key], p=e?.history?.[0], last=e?.history?.find(x=>x.score);
@@ -275,6 +308,7 @@ function forecastPanel(r){
       <details><summary>How are errors converted to weights?</summary>
       <p>Divide each absolute miss by the mean absolute value of the four inputs, using at least ${isEPS?"₹1 per share":"₹1 crore"}. Cap this loss at 1. Multiply each old weight by exp(−2 × loss) and normalise. Share 10% equally across the three rules to keep them in play. An incompatible reporting basis blocks scoring.</p></details>
     </div>
+    ${ratePanel(p,e.speed_comparison,unit,e.rate_examples)}
     ${e.graded?`<div class="card eps-mae"><h3>${term("MAE","MAE ·")} · ${e.graded} graded quarter${e.graded===1?"":"s"}</h3>
     <p class="small">Average miss in ₹ ${unit}. Compare lower errors across these same quarters. ${e.excluded} excluded.</p>
     <dl class="eps-metrics">${["adaptive","equal","last","seasonal","mean"].map((k,i)=>`<div><dt>${["Adaptive","Equal",...epsNames][i]}</dt><dd>${epsMoney(e.mae[k],3)}</dd></div>`).join("")}</dl>
@@ -304,7 +338,7 @@ function outlook(r){
   return `<div class="card forecast"><div class="row"><div class="eyebrow">Predicted owner margin direction</div>${tag("Awaiting result")}</div>
     <h2>${arrow} ${direction(latest.call)}</h2><p>Profit for owners per ₹100 of sales<br>Quarter ending ${day(latest.target)}<br>${meaning}</p>
     ${weights(latest)}
-    ${latest.votes[2]==null?newsReason(latest):""}
+    ${newsReason(latest)}
     ${button("Feedback","Why these weights?")} ${button("Model","Try an outcome")}${epsLink(r.eps)}</div>`;
 }
 function change(value,suffix){
@@ -424,7 +458,7 @@ function stories(r,limit=6){
   const audit=r.news_review, full=limit===6&&!!audit;
   return `<div class="card"><div class="row"><h3>News · 7 days</h3>${limit<6?button("News","Review evidence"):link(feed?.source,"Search source")}</div>
   ${full&&isBank(r)?`<p>News provides context for this bank. No headline vote is used.</p>${coverageLine(audit.summary)}`:full?`<div class="signalgrid">
-    <div><small>Original news rule</small><b>${audit.original==null?"News skipped":direction(audit.original)}</b>${escapeHTML(audit.summary?.reason||"Risk and support in the selected headlines")}</div>
+    <div><small>Current review · 7 days</small><b>${newsStatus(audit)}</b>${escapeHTML(audit.summary?.reason||"Risk and support in the selected headlines")}</div>
     <div><small>${term("News screen")} · ${audit.hours} hours</small><b>${direction(audit.trial)}</b>${escapeHTML(audit.reason)}</div>
     </div>
     ${coverageLine(audit.summary)}
@@ -432,7 +466,7 @@ function stories(r,limit=6){
     <details><summary>Which stories can influence each rule?</summary>
       <p>The original rule reads up to six titles from seven days. A risk and a benefit together count as Stable. Unconfirmed stories and context carry no direction.</p>
       <p>The trial checks those same titles for recent orders, incidents, regulation or guidance. It skips uncertain wording, possible resolutions and plain earnings recaps. Conflicts block its vote. Filters below affect only this view.</p>
-    </details>`:""}
+    </details>`:!full&&!isBank(r)&&audit?`<p class="small"><b>${newsStatus(audit)}</b> · ${escapeHTML(audit.summary?.reason||"")}</p>`:""}
   ${full&&r.stories.length?`<div class="filters" role="group" aria-label="Filter headlines">
     ${[["all","All"],["risk","Risks"],["support","Support"],["skip","Context or uncertain"],["trial","Trial votes"]].filter(([key])=>key!=="trial"||!isBank(r)).map(([key,label])=>`<button data-filter="${key}" aria-pressed="${key==="all"}">${label}</button>`).join("")}</div>`:""}
   ${!feed?`<p>${escapeHTML(r.issues.news)}</p>`:`<div class="storylist">
@@ -688,7 +722,14 @@ function history(c){
     </details>`).join("")}</div>`;
 }
 function sources(){
-  return `<div class="card"><h3>How results arrive</h3><p>${state?.api?"TejHQ result checks are enabled every six hours.":"Local filing inbox active. For online updates, restart with <code>python3 -m stocksml.dashboard --ask-key</code> and enter a <a href='https://tejhq.dev/results' target='_blank' rel='noopener'>TejHQ results key ↗</a> in your terminal."}</p>
+  const conn=state?.connection, job=conn?.monitor;
+  return `<div class="card"><h3>How results arrive</h3>
+  ${conn?`<p><b>TejHQ · ${escapeHTML(conn.status)}</b> · ${escapeHTML(conn.source)}</p>`:""}
+  ${job?`<p>Background check · ${stamp(job.checked)} · ${job.successful} successful requests · ${job.warnings} warnings</p>`:""}
+  <p>${state?.api?"The dashboard checks tracked companies every six hours.":"Local filing inbox active. For online updates, restart with <code>python3 -m stocksml.dashboard --ask-key</code> and enter a <a href='https://tejhq.dev/results' target='_blank' rel='noopener'>TejHQ results key ↗</a> in your terminal."}</p>
+  <details><summary>Background checks on macOS</summary><p>Run <code>python3 -m stocksml.connect --automate</code> to verify the key, save it in Keychain and schedule checks every six hours while logged in. To replace a key, run <code>python3 -m stocksml.connect</code>. Enter keys only in the hidden terminal prompt.</p>
+  <p>Test the connection with <code>python3 -m stocksml.connect --status</code>. Remove the schedule with <code>python3 -m stocksml.connect --stop</code>.</p></details>
+  ${Object.values(state?.filing_notes||{}).map(note=>strip(escapeHTML(note),"info")).join("")}
   <p class="small">The public company review and the results feed are separate. StocksML includes quarterly forecast inputs for INFY, TCS, HCLTECH and RELIANCE through September 2026. A feed with only the latest quarter cannot fill four missing quarters.</p>
   <p class="small">Every 30 seconds the dashboard checks reviewed CSV files in <code>data/private/eps/</code> for diluted EPS and <code>data/private/outcomes/</code> for revenue and owner profit. Each numerical forecast learns when its own result arrives. Margin direction needs both the reference and target owner margins.</p>
   ${state?.checked?`<p class="small">Last local check · ${stamp(state.checked)}</p>`:""}</div>`;
@@ -736,6 +777,7 @@ function modelLab(r){
         `<p>No saved forecast available for this exercise. Open the learning example to try a fictional one.</p>`}
       <a href="/softmax" target="_blank" rel="noopener">Try the numerical Softmax lab ↗</a>
     </div><div class="card" id="simulation" aria-live="polite">${first?scenarioResult(p,first):"<h3>Waiting for an eligible forecast</h3>"}</div></div>
+    ${ratePanel(p,r.company?.comparison?.speed)}
     ${contextLab(r.context_demo)}
     <div class="card"><h3>What drives the prediction?</h3>
       <p>${term("Business")} checks year-on-year net margin against ±0.50 pp. ${term("Market")} checks a ±2% change across 20 closing intervals. ${term("News")} checks signals in seven days of headlines.</p>
@@ -810,7 +852,7 @@ function feedback(r){
   const p=calls.find(x=>x.target===r.feedbackTarget)||calls[0];
   const picker=calls.length>1?`<label class="forecast-picker">Forecast quarter
     <select id="forecast-quarter">${calls.map(x=>`<option value="${escapeHTML(x.target)}" ${x===p?"selected":""}>${day(x.target)} · ${direction(x.call)} · ${x.score?"Graded":"Pending"}</option>`).join("")}</select></label>`:"";
-  return `${picker}<div id="forecast-details">${forecastDetails(p)}</div>${history(c)}${r.demo?"":sources()}`;
+  return `${picker}<div id="forecast-details">${forecastDetails(p)}</div>${currentNews(r)}${history(c)}${r.demo?"":sources()}`;
 }
 panel.addEventListener("change",event=>{
   if(event.target.id!=="forecast-quarter")return;
@@ -827,8 +869,9 @@ function renderReview(r){
   panel.innerHTML=`${outdated}${demo}${status}<div class="row title"><div>
   <div class="identity"><h1>${escapeHTML(r.name||r.symbol)}</h1><span class="pill">${r.demo?"DEMO":"NSE · "+escapeHTML(r.symbol)}</span></div>
   <p>${r.quarters.length?`${escapeHTML(r.scope)} · Latest reported quarter ${day(r.quarters.at(-1).end)}`:"Quarterly lookup unavailable"}</p>
-  ${r.demo?"":`<div class="refresh-row"><button id="refresh">↻ Refresh latest</button><small>Last check · ${stamp(r.observed)}</small></div>`}</div>
+  ${r.demo?"":`<div class="refresh-row"><button id="refresh">↻ Refresh latest</button><small>Last check · ${stamp(r.observed)}${!isBank(r)&&r.state?.connection?" · TejHQ · "+escapeHTML(r.state.connection.status):""}</small></div>`}</div>
   ${r.market?`<div class="quote"><b>₹${fmt(r.market.close)}</b><small>${r.market.stale?"Stale close":"Close"} · ${day(r.market.end)}</small></div>`:`<small>Closing price unavailable</small>`}</div>
+  ${r.state?.filing_notes?.[r.symbol]?strip(escapeHTML(r.state.filing_notes[r.symbol]),"info"):""}
   <div class="hero"><div class="card assessment">
     <div class="eyebrow">${term("Business judgement")}</div>
     <h2>${escapeHTML(r.label)}</h2><p>${escapeHTML(r.evidence)}</p>

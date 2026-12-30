@@ -55,6 +55,9 @@ def main():
                 review, state, record = Tracker().review(args.symbol, refresh=True)
                 _display(render(review))
                 print("\n## Forecast tracking\n")
+                print("TejHQ ·", state["connection"]["status"])
+                if review.symbol in state["filing_notes"]:
+                    print(state["filing_notes"][review.symbol])
                 for warning in state["warnings"]:
                     print(warning)
                 if record:
@@ -65,12 +68,21 @@ def main():
                         explanation = call["explanation"]
                         print(explanation["balance"])
                         print("Would removing one expert change the prediction?", explanation["sensitivity"])
-                        print(("News skipped · " if call["votes"][2] is None else "News · ") + explanation["news"])
+                        print("News when saved ·", "No vote" if call["votes"][2] is None else direction(call["votes"][2]),
+                              "·", explanation["news"])
+                        if "speed" in call:
+                            trial = call["speed"]
+                            print(f"Variable-rate trial · {direction(trial['call'])} · η {float(trial['rate']):.5f}")
                         print(explanation["test"])
                         print(f"{record['pending']} pending · {record['hits']} correct in {record['graded']} graded.")
                 for key in NUMERICAL:
                     if review.symbol in state[key]:
-                        print("\n" + describe(state[key][review.symbol], key))
+                        target = state[key][review.symbol]
+                        print("\n" + describe(target, key))
+                        if target["history"] and "speed" in target["history"][0]:
+                            trial = target["history"][0]["speed"]
+                            print(f"Variable-rate trial · ₹{float(trial['prediction']):,.3f} "
+                                  f"{'per share' if key == 'eps' else 'crore'} · η {float(trial['rate']):.5f}")
                 live = sales_check(review, datetime.fromisoformat(state["checked"]),
                                    state["revenue"].get(review.symbol))
                 if live and "prediction" in live:

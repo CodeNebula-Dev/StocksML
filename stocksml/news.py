@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from .market import Unavailable, fetch
 
 WINDOW = timedelta(days=7)
+HEADLINE_VERSION = "headline-v2"
 ALIASES = {
     "TCS": ("TCS",), "HCLTECH": ("HCLTech", "HCL Tech"), "RELIANCE": ("RIL",),
     "LT": ("L&T",), "M&M": ("M&M",), "SBIN": ("SBI",), "ITC": ("ITC",),
@@ -35,25 +36,27 @@ RULES = (
 CHECKS = {topic: question for topic, _, question in RULES}
 CHECKS["Context"] = "Look for a dated company disclosure before drawing a conclusion."
 OPINION = re.compile(r"\b(?:price target|target price|should you|buy or sell|stocks? to (?:buy|watch)|"
-                     r"technical analysis|brokerage|analysts?|top picks?|multibagger|rating|buy call)\b", re.I)
+                     r"technical analysis|brokerage|analysts?|top picks?|multibagger|rating|buy call|"
+                     r"buy,? sell or hold|predicts? .{0,20}% gains?|betting on these)\b", re.I)
 BOILERPLATE = re.compile(r"\b(?:stock price, news|share price (?:today|live)|live updates?|"
-                         r"open interest|option chain|put options?|call options?|(?:above|below) strike|strike price|"
+                         r"open interest|option chain|(?:put|call) (?:options?|contracts?)|(?:above|below) strike|strike price|"
                          r"stock price today|share price target|52.week (?:high|low)|historical prices)\b", re.I)
 UNCERTAIN = re.compile(r"\b(?:not|no|never|denies|denied|deny|unlikely|may|might|could|rumou?rs?|"
                        r"plans?|eyes?|weighs?|expected|consider\w*|talks|reportedly|likely|preview|seeks?|"
                        r"quash\w*|withdraw\w*|dismiss\w*|overturn\w*|cleared|avoids?|refutes?)\b|\?", re.I)
 # Require a direct grammatical subject for a directional label. Ambiguity stays visible.
-SUBJECT = r"\bissuer (?:s )?(?:(?:q[1-4]|fy[0-9]+|quarterly|consolidated|net|reports?|posts?|a|an) ){0,5}"
-DECLINE = re.compile(r"\b(?:profit|revenue|sales|margin|pat) (?:fall\w*|drop\w*|declin\w*|slip\w*|down|plung\w*)\b")
-INCREASE = re.compile(r"\b(?:profit|revenue|sales|margin|pat) (?:ris\w*|surge\w*|grow\w*|up|jump\w*|climb\w*)\b")
+SUBJECT = r"\bissuer (?:s )?(?:(?:limited|ltd|has|q[1-4]|fy[0-9]+|quarterly|consolidated|net|reports?|posts?|a|an) ){0,5}"
+DECLINE = re.compile(r"\b(?:profits?|revenue|sales|margins?|pat) (?:fell|fall\w*|drop\w*|declin\w*|slip\w*|down|plung\w*)\b")
+INCREASE = re.compile(r"\b(?:profits?|revenue|sales|margins?|pat) (?:rose|grew|ris\w*|surge\w*|grow\w*|up|jump\w*|climb\w*)\b")
 RISK = re.compile(SUBJECT + r"(?:(?:faces |gets |receives |under |hit by |served |a |rs |crore |[0-9]+ ){0,7}"
                   r"(?:fined|fraud|shutdown|outage|tax demand|penalt(?:y|ies)|investigation|"
                   r"probe|lawsuit|recall|show cause|breach|layoffs?|cuts? guidance|loses? (?:a )?contract)|"
                   + DECLINE.pattern + r")\b")
-SUPPORT = re.compile(SUBJECT + r"(?:(?:wins?|bags?|secures?|lands?)\b.{0,55}\b(?:orders?|contracts?|deals?|mandate)|"
+SUPPORT = re.compile(SUBJECT + r"(?:(?:wins?|won|bags?|bagged|secures?|secured|lands?|landed)\b.{0,55}\b(?:orders?|contracts?|deals?|mandate)|"
                      r"raises? guidance|" + INCREASE.pattern + r")\b")
 OTHER = {
-    "M&M": r"mahindra and mahindra (?:financial|finance)|m and m (?:financial|finance)",
+    "M&M": r"(?:mahindra and mahindra|m and m) (?:financial|finance)|"
+           r"\b(?:cand(?:y|ies)|chocolates?|mars wrigley|hackettstown|peanuts?|confectionery|snacks?)\b",
     "SBIN": r"sbi (?:life|cards?|mutual|general)|sbi mf",
     "TCS": r"tcs (?:london |new york )?marathon|tax collected at source",
     "ITC": r"itc hotels|input tax credit",
@@ -100,6 +103,18 @@ def _matches(title, aliases):
         if len(term) < 4 and not re.search(r"(?<!\w)" + re.escape(name.upper()) + r"(?!\w)", title):
             continue
         return True
+    return False
+
+
+def _ambiguous_symbol(symbol, title):
+    """A short alias may also denote a product, a town event or a different issuer."""
+    text = _words(title)
+    if symbol in OTHER and re.search(OTHER[symbol], text):
+        return True
+    if symbol == "M&M" and "mahindra" not in text:
+        return not re.search(r"\b(?:tractors?|suvs?|autos?|automotive|vehicles?|evs?|"
+                             r"nse|bse|sensex|nifty|crore|rs|pat|earnings|profits?|revenue|sales|"
+                             r"margins?|orders?|contracts?|guidance)\b", text)
     return False
 
 
@@ -176,7 +191,7 @@ def parse_feed(body, aliases, now, url, symbol):
             continue
         valid += 1
         if (not now - WINDOW <= published <= now or not _matches(title, aliases)
-                or (symbol in OTHER and re.search(OTHER[symbol], _words(title)))
+                or _ambiguous_symbol(symbol, title)
                 or OPINION.search(title) or BOILERPLATE.search(title)):
             continue
         source = row.find("source")
@@ -226,7 +241,7 @@ QUALIFIER = re.compile(
     r"historic\w*|last year|previously|subsidiary|unit|arm)\b", re.I)
 GUIDANCE = re.compile(r"\b(?:raises?|cuts?) guidance\b", re.I)
 EVENT = re.compile(
-    r"\b(?:(?:wins?|bags?|secures?|lands?|loses?)\b.{0,55}\b(?:contracts?|orders?|deals?|mandate)|"
+    r"\b(?:(?:wins?|won|bags?|bagged|secures?|secured|lands?|landed|loses?)\b.{0,55}\b(?:contracts?|orders?|deals?|mandate)|"
     r"fined|fraud|shutdown|outage|tax demand|penalt(?:y|ies)|investigation|probe|lawsuit|"
     r"recall|show cause|breach|layoffs?)\b", re.I)
 
@@ -262,7 +277,7 @@ def screen_reason(item, now):
 def vote_summary(feed):
     """Keep enough information to explain an abstention after the feed changes."""
     if feed is None:
-        return dict(reason="News source unavailable. No headlines could be assessed.",
+        return dict(reason="News source unavailable. No headlines could be assessed.", rules=HEADLINE_VERSION,
                     received=None, retained=None, reviewed=0)
     items = selected(feed.items)
     counts = {key: sum(i.signal == label for i in items) for key, label in (
@@ -283,7 +298,7 @@ def vote_summary(feed):
         reason = "The selected headlines contained potential support and no opposing risk signal."
     else:
         reason = "The selected headlines contained a potential risk and no opposing support signal."
-    return dict(reason=reason, received=received, retained=len(feed.items), reviewed=len(items),
+    return dict(reason=reason, rules=HEADLINE_VERSION, received=received, retained=len(feed.items), reviewed=len(items),
                 duplicates=feed.duplicates, excluded=feed.excluded, **counts)
 
 

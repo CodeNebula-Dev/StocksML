@@ -40,6 +40,8 @@ Why only 19 answers? The first three quarters of each company provide history. T
 
 **What stays fixed.** The three formulas, tolerance range, learning rate, loss cap and recovery share are configured in the [algorithm](https://github.com/CodeNebula-Dev/StocksML/blob/c20d76afc5d7e19ac34a119d190c9b9cfdd1857f/stocksml/adaptive.py). A separate comparison model learns its own weights. The [learning note](01-Training-and-Activation.md) shows how to distinguish them.
 
+**How learning speed can change.** The [variable-rate trial](../Docs/21-Adaptive-Learning-Rates.md) saves a separate estimate and sensitivity before each new outcome. Its rate changes if a stronger previous weight update would have moved that estimate towards or away from the result. The [paired replay](../reports/Adaptive-Rates.md) shows why the main forecasts still use fixed rates.
+
 ## Evidence so far
 
 In the [historical replay](../reports/Adaptive-2026-04-24.md), the direction of **margin** was correct on 16 of 19 scored cases. The adaptive model missed by 1.1219 percentage points on average. The simple mean of four quarters missed by 0.9610 points, so it did better on magnitude. The sample is small, concentrated in one sector and used during development. These numbers cannot establish future forecasting skill or support buy and sell decisions.

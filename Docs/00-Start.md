@@ -32,6 +32,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [18 · Adaptive EPS](18-Adaptive-EPS.md) | What moved the next estimate, new evidence or learning? | Grade a fictional earnings report, calculate the update and reproduce eleven historical comparisons. |
 | [19 · Quarterly forecasts](19-Quarterly-Forecasts.md) | Did learning help with EPS, revenue and profit? | Work through RELIANCE and compare five methods on 33 company-quarters per measure. |
 | [20 · Live results and trend](20-Live-Results-and-Trend.md) | Which numbers are reported, predicted or previews? | Refresh INFY, compare sales with filed revenue and calculate a trend benchmark. |
+| [21 · Adaptive learning rates](21-Adaptive-Learning-Rates.md) | Would learning faster last time have helped this prediction? | Try two possible EPS outcomes, derive the rate update and compare both models on 126 matched forecasts. |
 
 ## What actually runs
 

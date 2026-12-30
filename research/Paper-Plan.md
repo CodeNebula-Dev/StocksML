@@ -222,3 +222,13 @@ Run `python3 -m stocksml.validation` for the [expanded numerical study](../repor
 The [learning-rate report](../reports/Learning-Rates.md) compares three fixed rates and an adaptive mixture on identical historical outcomes. Cite `Gaillard2014` and `Koolen2015` when reviewing multiple-rate methods. Keep the rate at 1 for current calls. Select future hyperparameters on earlier folds and evaluate frozen choices on untouched reporting dates.
 
 The [news screen](../Docs/13-Forward-Trial.md) changes only the current News vote and freezes a parallel call. Evaluate its paired losses separately from the six original methods. It cannot be reconstructed from a previously stored aggregate vote. File a dated evaluation protocol before expanding the prospective sample.
+
+## 12 · Prospective comparison of learning rates
+
+**Question.** Does a bounded update to one log rate per company and target lower future error relative to the same expert rules and recovery share at a fixed rate? The [method and numerical example](../Docs/21-Adaptive-Learning-Rates.md) describe the implementation. The [126 historical pairs](../reports/Adaptive-Rates.md) are development results.
+
+1. Use the planned 2027 INFY, TCS and HCLTECH quarters. Require both predictions before the outcome and at least 30 calendar days before quarter end. Require a comparable original result captured within 90 calendar days after quarter end. Record the reason for each missing or excluded pair. Do not reconstruct a missing candidate.
+2. Use the frozen version, initial rates 2 for levels and 1 for direction, log step coefficient 1, step limit 0.5, rate bounds 0.25 and 4, and recovery share 0.10. Preserve the actual order in which feedback arrived. Record where the two policies still coincide during initialisation.
+3. Compare variable minus fixed absolute error for each level separately. Report directional loss differences for owner margin using the discrete calls. Include the number of pairs, per-company results, rate paths and wins, ties and losses. Report simple and equal-weight controls on identical quarters. Report the revenue trend comparison separately.
+4. Record abstentions, filter version, filing delay and issuer definition exceptions. Both rate policies must use identical frozen inputs. Keep the 72-hour screen and context trials separate. Do not combine rupees, crore and direction losses into one metric.
+5. Show all eligible comparisons, including ties. Treat the small related sample as descriptive. Retain the primary forecast unless subsequent independent evidence warrants a change. A switch would need a new documented model version and fresh evaluation.

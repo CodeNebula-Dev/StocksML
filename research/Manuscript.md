@@ -114,6 +114,12 @@ We ran three parallel copies using $\eta\in\{0.25,1,2\}$. For each company, a se
 
 MAE was 1.23242 pp for the slower copy, 1.23234 for the current setting, 1.23285 for the faster copy and 1.23246 for their adaptive mixture. All four got 21 directions right. We chose the settings after seeing the pilot. The [sensitivity report](../reports/Learning-Rates.md) does not justify retuning the live model.
 
+### Learning one rate per company and target
+
+We added a one-step log-rate trial motivated by [Baydin et al. (2018)](https://arxiv.org/abs/1703.04782). At issue, store prediction $p$ and derivative $h=\sum_{i\in B}d_i(x_i-p)/S$ where $d_i$ is the derivative of the current weight with respect to the log rate applied at the preceding update. At settlement use $g=\operatorname{sign}(p-y)h/s$ with the frozen scale $s$. Multiply the current rate by $\exp(\operatorname{clip}(-g,-0.5,0.5))$ and bound it to $[0.25,4]$. Apply `3.3 using this rate. Store the local derivatives of the resulting weights, holding earlier history fixed. The [derivation and worked example](../Docs/21-Adaptive-Learning-Rates.md) specify the treatment of delayed outcomes, abstentions and clipping.
+
+The [paired replay](../reports/Adaptive-Rates.md) changed MAE from 1.645132 to 1.645141 rupees per diluted share, 2055.361151 to 2054.999151 crore rupees for revenue and 567.836967 to 567.837965 crore rupees for owner profit, each over 33 targets. Historical numerical margin MAE changed from 1.232340 to 1.232558 percentage points over 27 targets. These related development data show a small reduction only for revenue. The primary estimates retain fixed rates. The live direction trial learns from the continuous vote error and is evaluated on discrete directional loss using newly saved pairs only. The numerical replay cannot establish the performance of that trial.
+
 ### Separate EPS exercise
 
 In the [Infosys diluted EPS replay](../reports/EPS-Infosys.md), 15 quarterly releases from March 2023 through September 2026 yielded 11 scored one-quarter-ahead forecasts after a four-quarter initial window. Mean absolute error per share was ₹1.4364 for adaptive weights, ₹1.4405 for equal weights, ₹1.7855 for last quarter, ₹1.9818 for the seasonal comparison and ₹1.3352 for the four-quarter mean. The mean was the strongest comparator in this exercise. The small, overlapping sample supports no claim of generalisation. These observations are separate from the 27 margin grades and from the live record.
@@ -139,6 +145,8 @@ We now record a separate linear extrapolation $b_{t+1}=y_t+(y_t-y_{t-3})/3$ at t
 For new eligible calls, save a parallel prediction using the same issue-time weights and Business and Market votes. Replace only the News vote. The experimental screen uses the same selected titles with a narrower 72-hour publication window, checks for company events or guidance changes, and abstains on eligible conflicts. A single consistent direction can vote. The screen cannot verify the underlying event. Repeated stories have no additional weight. The [screen specification](../Docs/13-Forward-Trial.md) documents the exclusions and examples.
 
 Only forecasts with both calls saved before their outcome enter this comparison. Define the paired difference as screened loss minus original loss. Report its mean with the number saved, graded, changed and abstaining. Analyse disagreements and omitted cases. No historical headlines are reconstructed. The comparison tests changing today's vote at shared weights. The separately trained no-news comparison tests the effect of excluding News throughout the learning history.
+
+The updated headline filter (`headline-v2`) adds issuer checks for ambiguous names, excludes more derivatives commentary and recognises additional direct past-tense disclosures. Forecasts with missing rule metadata remain identifiable as legacy observations. Separate coverage and loss by recorded rule version. A later feed cannot explain a historical abstention.
 
 ### 5.1 · Evidence review and decision sensitivity
 

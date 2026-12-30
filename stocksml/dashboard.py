@@ -171,6 +171,12 @@ def example(revealed=False):
                 forecasts[spec.name] = targets.advance(Path(folder) / "walkthrough.sqlite3", spec,
                                                         "HARBOUR", now, inputs, minimum=dates[4 + step],
                                                         compare_trend=spec == amounts.REVENUE)
+        if revealed:
+            # Two alternative outcomes for the same frozen second prediction.
+            call = earnings["history"][0]
+            earnings["rate_examples"] = [
+                dict(actual=value, rate=targets.evaluate(eps.EPS, call, value)["speed"]["rate"])
+                for value in (D(5), D(6))]
         return dict(present(view, None, company, True), **forecasts)
 
 

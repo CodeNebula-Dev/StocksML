@@ -11,7 +11,11 @@ A company can report rising profit while facing a new tax demand. StocksML shows
 | Up | The selected headlines contain potential support and no opposing risk signal. |
 | Down | They contain a risk signal and no opposing support. |
 | Stable | Both directions appear. News takes part with a zero vote. |
-| Skipped or Abstain | News contributes no vote. The model divides influence among the other active rules. |
+| No vote, Skipped or Abstain | News contributes no vote. The model divides influence among the other active rules. |
+
+**Where to look.** The News tab shows the current review. The forecast card and Feedback show the vote saved when the forecast was made. TejHQ provides financial results. Google News supplies headlines independently. Connecting the results feed cannot force a news vote.
+
+The `headline-v2` filter rejects additional option-market commentary, investment opinions and ambiguous names. For instance, candy coverage must not enter an M&M review. A headline saying an issuer secured a contract can support a vote. A plan to bid remains uncertain. A leadership announcement can be relevant context without identifying a profit effect. These rules use text cues and can still miss or misclassify events. Separate results by filter version when evaluating news. Older calls may lack a saved version.
 
 **Example.** A feed returned 12 entries. Six failed filtering and two repeated other reports. Of four retained headlines, three supplied context and one was unconfirmed. The tool records the counts and explains the absence of a directional signal. If Business and Market have equal stored weights, each has 50% active influence on this call.
 

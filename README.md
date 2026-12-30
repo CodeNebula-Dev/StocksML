@@ -52,6 +52,8 @@ The **StocksML Adaptive Margin Ensemble** combines three rules. Each rule gets a
 
 News gains influence because it called the decline correctly. **With the same votes, the next forecast would be Stable.** Business and Market still offset much of the News vote. The 55.18% measures influence, and the original Up forecast stays recorded as a miss. [Follow the calculation](Docs/12-Dynamic-Weights-and-GARCH.md).
 
+**How fast should the weights change?** The main forecast uses a fixed learning rate. A [parallel trial](Docs/21-Adaptive-Learning-Rates.md) automatically adjusts that rate after verified results. On [126 historical comparisons](reports/Adaptive-Rates.md) it marginally reduced revenue error and slightly increased the other three average errors. Open **Model** for owner-margin direction or **Forecasts** for amounts and EPS. Older calls remain unchanged.
+
 ## 5. How does everything connect?
 
 ```mermaid
@@ -121,7 +123,13 @@ Preview the pilot without saving changes with `python3 -m stocksml.trial`. To al
 
 For a local preview without starting the server, use `python3 -m stocksml.readiness`. It checks eligible filings against a temporary copy of the private ledger. To reproduce the [learning-rate experiment](reports/Learning-Rates.md), use `python3 -m stocksml.rates`.
 
-**To grade real calls**, keep the app running and supply reviewed [filing CSVs](Docs/01-Data-Engine.md) in `data/private/outcomes/` for amounts and margin, use `data/private/eps/<SYMBOL>.csv` for diluted EPS, or set `TEJHQ_API_KEY` in the launching environment for [online quarterly results](https://tejhq.dev/results). The free key supplies only the latest quarter. Capture the reference quarter before the next release. Missing results leave calls pending. A new eligible outcome triggers scoring, reweighting and a fresh review when the following quarter is open. Press Ctrl+C to stop and rerun to resume.
+### Automatic filing checks
+
+On macOS, run `python3 -m stocksml.connect --automate` to verify a TejHQ key, store it in Keychain and check tracked companies every six hours while logged in, even with the dashboard closed. The [setup guide](Docs/20-Live-Results-and-Trend.md) covers requirements and the M&M accounting exception. Use `python3 -m stocksml.connect --status` for a live test, `python3 -m stocksml.connect` to change the key privately and `python3 -m stocksml.connect --stop` to remove the schedule. Never put credentials in project files or chat.
+
+The dashboard also accepts `TEJHQ_API_KEY` in its launching environment. The [free results feed](https://tejhq.dev/results) covers the latest quarter. Capture the reference before the next release. Supply reviewed [filing CSVs](Docs/01-Data-Engine.md) in `data/private/outcomes/` for amounts and margin or `data/private/eps/<SYMBOL>.csv` for diluted EPS. Missing results leave calls pending. A comparable outcome triggers scoring and reweighting. A margin grade can trigger the next review while the following quarter is open.
+
+**News is independent of TejHQ results.** Open **News** for the current seven-day review. **Stable** means support and risk were both present. **Reviewed · no vote** means the selected headlines supplied no clear direction. **Feedback** preserves the original vote. A new review cannot change it.
 
 For a temporary connection, use `python3 -m stocksml.dashboard --ask-key` and enter the key at the hidden terminal prompt. It stays in memory for the session. The [feedback methods and worked example](Docs/10-Automated-Feedback-and-Outcomes.md) explain the thresholds, scope, data requirements, limitations and paper evaluation. Records stay in `data/private/forward.sqlite3`. No key or internet connection is needed to explore the fictional example.
 

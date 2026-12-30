@@ -194,3 +194,8 @@ The equity identifiers can be checked against [TCS investor FAQs](https://www.tc
 | `RELIANCE202603` | [RELIANCE · 2026-03-31 · PDF p. 14](https://www.ril.com/sites/default/files/2026-04/SE_25042026_IFF.pdf#page=14) | [₹12.54 · PDF p. 15](https://www.ril.com/sites/default/files/2026-04/SE_25042026_IFF.pdf#page=15) |
 | `RELIANCE202606` | [RELIANCE · 2026-06-30 · PDF p. 10](https://www.ril.com/sites/default/files/2026-07/SE_IFF.pdf#page=10) | [₹15.48 · PDF p. 11](https://www.ril.com/sites/default/files/2026-07/SE_IFF.pdf#page=11) |
 | `RELIANCE202609` | [RELIANCE · 2026-09-30 · PDF p. 10](https://www.ril.com/sites/default/files/2026-11/SE_IFF.pdf#page=10) | [₹18.88 · PDF p. 11](https://www.ril.com/sites/default/files/2026-11/SE_IFF.pdf#page=11) |
+
+## Rate adaptation and issuer reconciliation
+
+- `Baydin2018` · [Baydin, Cornish, Martinez Rubio, Schmidt and Wood, Online Learning Rate Adaptation with Hypergradient Descent, ICLR 2018](https://arxiv.org/abs/1703.04782). Prior work on differentiating a loss through a preceding update. The [StocksML derivation](../Docs/21-Adaptive-Learning-Rates.md) applies this idea to bounded exponential weighting. Its empirical performance must be tested independently.
+- `MM202609` · [Mahindra & Mahindra, consolidated results for 30 September 2026, PDF page 2](https://www.mahindra.com/sites/default/files/2026-11/2.%20Outcome%20of%20Board%20Meeting%20-%205th%20November%202026.pdf#page=2). The separate investment income line explains the [operating revenue check](../Docs/20-Live-Results-and-Trend.md). This filing is outside the three-company historical comparison.

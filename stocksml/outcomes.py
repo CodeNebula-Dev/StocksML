@@ -91,7 +91,7 @@ def provider_batch(symbol, now, key, get=fetch):
                 raise ValueError
             if (r["period_months"] != 3 or r["is_revision"] is not False
                     or r["is_reporting_period"] is not True or r["flags"] != []
-                    or r["format"].lower() != "indas"):
+                    or r["format"].lower().replace(" ", "").replace("-", "") != "indas"):
                 continue
             day = date.fromisoformat(r["period_end"])
             if day.month % 3 or day.isoformat() != shift_quarter(day.isoformat(), 0):

@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 
 from .adaptive import blend, INITIAL
+from . import speed
 from .data import shift_quarter
 from .learn import IST, last_cutoff
 from .ledger import encode
@@ -72,6 +73,8 @@ def evaluate(spec, call, actual):
                   errors=errors, losses=losses, after=after)
     if "trend" in call:
         result["trend_absolute"] = abs(D(call["trend"]) - actual)
+    if "speed" in call:
+        result["speed"] = speed.settle(call["speed"], actual, D(call["scale"]), losses, spec.share)
     return result
 
 
@@ -167,10 +170,12 @@ def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=
 
         latest = max(facts, default=None)
         weights = INITIAL
+        previous_speed = None
         if scores:
             last = scores[max(scores)]
             if "after" in last and calls[max(scores)]["basis"] == facts[latest]["basis"]:
                 weights = tuple(map(D, last["after"]))
+                previous_speed = last.get("speed")
         note = ""
         reference = max(minimum, latest or "")
         periods = [shift_quarter(reference, i) for i in range(-3, 1)]
@@ -190,7 +195,10 @@ def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=
             isin = next((f["isin"] for f in inputs if f.get("isin")), "")
             if scores and isin and calls[max(scores)].get("isin") not in (None, "", isin):
                 weights = INITIAL
+                previous_speed = None
             estimate = predict(spec, [D(f["value"]) for f in inputs], weights)
+            if speed.LOW <= spec.rate <= speed.HIGH:
+                estimate["speed"] = speed.issue(estimate["experts"], weights, spec.rate, previous_speed)
             if compare_trend:
                 # A separate control frozen at issue. Never feeds the three learned weights.
                 current, year_ago, _ = estimate["experts"]
@@ -219,4 +227,5 @@ def advance(db, spec, symbol, now, observations, *, minimum=None, compare_trend=
                               adaptive=sum(D(s["absolute"]["adaptive"]) for s in paired) / len(paired))
         return dict(symbol=symbol, target=spec.name, unit=spec.unit, history=history, weights=weights,
                     graded=n, excluded=len(scores)-n, pending=len(calls)-len(scores), mae=mae,
-                    note=note, missing=missing, latest=facts.get(latest), trend_comparison=comparison)
+                    note=note, missing=missing, latest=facts.get(latest), trend_comparison=comparison,
+                    speed_comparison=speed.comparison(graded))

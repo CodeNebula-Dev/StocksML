@@ -24,7 +24,30 @@ A review requests the company table, recent closing prices and trading volume, t
 
 **Refresh latest** also checks reviewed files and asks the connected results feed for this ticker immediately, even inside the normal six-hour interval. Other companies keep their usual schedule. The timestamp inside **Where do these figures come from?** refers to the last successful results request. A failed attempt leaves this timestamp unchanged. Background polling checks local files roughly every 30 seconds while the app runs. It does not continuously refresh public pages or stream trades.
 
-For automatic filing checks, launch with `python3 -m stocksml.dashboard --ask-key` and enter a TejHQ key at the terminal prompt. The free tier covers the latest quarter. A new stock may still need three earlier eligible filings. The dashboard can use already bundled and reviewed data without a key. [Results API coverage](https://tejhq.dev/results)
+### Connect TejHQ and run checks with the dashboard closed
+
+Use the same Python installation and project directory for setup and removal. The macOS helper uses the Security framework through PyObjC. If the bridge is missing, install it in that Python environment with `python3 -m pip install pyobjc-framework-Security`. The dashboard can also use a session key via `python3 -m stocksml.dashboard --ask-key` or an environment key via `TEJHQ_API_KEY`. An explicit session key takes priority, followed by the environment and then Keychain.
+
+| Command | What happens |
+| --- | --- |
+| `python3 -m stocksml.connect --automate` | Reuse the saved key or prompt privately, verify an eligible INFY response, save a new key in macOS Keychain, then load a login job. |
+| `python3 -m stocksml.connect --status` | Display the credential source and job-file presence, then make a real INFY request. A job file alone cannot prove that the last run succeeded. |
+| `python3 -m stocksml.connect` | Enter a replacement at the hidden prompt. Restart older dashboard sessions. The next background check reads the saved key again. |
+| `python3 -m stocksml.connect --stop` | Unload the login job and remove its settings. Keychain and the private ledger are preserved. |
+
+Get a credential from [TejHQ keys](https://tejhq.dev/keys). Keep it out of commands, notes and Git. If it was exposed, replace it and revoke the old credential at the provider. The Keychain item is named **StocksML TejHQ**. The job file at `~/Library/LaunchAgents/dev.codenebula.stocksml.results.plist` contains the Python path, project folder, command and schedule. The helper reads the key directly from Keychain each run.
+
+The job runs when loaded and requests a six-hour interval while logged in. Sleep, logout or a locked keychain can delay or prevent collection. Each run checks registered companies, imports eligible results and can trigger a follow-up review after a margin grade. It does not continuously collect news. The dashboard also checks independently while open, so both can use quota. Repeated observations cannot grade the same forecast twice. The dashboard retries failed requests after 15 minutes while open. The background job waits for its next scheduled run.
+
+Open **Track record → How results arrive** for the last background check, successful requests and warning count. The summary file is `data/private/filing-monitor.plist`. **Verified** indicates a successful results request in the current tracker session. Check the quarter dates and individual warnings as well. A response cannot establish that every financial field is usable.
+
+On 30 December 2026 an authenticated check returned a single quarter ending 30 September 2026 for each of INFY, RELIANCE and M&M. The first scheduled check completed three requests with zero warnings. These observations verify collection and parsing. They provide no new target outcomes. A new stock may still need three earlier filings for its first numerical forecast. [Results API coverage](https://tejhq.dev/results)
+
+### Why does M&M require a revenue review?
+
+The September 2026 issuer statement shows ₹57,514.98 crore of operating revenue plus ₹38.15 crore of investment income on a separate line. The connected field returned ₹57,553.13 crore after conversion. The difference equals the separate income line. Mixing definitions changes both revenue and the denominator of owner margin. [Mahindra consolidated statement, page 2](https://www.mahindra.com/sites/default/files/2026-11/2.%20Outcome%20of%20Board%20Meeting%20-%205th%20November%202026.pdf#page=2)
+
+The tracker therefore accepts reviewed M&M operating revenue and margin only, pending confirmation of a consistent field mapping across periods. Diluted EPS and profit attributable to owners can still enter independently when eligible. No constant ₹38.15 correction is applied to other quarters. This guard is visible in the dashboard even when the request succeeds.
 
 ### What changed for INFY?
 
@@ -70,4 +93,4 @@ The app freezes the benchmark **only with new tracked revenue calls**. Older pre
 
 Use the four quarter ends in 2027 for INFY, TCS and HCLTECH. That gives 12 planned company-quarters. Count a pair if both estimates were frozen at least 30 calendar days before quarter end and the original comparable outcome was captured within 90 calendar days after quarter end. Record missing, late and excluded observations separately. Report the paired difference in mean absolute error, trend minus adaptive, alongside last quarter, year ago, four-quarter mean and equal weights on those same dates. A negative difference favours trend. The dashboard displays all matched live grades. The paper must separately apply these proposed date and cohort filters. The prior 33 observations motivated this hypothesis and remain outside this evaluation.
 
-**Reproduce the checks** with `python3 -m unittest discover -s tests -p 'test_quarterly_forecasts.py'`. Public lookups were exercised for INFY, RELIANCE and M&M. The authenticated results path was tested with simulated responses. The dashboard and private monitoring ledger stay separate from the offline historical comparison.
+**Reproduce the offline checks** with `python3 -m unittest discover -s tests -p 'test_quarterly_forecasts.py'` and `python3 -m unittest discover -s tests -p 'test_connection.py'`. The private monitoring ledger stays separate from the offline historical comparison. Follow the [adaptive rate example](21-Adaptive-Learning-Rates.md) to see how grading changes the next forecast.

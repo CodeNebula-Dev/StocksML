@@ -3,12 +3,12 @@
 import csv
 from datetime import datetime, timedelta
 from decimal import DecimalException
-import os
 from pathlib import Path
 import sqlite3
 from threading import Lock
 
 from .data import shift_quarter
+from .connect import configured, monitor_status
 from .feedback import DATABASE, INBOX, advance
 from .judgement import IST, lookup
 from . import amounts, eps, targets
@@ -18,6 +18,10 @@ from .trial import cohort
 
 NUMERICAL = {"eps": eps.EPS, "revenue": amounts.REVENUE, "owner_profit": amounts.PROFIT}
 LABELS = {"eps": "EPS", "revenue": "Revenue", "owner_profit": "Net profit"}
+# The issuer's September 2026 filing separates investment income which the
+# results feed includes in its operations total. Keep the narrower definition.
+REVIEW_REVENUE = {"M&M": "Use reviewed operating revenue for M&M revenue and margin. "
+                  "The feed's September 2026 total includes investment income. EPS and owner profit remain connected."}
 
 
 class Tracker:
@@ -25,7 +29,7 @@ class Tracker:
 
     def __init__(self, db=DATABASE, inbox=INBOX, *, key=None, clock=None, source=provider_batch, trial=False):
         self.db, self.inbox = db, inbox
-        self.key = os.environ.get("TEJHQ_API_KEY", "").strip() if key is None else key
+        self.key, self.key_source = configured() if key is None else (key, "Session" if key else "No key")
         self.clock = clock or (lambda: datetime.now(IST))
         self.source = source
         self.lock = Lock()
@@ -61,6 +65,8 @@ class Tracker:
                     continue
                 try:
                     remote = getattr(self.remote_results.get(symbol), key, ())
+                    if key == "revenue" and symbol in REVIEW_REVENUE:
+                        remote = ()
                     if key == "eps":
                         rows = eps.filings(symbol, now, self.eps_folder, remote)
                     else:
@@ -124,12 +130,17 @@ class Tracker:
                             if not rows:
                                 self.errors[symbol] = f"{symbol} · No eligible original owner result returned."
                             self.due[symbol] = now + timedelta(hours=6)
-                        except (ValueError, OSError, DecimalException, RecursionError):
-                            self.errors[symbol] = f"{symbol} · Results connection failed. Retrying in 15 minutes."
+                        except (ValueError, OSError, DecimalException, RecursionError) as exc:
+                            message = "Results connection failed."
+                            if str(exc).startswith(("HTTP 401 ", "HTTP 403 ")):
+                                message = "TejHQ rejected the request. Check the key and plan."
+                            elif str(exc).startswith("HTTP 429 "):
+                                message = "TejHQ rate limit reached."
+                            self.errors[symbol] = f"{symbol} · {message} Retrying in 15 minutes."
                             self.due[symbol] = now + timedelta(minutes=15)
                 now = self.clock()
                 rows, statements, conflicts = local_batches(self.inbox, now)
-                for symbol in tracked - conflicts.keys():
+                for symbol in tracked - conflicts.keys() - REVIEW_REVENUE.keys():
                     rows.extend(self.remote.get(symbol, ()))
                 summary = advance(self.db, now, rows, view)
             except (ValueError, OSError, DecimalException, csv.Error, sqlite3.Error) as exc:
@@ -154,9 +165,14 @@ class Tracker:
             warnings.extend(f"{issue} Amounts and margin updates paused for {symbol}."
                             for symbol, issue in conflicts.items())
             forecasts = self._forecasts(watches, now, view, warnings, statements, conflicts)
+            connection = ("Disconnected" if not self.key else "Check connection" if self.errors else
+                          "Verified" if self.results_checked else "Awaiting first request")
             self.state = dict(companies={k: v for k, v in summary.items() if v["history"]}, **forecasts,
                               pilot=cohort(summary, now), collect_pilot=self.trial,
                               warnings=warnings + list(self.errors.values()), api=bool(self.key),
+                              connection=dict(status=connection, source=self.key_source,
+                                              monitor=monitor_status() if self.db == DATABASE else None),
+                              filing_notes={s: REVIEW_REVENUE[s] for s in self.results_checked if s in REVIEW_REVENUE},
                               results_checked=dict(self.results_checked), checked=now.isoformat(),
                               failed=bool(warnings), margin_failed=margin_failed)
             if view:
