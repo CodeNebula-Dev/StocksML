@@ -106,10 +106,29 @@ def describe(summary, key=None):
     title = {"eps": "Quarterly diluted EPS", "revenue": "Revenue from operations",
              "owner_profit": "Net profit attributable to owners"}[key]
     unit = "per share" if key == "eps" else "crore"
-    lines = [f"{title} · ₹ {unit}", summary["note"]]
+    lines = [f"{title} · ₹ {unit}", "Four-quarter model · " + summary["note"]]
     reported = summary.get("latest")
     if reported:
         lines.append(f"Reported · {reported['period']} · ₹{D(reported['value']):,.2f} {unit}")
+    shared = summary.get("shared", {})
+    if shared.get("history"):
+        trial = shared["history"][0]
+        label = "Previously predicted" if trial["score"] else "Predicted"
+        lines.append(f"{label} · Shared model · {trial['target']} · ₹{D(trial['prediction']):,.2f} {unit}")
+        own = "1 company quarter" if trial["quarters"] == 1 else f"{trial['quarters']} company quarters"
+        sector = f"{len(trial['related'])} peers in {trial['sector']}" if trial["sector"] else "No sector match"
+        lines.append(f"{own} · {len(trial['peers'])} other companies · {sector}")
+        lines.append(" / ".join(f"{name.title()} {D(weight):.1%}"
+                                for name, weight in trial["weights"].items()))
+        if shared["graded"]:
+            lines.append(f"Shared MAE ₹{shared['mae']:.3f} · repeat last ₹{shared['last_mae']:.3f} "
+                         f"across {shared['graded']} outcomes")
+    elif shared.get("preview"):
+        preview = shared["preview"]
+        lines.append(f"Revised filing · Preview only · {preview['target']} · "
+                     f"₹{D(preview['prediction']):,.2f} {unit} · never saved or graded")
+    elif shared.get("note"):
+        lines.append(shared["note"])
     if summary["history"]:
         call = summary["history"][0]
         label = "Predicted" if call["score"] is None else "Previously predicted"

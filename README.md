@@ -58,6 +58,10 @@ News gains influence because it called the decline correctly. **With the same vo
 
 **Do trends and seasonality help?** Open **Forecasts → Trend and seasonality** for a separate estimate that learns from the last result, a fitted trend and the matching quarter adjusted for annual change. On the [same 208 historical forecasts](reports/Trend-and-Seasonality.md), it reduced revenue error against both learners at all six companies. Simple drift still had the smallest pooled revenue error. The [maths and examples](Docs/23-Trend-and-Seasonality.md) show where the seasonal estimate helped and where it hurt. Run `python3 -m stocksml.season_study` to reproduce the comparison offline. The main forecast stays unchanged.
 
+**What if a company is new?** The [shared forecast](Docs/24-Shared-Forecasts.md) can start from one verified quarterly amount and changes at other firms. It adds same-sector evidence where available, learns from the company’s own results and updates after comparable outcomes. The earlier models still need four reports. A revision-only preview is excluded from learning. See the [held-out company tests](reports/Shared-Forecasts.md) for mixed results across measures. The sector matcher uses broad research groups and can abstain.
+
+Open **Forecasts** or use `python3 -m stocksml MARUTI --track` to save eligible forecasts. Run `python3 -m stocksml.coverage MARUTI NESTLEIND COFORGE` for a temporary filing-only test with a configured results account. Omitting the symbols tests a 30-company panel. These live checks consume API quota. Run `python3 -m stocksml.transfer_study` for the offline replay.
+
 ## 5. How does everything connect?
 
 ```mermaid

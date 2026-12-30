@@ -4,6 +4,8 @@
 
 **Trend and seasonality trial.** [Quarterly patterns](../Docs/23-Trend-and-Seasonality.md) combines a median trend, the latest result and an adjusted seasonal estimate. It learns separately on new EPS, revenue and owner-profit outcomes. The [six-company replay](../reports/Trend-and-Seasonality.md) also tests numerical owner margin. Live margin direction keeps its existing rules.
 
+**New companies.** The [shared forecast](../Docs/24-Shared-Forecasts.md) uses one original level and comparable changes across other issuers to address cold starts. A sector estimate is optional. The company’s own estimate can enter after two consecutive reports. Each grade updates the evidence for subsequent predictions, including at other eligible firms. See the [independent replay](../reports/Shared-Forecasts.md). The main four-quarter model stays available once its requirements are met.
+
 For the dashboard's **owner-direction-v1** model, read the [forward model specification](../Docs/10-Automated-Feedback-and-Outcomes.md). It predicts up, stable or down from business, market and headline votes. This page covers the separate numerical replay.
 
 **Which parameters are forecast?** The [quarterly-level-v1 model](../Docs/19-Quarterly-Forecasts.md) estimates diluted EPS in ₹ per share, revenue from operations and net profit attributable to owners in ₹ crore. Each issuer and target has its own weights and error record. See the [three-company comparison](../reports/Quarterly-Comparison.md). The eight cards in Parameters describe current or historical evidence. [Lesson 17](../Docs/17-Banking-and-Forecasts.md) distinguishes annual profit margin, quarterly owner margin, learned weights and the descriptive bank review.

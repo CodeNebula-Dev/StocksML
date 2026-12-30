@@ -6,7 +6,6 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal as D
 import json
 from urllib.parse import urlencode
-from typing import NamedTuple
 
 from .data import FILINGS, margin, ordered_versions, read_filings, shift_quarter
 from .eps import observation as eps_observation
@@ -26,11 +25,20 @@ class Result:
     isin: str = ""
 
 
-class ResultBatch(NamedTuple):
+@dataclass(frozen=True)
+class ResultBatch:
     margins: list
     eps: list
     revenue: tuple = ()
     owner_profit: tuple = ()
+    history: str = ""
+    issuer: str = ""
+    received: int = 0
+    rejected: int = 0
+    revised: tuple = ()  # In-memory preview inputs. Excluded from iteration and scoring.
+
+    def __iter__(self):
+        return iter((self.margins, self.eps, self.revenue, self.owner_profit))
 
 
 def local_batches(inbox, now, seed=FILINGS):
@@ -82,14 +90,29 @@ def provider_batch(symbol, now, key, get=fetch):
         {"symbol": symbol, "nature": "consolidated"})
     try:
         body = json.loads(get(url, results_key=key), parse_float=D)
-        rows = body["data"]
-        if not isinstance(rows, list):
-            raise ValueError
-        results, eps, revenues, profits = [], [], [], []
+        rows, history = [], ""
+        for page in range(10):
+            items, meta = body["data"], body.get("meta", {})
+            if not isinstance(items, list) or meta.get("symbol", symbol) != symbol:
+                raise ValueError
+            if not page:
+                history = meta.get("history", "")
+                if history not in ("latest", "last_4", "full"):
+                    history = ""
+            if meta.get("offset", len(rows)) != len(rows):
+                raise ValueError
+            rows.extend(items)
+            if not meta.get("truncated"):
+                break
+            if not items or page == 9:
+                raise ValueError
+            body = json.loads(get(url + "&offset=" + str(len(rows)), results_key=key), parse_float=D)
+        accepted, issuer = 0, ""
+        results, eps, revenues, profits, revised = [], [], [], [], []
         for r in rows:
             if r["symbol"] != symbol or r["nature"] != "consolidated":
                 raise ValueError
-            if (r["period_months"] != 3 or r["is_revision"] is not False
+            if (r["period_months"] != 3 or not isinstance(r["is_revision"], bool)
                     or r["is_reporting_period"] is not True or r["flags"] != []
                     or r["format"].lower().replace(" ", "").replace("-", "") != "indas"):
                 continue
@@ -107,10 +130,18 @@ def provider_batch(symbol, now, key, get=fetch):
                 eligible += timedelta(days=1)
             if datetime.combine(eligible, time(18), IST) > now:
                 continue
+            revision = r["is_revision"]
+            accepted += int(not revision)
+            if not issuer and isinstance(r.get("company"), str):
+                issuer = r["company"][:200]
             if r.get("diluted_eps") is not None and r.get("face_value") is not None:
                 try:
-                    eps.append(eps_observation(symbol, day.isoformat(), eligible.isoformat(),
-                                               r["diluted_eps"], r.get("isin"), r["face_value"], url))
+                    item = eps_observation(symbol, day.isoformat(), eligible.isoformat(),
+                                           r["diluted_eps"], r.get("isin"), r["face_value"], url)
+                    if revision:
+                        revised.append(("eps", item))
+                    else:
+                        eps.append(item)
                 except (ValueError, TypeError, ArithmeticError):
                     pass  # Withhold ambiguous share units without substituting basic EPS.
             if r.get("isin"):
@@ -121,7 +152,12 @@ def provider_batch(symbol, now, key, get=fetch):
                                                r[field], url, r["isin"])
                         if field == "revenue_from_operations" and item.value <= 0:
                             raise ValueError("Invalid operating revenue.")
-                        destination.append(item)
+                        if revision:
+                            revised.append(("revenue" if destination is revenues else "owner_profit", item))
+                        else:
+                            destination.append(item)
+            if revision:
+                continue
             if r.get("pat_attributable_to_owners") is None or r.get("revenue_from_operations") is None:
                 continue
             profit = D(str(r["pat_attributable_to_owners"]))
@@ -131,7 +167,8 @@ def provider_batch(symbol, now, key, get=fetch):
                 raise ValueError
             results.append(Result(symbol, day.isoformat(), eligible.isoformat(),
                                   100 * profit / revenue, url, r["isin"]))
-        return ResultBatch(results, eps, tuple(revenues), tuple(profits))
+        return ResultBatch(results, eps, tuple(revenues), tuple(profits), history,
+                           issuer, len(rows), len(rows)-accepted, tuple(revised))
     except (ArithmeticError, ValueError, KeyError, TypeError, AttributeError) as exc:
         if isinstance(exc, Unavailable):
             raise

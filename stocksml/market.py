@@ -38,16 +38,21 @@ class SameOrigin(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def tls_context():
+    """Use the system trust store on Python installations with no bundled CAs."""
+    context = ssl.create_default_context()
+    if not context.get_ca_certs() and Path("/etc/ssl/cert.pem").is_file():
+        context.load_verify_locations(cafile="/etc/ssl/cert.pem")
+    return context
+
+
 def fetch(url, *, results_key=None):
     """Retrieve a bounded response from a fixed provider with certificate checks."""
     parsed = urlsplit(url)
     if parsed.scheme != "https" or parsed.netloc not in HOSTS:
         raise Unavailable("Unsupported provider.")
     try:
-        context = ssl.create_default_context()
-        if not context.get_ca_certs() and Path("/etc/ssl/cert.pem").is_file():
-            context.load_verify_locations(cafile="/etc/ssl/cert.pem")
-        opener = build_opener(SameOrigin(), HTTPSHandler(context=context))
+        opener = build_opener(SameOrigin(), HTTPSHandler(context=tls_context()))
         req = Request(url, headers={"User-Agent": "StocksML/1.0 (personal quarterly research)",
                                     "Accept-Encoding": "identity"})
         if results_key:

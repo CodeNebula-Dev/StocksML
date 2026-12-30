@@ -225,6 +225,14 @@ The revenue ranking depended on the weighting convention. Averaging issuer-level
 
 To isolate the seasonal contribution, we disabled that vote throughout a fresh replay. On the 46 eligible company-quarters, adding the seasonal vote changed MAE from 1.4822 to 1.5107 for EPS, 2,107.63 to 2,236.80 for revenue, 658.52 to 648.16 for owner profit and 1.3518 to 1.4638 for owner margin in their respective units. The only improvement was for owner profit. The three new rules reuse established estimators and online updates. These development results motivate a prospective comparison.
 
+### 5.8 · Forecasting with one observation at a new issuer
+
+We evaluated a [shared forecasting rule](../Docs/24-Shared-Forecasts.md) motivated by [local and global time-series forecasting](https://doi.org/10.1016/j.ijforecast.2021.03.004). Given one level, the estimator applies damped median changes from other issuers and a same-group subset. With consecutive observations it adds the issuer’s own typical change. Evidence counts and separate past rewards against the last-value control determine the normalised exponential weights. Eligibility and publication order are enforced separately for each measure.
+
+In the [cold-start replay](../reports/Shared-Forecasts.md), holding out all but one observation of the target company left 66 eligible company-quarters per measure. The combined rule lowered pooled revenue MAE from ₹2,610.84 crore to ₹2,188.73 crore relative to repetition. Global alone achieved ₹2,175.42 crore. EPS and owner-profit errors increased slightly against repetition. With four or more observations at the 52 original comparison dates, the shared model gave revenue MAE of ₹1,727.76 crore. Endpoint drift remained lower.
+
+An exploratory check using [Fliar Research’s public sample](https://github.com/Busineessfree/india-quarterly-results) yielded 31 codes with at least one scoreable revenue pair. At the first scoreable origin per code the shared method achieved ₹362.16 crore MAE against ₹365.53 crore for repetition, with 14 wins and 17 losses. The sample relies heavily on news reports and approximate release dates. We kept it separate from the reviewed study and operational training. The separate 30-company online check measured availability only. No live accuracy is claimed.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
@@ -239,6 +247,7 @@ python3 -m stocksml.comparison
 python3 -m stocksml.speed_study
 python3 -m stocksml.sectors
 python3 -m stocksml.season_study
+python3 -m stocksml.transfer_study
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

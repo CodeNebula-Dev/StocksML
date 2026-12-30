@@ -2,11 +2,22 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 128 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 132 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
 **Start with three readings.** Read Fama and French for the business question, Bakhirkin and co-authors for the mathematical overlap, then Kundu and Banerjee for the Indian disclosure setting.
+
+## Shared forecasts for new companies
+
+| Key | Source | Use |
+| --- | --- | --- |
+| `MonteroManso2021` | [Montero-Manso and Hyndman (2021)](https://doi.org/10.1016/j.ijforecast.2021.03.004) | Background on global and local forecasts. Our evidence functions are study choices. |
+| `Fliar2026` | [Fliar Research sample](https://github.com/Busineessfree/india-quarterly-results) | CC BY-NC 4.0 supplementary data. The [report](../reports/Shared-Forecasts.md) records the checksum and transformations. |
+| `BajajAuto202606` | [Bajaj Auto, June 2026, page 4](https://legacy.bajajauto.com/-/media/images/bajajauto/media-kit/press-release/financial-quarterly/2026-2027/outcome-bse-q1-bal.pdf#page=4) | Quarterly consolidated changes for automobile peers. |
+| `TVSMotor202609` | [TVS Motor, September 2026, page 12](https://www.tvsmotor.com/api/InvestorDownloadData?ItemId=6abcca5a-e990-4612-91de-ea71a45b8777#page=12) | Quarterly consolidated changes for automobile peers. |
+
+For automated coverage see [TejHQ results](https://tejhq.dev/results), [schema](https://api.tejhq.dev/openapi.yaml) and [personal data terms](https://tejhq.dev/data-terms). The research reports exclude raw API responses.
 
 ## Trend and seasonality
 

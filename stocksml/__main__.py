@@ -77,7 +77,8 @@ def main():
                         print(f"{record['pending']} pending · {record['hits']} correct in {record['graded']} graded.")
                 for key in NUMERICAL:
                     if review.symbol in state[key]:
-                        target = state[key][review.symbol]
+                        target = dict(state[key][review.symbol],
+                                      shared=state.get("shared", {}).get(key, {}).get(review.symbol, {}))
                         print("\n" + describe(target, key))
                         if target["history"] and "speed" in target["history"][0]:
                             trial = target["history"][0]["speed"]
@@ -85,11 +86,14 @@ def main():
                                   f"{'per share' if key == 'eps' else 'crore'} · η {float(trial['rate']):.5f}")
                 live = sales_check(review, datetime.fromisoformat(state["checked"]),
                                    state["revenue"].get(review.symbol))
-                if live and "prediction" in live:
+                if live and "prediction" in live and not state.get("shared", {}).get("revenue", {}).get(
+                        review.symbol, {}).get("history"):
                     print(f"\nPredicted sales preview · {live['target']} · ₹{live['prediction']:,.2f} crore"
                           " · public table, equal weights, unsaved")
                 print("Run python3 -m stocksml.dashboard to monitor results.")
-                return 0 if review.financials and not state["failed"] else 1
+                available = review.financials or any(
+                    group.get(review.symbol, {}).get("history") for group in state.get("shared", {}).values())
+                return 0 if available and not state["failed"] else 1
             review = lookup(args.symbol)
             _display(render(review))
             return 0 if review.financials else 1
