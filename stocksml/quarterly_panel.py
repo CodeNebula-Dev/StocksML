@@ -140,7 +140,8 @@ def run(spec, groups, panel, *, seeded=True):
                 if name == "revenue":
                     models["drift"] = models["last"] + (models["last"]-D(full["experts"][1]))/3
             short = full is None
-            call = selection.issue(name, symbol, base, origin, models, seeds[short]+grades, cutoff)
+            recent = selection.recent_values(panel[symbol], base, cutoff)
+            call = selection.issue(name, symbol, base, origin, models, seeds[short]+grades, cutoff, recent=recent)
             frozen.append((symbol, short, shared, call))
         # Never give an alphabetically later symbol access to a same-target result.
         for symbol, short, shared, call in frozen:

@@ -190,6 +190,9 @@ glossary.push(["Quarterly forecasts",[
   ["Quarterly diluted EPS","Earnings per share for three months, allowing for eligible potential ordinary shares. ₹5 means ₹5 of earnings per diluted share. This forecast uses consolidated statements."],
   ["MAE · mean absolute error","Average size of a miss in the selected measure’s units, ignoring its sign. Lower is better on the same quarters. A ₹1 overestimate and a ₹3 underestimate average to ₹2."],
   ["EPS weights","Each rule’s share of the estimate. A smaller error relative to the other rules earns more influence. These weights are separate from the owner-margin votes."],
+  ["Main forecast","The figure on the measure button. With four comparable quarters it uses the company’s latest result, the same quarter last year and the four-quarter average. With less history the shared forecast can stand in."],
+  ["Recent change trial","A regime is a group of similar recent movements in this measure. The trial gives extra influence to methods that previously made smaller errors after a similar movement. The group describes past figures and cannot tell us the cause of a change."],
+  ["Fixed rate","The speed of the weight update stays constant. The weights themselves still change when comparable results arrive."],
   ["Equal weights","The average of the three estimates, giving each one third of the influence. It is a comparison for learning."],
   ["Shared forecast","A separate estimate that can start with one verified result. It applies typical changes observed at other companies to this company’s latest amount. We score it separately from the four-quarter model."],
   ["Adaptive blend","A trial that learns which models to trust separately for each measure. It multiplies each forecast by its share and adds the results. A higher weight gives that estimate more influence. It does not measure the probability of being right."],
@@ -229,7 +232,7 @@ function forecastPicker(r,key){
       const reported=preview||e?.latest||p?.inputs?.at(-1)||(revised?{period:revised.base,value:revised.last}:null);
       return `<button data-measure="${id}" aria-pressed="${id===key}">
         <span>${t.short}</span>
-        <small>${ready?"Predicted · "+quarterLabel(p.target):early?(revised?"Preview · ":"Shared · ")+quarterLabel(early.target):preview?"Preview · "+quarterLabel(preview.target):"Prediction"}</small>
+        <small>${ready?"Main forecast · "+quarterLabel(p.target):early?(revised?"Preview · ":"Shared · ")+quarterLabel(early.target):preview?"Preview · "+quarterLabel(preview.target):"Prediction"}</small>
         <strong>${ready||preview||early?epsMoney((early||preview||p).prediction):e?.failed?"Check data":"On hold"}</strong>
         <small>₹ ${t.unit}</small>
         ${reported?`<small class="reported-value">Reported · ${quarterLabel(reported.period)}<b>${epsMoney(reported.value)}</b></small>`:""}
@@ -331,7 +334,7 @@ function sharedPanel(r,key,unit){
   const early=!!earlyCall(r,key);
   return `<div class="card shared-model">
     <div class="row"><div class="eyebrow">${call.score?"Previously predicted":"Predicted"} · ${day(call.target)}</div>
-      ${tag(call.score?"Result received":early?"Limited history":"Separate trial","wait")}</div>
+      ${tag(call.score?"Result received":early?"Main forecast · Limited history":"Comparison only","wait")}</div>
     <h2>${term("Shared forecast")} · ${forecastTypes[key].short}</h2>
     <div class="eps-amount">${epsMoney(call.prediction)} <small>${unit}</small></div>
     <p>Latest input · ${link(call.source,day(call.base))} · <b>${epsMoney(call.last)} ${unit}</b></p>
@@ -358,8 +361,11 @@ function sharedPanel(r,key,unit){
         ${link(x.score.source,"Filing")}</p></details>`).join("")}
   </div>`;
 }
+function selectionStudy(r,key){
+  return (r.demo?r.demo_selection:r.state?.selection)?.[key]?.[r.symbol];
+}
 function selectionPanel(r,key,unit){
-  const study=(r.demo?r.demo_selection:r.state?.selection)?.[key]?.[r.symbol], call=study?.history?.[0];
+  const study=selectionStudy(r,key), call=study?.history?.[0];
   if(!call)return "";
   const labels={last:"Repeat last",fixed:"Fixed rate",variable:"Variable rate",combined:"Trend and seasonality",shared:"Shared",drift:"Revenue trend"};
   const order=Object.keys(call.weights).sort((a,b)=>Number(call.weights[b])-Number(call.weights[a]));
@@ -401,6 +407,8 @@ function selectionPanel(r,key,unit){
         ${x.score.calibrated?`${x.score.calibrated.hit?"Inside":"Outside"} the adaptive range of ${epsMoney(x.calibration.interval.lower)} to ${display(x.calibration.interval.upper)}.
           Interval scores · Original ${fmt(x.score.interval.score,3)} · Adaptive ${fmt(x.score.calibrated.score,3)}. Lower is better.`:""}
         ${r.demo?"":link(x.score.source,"Filing")}</p>
+        ${x.score.regime?`<p>Recent change trial · ${display(x.regime.prediction)} · Miss ${display(x.score.regime.absolute)}.
+          ${x.score.regime.interval?(x.score.regime.interval.hit?"Inside":"Outside")+" its saved range.":""}</p>`:""}
         ${x.score.errors?table(["Model","Weight at issue","Absolute miss"],Object.keys(x.weights).map(k=>[labels[k],pct(x.weights[k]),epsMoney(x.score.errors[k],3)])):""}
       </details>`).join("")}
   </div><div class="card">
@@ -409,7 +417,53 @@ function selectionPanel(r,key,unit){
     ${order.map(k=>`<div class="eps-rule"><div class="row"><b>${labels[k]}</b><span>${epsMoney(call.estimates[k],3)} × ${pct(call.weights[k])}</span></div>
       <div class="eps-bar"><i style="width:${Number(call.weights[k])*100}%"></i></div></div>`).join("")}
     <p class="small">Equal influence would give ${display(call.equal)}. The next comparable filing updates future forecasts only.</p>
+    ${changeTrial(call,labels,unit)}
   </div></div>`;
+}
+function changeTrial(call,labels,unit){
+  const trial=call.regime;
+  if(!trial)return "";
+  const levels=trial.values.map(x=>epsMoney(x)).join(" → ");
+  return `<details class="change-trial"><summary>Recent change trial · ${escapeHTML(trial.label)}</summary>
+    <p>${term("Recent change trial")} · ${day(call.target)} · ${levels} ${unit}</p>
+    <p>${trial.change==null?"One result cannot establish a change. We keep the blend weights.":
+      `We compared the latest two figures. ${trial.matches} of ${trial.support} earlier cases had a similar change. They contribute ${pct(trial.influence)} of the weighting decision. The regular blend supplies the rest.`}</p>
+    <p>Trial estimate · <b>${epsMoney(trial.prediction)} ${unit}</b>.
+      ${trial.interval?`80% target range · ${epsMoney(trial.interval.lower)} to ${epsMoney(trial.interval.upper)} ${unit}.`:
+      `Range pending · ${trial.support} of ${call.minimum} earlier trial errors.`}</p>
+    <p class="small">We scale the change by the larger absolute figure, with a minimum of one. Up to 5% counts as little change and 25% or more as sharp. A rise can still leave earnings negative.</p>
+    ${table(["Model","Blend","Trial"],Object.keys(trial.weights).map(k=>[labels[k],pct(call.weights[k]),pct(trial.weights[k])]))}
+  </details>`;
+}
+function forecastComparison(r,key,main,unit){
+  if(!main||main.score||r[key].failed)return "";
+  const latest=main.experts?.[0]??main.last;
+  const matches=call=>call&&!call.score&&call.target===main.target&&call.base===main.base&&
+    call.basis===main.basis&&(!call.isin||!main.isin||call.isin===main.isin);
+  const shared=sharedForecast(r,key)?.history?.[0], blend=selectionStudy(r,key)?.history?.[0];
+  const rows=[];
+  if(main.experts)rows.push(["Four-quarter model",main.prediction,"Combines the latest result, the same quarter last year and the four-quarter mean."]);
+  if(matches(shared)&&Number(shared.last)===Number(latest)){
+    const parts=[["company","company history"],["universal","other companies"],["sector","sector"]]
+      .filter(([k])=>shared.weights[k]!=null).map(([k,label])=>pct(shared.weights[k])+" "+label);
+    rows.push(["Shared forecast",shared.prediction,`Applies typical changes to ${epsMoney(latest)}. ${parts.join(" · ")}.${shared.weights.sector==null?" No sector vote.":""}`]);
+  }
+  if(matches(blend)&&Number(blend.estimates.last)===Number(latest)){
+    const band=blend.interval;
+    rows.push(["Adaptive blend",blend.prediction,`Weights ${Object.keys(blend.weights).length} methods by earlier errors.${band?" Original 80% target range · "+epsMoney(band.lower)+" to "+epsMoney(band.upper)+".":""}`]);
+  }
+  if(rows.length<2)return "";
+  return `<div class="card forecast-comparison">
+    <div class="row"><h3>Why the estimates differ</h3>${tag(forecastTypes[key].short+" · "+quarterLabel(main.target))}</div>
+    <p>Each method starts from the same reported figure of <b>${epsMoney(latest)} ${unit}</b>. We’ll compare their errors when the matching result arrives.</p>
+    ${rows.map(([label,prediction,why],i)=>{
+      const diff=Number(prediction)-Number(latest);
+      return `<div class="comparison-line"><div><b>${label}</b><small>${i?"Comparison only":"Main forecast"}</small></div>
+        <div><b>${epsMoney(prediction)}</b><small>${Math.abs(diff)<.005?"About the same":epsMoney(Math.abs(diff))+(diff>0?" above":" below")}</small></div>
+        <span>${why}</span></div>`;
+    }).join("")}
+    <p class="small">The main forecast is the figure at the top. Each trial is scored separately. The gap between forecasts measures disagreement.</p>
+  </div>`;
 }
 function forecastPanel(r){
   const key=r.measure||"eps", {name,short,unit}=forecastTypes[key];
@@ -424,13 +478,16 @@ function forecastPanel(r){
     <p class="small">${r.state?.api?(checked?"Last successful results request · "+stamp(checked):"Results API configured. No successful request yet."):"Results API off. Tracked forecasts use reviewed filings. To connect, restart with <code>python3 -m stocksml.dashboard --ask-key</code>."}</p>
     <p class="small">For local coverage, use ${source}</p></details>`;
   const past=e.history?.filter(x=>x.score&&x!==last)||[];
+  const primary=early?(sharedForecast(r,key)?.preview?null:early):p;
+  const trials=[early?"":shared,selectionPanel(r,key,unit),ratePanel(p,e.speed_comparison,unit,e.rate_examples),
+    patternPanel(p,e.pattern_comparison,unit)].join("");
   return picker+`${e.failed?strip(escapeHTML(e.note),"alert"):""}
-    ${selectionPanel(r,key,unit)}
     ${early?shared:""}
     ${p&&!p.score?`<div class="split eps-panel">
     <div class="card"><div class="row"><div class="eyebrow">Predicted · ${day(p.target)}</div>${tag("Awaiting result","wait")}</div>
-      <h2>${title} · Fixed rate</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>${unit}</small></div>
-      <p>Reported for ${link(p.inputs.at(-1).source,day(p.base))} · <b>${epsMoney(p.inputs.at(-1).value)} ${unit}</b>. With ${term("equal weights")}, the prediction would be ${epsMoney(p.equal)}.</p>
+      <h2>${title} · ${term("Main forecast")}</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>${unit}</small></div>
+      <p>Reported for ${link(p.inputs.at(-1).source,day(p.base))} · <b>${epsMoney(p.inputs.at(-1).value)} ${unit}</b>.</p>
+      <p>Four-quarter model · ${term("Fixed rate")}. ${p.weights.every(x=>x===p.weights[0])?"Each of the three rules has an equal vote.":`With ${term("equal weights")}, the prediction would be ${epsMoney(p.equal)}.`}</p>
       ${r.quarters.at(-1)?.end>=p.target?strip("The public table includes a newer quarter. The saved prediction still needs a matching eligible filing."):""}
       ${key==="revenue"?salesNote(r,p):key==="owner_profit"&&r.quarters.at(-1)?.end===p.base&&Number(r.quarters.at(-1).profit)!==Number(p.inputs.at(-1).value)?
         `<p class="small">The public table shows ${epsMoney(r.quarters.at(-1).profit)} crore for the group. This forecast uses the amount attributable to the parent’s owners.</p>`:""}
@@ -452,7 +509,10 @@ function forecastPanel(r){
       ${e.feed?`<p class="small">Latest request · ${e.feed.received} filing rows returned · ${e.feed.accepted} usable for this measure · ${e.feed.rejected} rows outside filing rules.</p>`:""}
       <p>${escapeHTML(e.note)}</p>
       ${connection}</div>`}
-    ${early?"":shared}
+    ${forecastComparison(r,key,primary,unit)}
+    ${trials?`<details class="forecast-trials" ${r.demo||!primary||primary.score?"open":""}>
+      <summary>Compare models, weights and prediction ranges</summary>
+      <div class="trial-list">${trials}</div></details>`:""}
     ${early&&!p?"":`
     <div class="card eps-learning"><h3>${last?"What changed after "+day(last.target)+"?":"How will the model learn?"}</h3>
       ${last?epsDetails(last,unit):`<p>After the matching result arrives, each rule is measured against the reported result. Smaller misses earn more influence. The original estimate stays frozen.</p>`}
@@ -466,9 +526,7 @@ function forecastPanel(r){
       ${r.demo?`<button class="flat" id="eps-reveal">${last?"Reset example":isEPS?"Reveal quarterly EPS":"Reveal quarterly results"} →</button>`:""}
       <details><summary>How are errors converted to weights?</summary>
       <p>Divide each absolute miss by the mean absolute value of the four inputs, using at least ${isEPS?"₹1 per share":"₹1 crore"}. Cap this loss at 1. Multiply each old weight by exp(−2 × loss) and normalise. Share 10% equally across the three rules to keep them in play. An incompatible reporting basis blocks scoring.</p></details>
-    </div>
-    ${ratePanel(p,e.speed_comparison,unit,e.rate_examples)}
-    ${patternPanel(p,e.pattern_comparison,unit)}`}
+    </div>`}
     ${e.graded?`<div class="card eps-mae"><h3>${term("MAE","MAE ·")} · ${e.graded} graded quarter${e.graded===1?"":"s"}</h3>
     <p class="small">Average miss in ₹ ${unit}. Compare lower errors across these same quarters. ${e.excluded} excluded.</p>
     <dl class="eps-metrics">${["adaptive","equal","last","seasonal","mean"].map((k,i)=>`<div><dt>${["Adaptive","Equal",...epsNames][i]}</dt><dd>${epsMoney(e.mae[k],3)}</dd></div>`).join("")}</dl>
@@ -1069,7 +1127,7 @@ panel.addEventListener("change",event=>{
   byId("forecast-details").innerHTML=forecastDetails(p);
 });
 function renderReview(r){
-  const outdated=r.insight&&"revenue" in r&&(r.demo||r.state?.calibration_version)?"":strip("An earlier dashboard is running. Press Ctrl+C in its terminal, run python3 -m stocksml.dashboard and review the stock again to load the updated forecasts and filing history.","info");
+  const outdated=r.insight&&"revenue" in r&&(r.demo||r.state?.regime_version)?"":strip("An earlier dashboard is running. Press Ctrl+C in its terminal, run python3 -m stocksml.dashboard and review the stock again to load the updated forecasts and filing history.","info");
   const demo=r.demo&&isBank(r)?strip('<span><b>Fictional bank</b> · Explore eight measures from sample statements.</span><button id="back-example">Return to forecast example</button>'):r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
   const tabs=["Overview","Financials","Parameters",...(isBank(r)?[]:["EPS"]),"News","Feedback","Model"];

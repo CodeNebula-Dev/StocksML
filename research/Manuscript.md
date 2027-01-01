@@ -249,6 +249,14 @@ In the [reviewed comparisons](../reports/Adaptive-Calibration.md), the three ful
 
 Pooled hits increased from 623 to 650 of 877. The 782 short-history cases showed higher coverage but worse scaled interval scores on each measure. Only 20 companies contributed the other 95 full-model cases. Full-history revenue coverage increased from 20 to 25 of 42 and its scaled interval score fell from 0.6647 to 0.5708. The wider simulation uses common shareholder income as a proxy for owner profit and contributes no training data to the live system. These results support retaining the original interval as the reference.
 
+### 5.11 · Conditioning on the most recent reported change
+
+The [additional trial](../Docs/27-Forecast-Comparisons-and-Regimes.md) asks whether past model errors after similar changes help forecast the next result. [Aiolfi and Timmermann (2006)](https://doi.org/10.1016/j.jeconom.2005.07.015) provide precedent for conditional combinations based on performance. Here we group observations by the sign and magnitude of the latest difference divided by the larger absolute level, with a denominator floor of one. Magnitudes up to 0.05 form a single group. At 0.25 or above we distinguish sharp changes by sign. Intermediate changes are also separated by sign.
+
+For $m$ comparable prior cases in the same group, the trial allocates $m/(m+8)$ to weights fitted on those cases and the remainder to ordinary blend weights. One level or zero matches leaves the blend unchanged. The trial scales its own interval errors by the maximum of one, the latest absolute amount and the median of up to four consecutive absolute amounts. We retain the original rank rule with a nominal 80% target.
+
+In the [reviewed replay](../reports/Regime-Comparison.md), trial MAEs were ₹1.4977 per diluted share, ₹2,178.70 crore in revenue and ₹615.41 crore in owner profit on 52 matched cases each. EPS and profit improved slightly relative to the ordinary blend, while revenue worsened. Equal weighting produced lower EPS MAE. In the separate 70-firm simulation the trial covered 627 of 877 outcomes, compared with 623 for the original range and 650 for the adaptive range. Only 95 cases involved the full candidate set. Point and scale changes were tested together, which limits attribution of interval performance. These exploratory results leave the reference forecasts unchanged.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
@@ -266,6 +274,7 @@ python3 -m stocksml.season_study
 python3 -m stocksml.transfer_study
 python3 -m stocksml.selection_study
 python3 -m stocksml.calibration_study
+python3 -m stocksml.regime_study
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

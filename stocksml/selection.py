@@ -2,6 +2,7 @@
 
 from decimal import Decimal as D
 from math import ceil
+from statistics import median
 
 from .data import shift_quarter
 from .transfer import comparable
@@ -14,6 +15,10 @@ RATE = D(3)
 SHARE = D("0.10")
 ALPHA = D("0.20")
 CALIBRATION = "rolling-coverage-v1"
+REGIME = "quarterly-change-v1"
+SHRINK = D(8)
+CONDITIONS = {"unknown": "One quarter only", "steady": "Little change", "rise": "Rise",
+              "fall": "Fall", "sharp_rise": "Sharp rise", "sharp_fall": "Sharp fall"}
 GAIN = D("0.01")
 LOW, HIGH = D("0.60"), D("0.95")
 LABELS = {"last": "Repeat last", "fixed": "Fixed rate", "variable": "Variable rate",
@@ -68,11 +73,15 @@ def _weights(history, models, symbol, base):
 
 
 def _interval(history, point, scale, name, method, quantile=1-ALPHA):
-    if len(history) < MINIMUM:
-        return None
     residuals = sorted(D(row["errors"][method] if method in LABELS else row[method])
                        / D(row["scale"]) for row in history)
-    rank = min(len(history), ceil((len(history)+1)*quantile))
+    return _bounds(residuals, point, scale, name, quantile)
+
+
+def _bounds(residuals, point, scale, name, quantile=1-ALPHA):
+    if len(residuals) < MINIMUM:
+        return None
+    rank = min(len(residuals), ceil((len(residuals)+1)*quantile))
     radius = scale * residuals[rank-1]
     lower, upper = point - radius, point + radius
     if name == "revenue":
@@ -96,7 +105,57 @@ def calibrate(history, point, scale, name):
     return dict(version=CALIBRATION, tested=n, misses=misses, quantile=quantile, interval=band)
 
 
-def issue(name, symbol, base, origin, estimates, scores, cutoff):
+def recent_values(series, base, cutoff):
+    """Consecutive, same-basis levels available at issue, oldest first."""
+    values = []
+    identity = series.get(base)
+    if not identity:
+        return values
+    for lag in range(4):
+        record = series.get(shift_quarter(base, -lag))
+        if not record or record["eligible"] > cutoff or not comparable(identity, record):
+            break
+        if record.get("isin") and not identity.get("isin"):
+            identity = record
+        values.append(D(record["value"]))
+    return values[::-1]
+
+
+def _point(name, models, weights):
+    # Offset from the anchor to keep identical estimates exact with repeating weights.
+    point = models["last"] + sum(weights[k]*(v-models["last"]) for k, v in models.items())
+    return max(D(0), point) if name == "revenue" else point
+
+
+def _regime(name, symbol, base, models, weights, history, recent):
+    """Shrink same-condition influence towards the regular blend in sparse groups."""
+    if not 1 <= len(recent) <= 4 or any(not x.is_finite() for x in recent) or recent[-1] != models["last"]:
+        raise ValueError("Regime inputs must end at the same reported level.")
+    change, state = None, "unknown"
+    if len(recent) >= 2:
+        previous, last = recent[-2:]
+        change = (last-previous)/max(D(1), abs(previous), abs(last))
+        state = "steady"
+        if abs(change) > D(".05"):
+            direction = "rise" if change > 0 else "fall"
+            state = "sharp_"+direction if abs(change) >= D(".25") else direction
+    past = [r for r in history if r.get("regime", {}).get("version") == REGIME]
+    matched = [r for r in past if state != "unknown" and r["regime"]["state"] == state]
+    influence = D(len(matched))/(len(matched)+SHRINK)
+    trial = weights.copy()
+    if matched:
+        _, conditional = _weights(matched, models, symbol, base)
+        trial = {k: w + influence*(conditional[k]-w) for k, w in weights.items()}
+    point = _point(name, models, trial)
+    # Keep a near-zero quarter from collapsing the scale. Never cap reported misses.
+    scale = max(D(1), abs(recent[-1]), median(list(map(abs, recent))))
+    residuals = sorted(D(r["regime"]["absolute"])/D(r["regime"]["scale"]) for r in past)
+    return dict(version=REGIME, state=state, label=CONDITIONS[state], values=recent, change=change,
+                matches=len(matched), influence=influence, weights=trial, prediction=point, scale=scale,
+                support=len(past), interval=_bounds(residuals, point, scale, name))
+
+
+def issue(name, symbol, base, origin, estimates, scores, cutoff, *, recent=None):
     """Return a self-contained snapshot. No outcomes from the target quarter are inputs."""
     models = {k: D(v) for k, v in estimates.items()}
     target = shift_quarter(base, 1)
@@ -107,23 +166,23 @@ def issue(name, symbol, base, origin, estimates, scores, cutoff):
     history = _history(scores, name, symbol, base, cutoff, origin, models)
     risk, weights = _weights(history, models, symbol, base)
     leaders = sorted(k for k, v in risk.items() if v == min(risk.values()))
-    # Offset from the anchor to keep identical estimates exact even with repeating weights.
-    point = models["last"] + sum(weights[k]*(v-models["last"]) for k, v in models.items())
-    if name == "revenue":
-        point = max(D(0), point)
+    point = _point(name, models, weights)
     equal = sum(models.values()) / len(models)
     leading = sum(models[k] for k in leaders) / len(leaders)
     interval = _interval(history, point, scale, name, "absolute")
     tested = [row["interval"] for row in history if row.get("interval")]
     references = dict(models, equal=equal, leading=leading)
     benchmarks = {k: _interval(history, v, scale, name, k) for k, v in references.items()} if interval else {}
-    return dict(version=VERSION, name=name, symbol=symbol, base=base, target=target, cutoff=cutoff,
-                basis=origin["basis"], isin=origin.get("isin", ""), estimates=models, scale=scale,
-                risk=risk, weights=weights, leaders=leaders, prediction=point, equal=equal, leading=leading,
-                support=len(history), local=sum(r["symbol"] == symbol for r in history),
-                archived=sum(bool(r.get("archive")) for r in history), minimum=MINIMUM,
-                prior_hits=sum(i["hit"] for i in tested), prior_ranges=len(tested),
-                interval=interval, benchmarks=benchmarks, calibration=calibrate(history, point, scale, name))
+    result = dict(version=VERSION, name=name, symbol=symbol, base=base, target=target, cutoff=cutoff,
+                  basis=origin["basis"], isin=origin.get("isin", ""), estimates=models, scale=scale,
+                  risk=risk, weights=weights, leaders=leaders, prediction=point, equal=equal, leading=leading,
+                  support=len(history), local=sum(r["symbol"] == symbol for r in history),
+                  archived=sum(bool(r.get("archive")) for r in history), minimum=MINIMUM,
+                  prior_hits=sum(i["hit"] for i in tested), prior_ranges=len(tested),
+                  interval=interval, benchmarks=benchmarks, calibration=calibrate(history, point, scale, name))
+    if recent is not None:
+        result["regime"] = _regime(name, symbol, base, models, weights, history, list(map(D, recent)))
+    return result
 
 
 def assess(interval, actual):
@@ -148,6 +207,11 @@ def settle(call, result):
     calibration = call.get("calibration")
     if calibration and calibration["interval"]:
         score["calibrated"] = dict(assess(calibration["interval"], actual), version=calibration["version"])
+    if call.get("regime"):
+        trial = call["regime"]
+        score["regime"] = dict(version=trial["version"], state=trial["state"], scale=trial["scale"],
+                               absolute=abs(D(trial["prediction"])-actual),
+                               interval=assess(trial["interval"], actual) if trial["interval"] else None)
     return dict(score, actual=actual, errors=errors, absolute=abs(D(call["prediction"])-actual),
                 equal=abs(D(call["equal"])-actual), leading=abs(D(call["leading"])-actual),
                 interval=interval)

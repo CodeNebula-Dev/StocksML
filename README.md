@@ -62,7 +62,9 @@ News gains influence because it called the decline correctly. **With the same vo
 
 Open **Forecasts** or use `python3 -m stocksml MARUTI --track` to save eligible forecasts. Run `python3 -m stocksml.coverage MARUTI NESTLEIND COFORGE` for a temporary filing-only test with a configured results account. Omitting the symbols tests a 30-company panel. These live checks consume API quota. Run `python3 -m stocksml.transfer_study` for the offline replay.
 
-**Which model should I trust?** In **Forecasts → Adaptive blend**, check the influence of each model, its estimate and the 80% target range. EPS, revenue and owner profit learn separately. Choose **Learning example → Forecasts → Reveal result** to see a miss change future weights. [How it works](Docs/25-Adaptive-Selection-and-Uncertainty.md) · [Matched results](reports/Adaptive-Selection.md)
+**Why are there two predictions?** Read **Main forecast** first. The four-quarter model combines the company's reported amounts. The shared forecast applies typical changes from the company and other firms to the latest amount. It can provide the main estimate when the company has a short history. **Why the estimates differ** compares forecasts for the same quarter. Each gets its own score when a comparable result arrives. [Work through ₹15.94 and ₹19.24](Docs/27-Forecast-Comparisons-and-Regimes.md)
+
+**How does the model learn?** Open **Forecasts → Compare models, weights and prediction ranges**. The adaptive blend learns separately for EPS, revenue and owner profit. The **Recent change trial** checks whether earlier errors after a similar rise or fall help. [Historical results](reports/Regime-Comparison.md) were mixed. Choose **Learning example → Forecasts → Reveal result** to see a miss change future weights. [How the blend works](Docs/25-Adaptive-Selection-and-Uncertainty.md) · [Matched results](reports/Adaptive-Selection.md)
 
 **How does uncertainty adapt?** The [calibration trial](Docs/26-Adaptive-Calibration.md) changes future range widths based on earlier hits and misses. Open **Forecasts** to compare the two ranges. In a [historical study of 70 additional NSE firms](reports/Adaptive-Calibration.md), coverage increased from 71.0% to 74.1%. The target was 80%. Wider ranges hurt the score on short histories. Only 20 firms had outcomes for the full model set. The original range remains the reference.
 
@@ -164,6 +166,8 @@ The [automated review](Docs/08-Automated-Data-and-News.md) compares quarterly sa
 The lookup sends the symbol to Screener and TejHQ and the verified name and aliases to Google News. Use it for personal viewing under the [source conditions](01-Source.md). It keeps responses in memory. Current tables and headlines never enter historical training.
 
 ## Try the quarterly forecasts
+
+Run `python3 -m stocksml.regime_study` to compare the recent change trial with the existing methods. Add `--download` to include the same 70-company archive used in the range study.
 
 Run `python3 -m stocksml.calibration_study` for the reviewed range comparison. Add `--download` for the separate pinned public archive. This wider simulation uses estimated reporting dates and keeps its results out of the live tracker.
 

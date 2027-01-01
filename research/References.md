@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 136 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 137 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -94,6 +94,7 @@ For automated coverage see [TejHQ results](https://tejhq.dev/results), [schema](
 | `HerbsterWarmuth1998` | [Tracking the Best Expert](https://doi.org/10.1023/A:1007424614876) | Figure 1 and section 3 give the fixed-share rule. Translate between sharing to the other experts and mixing uniformly over all three. |
 | `AngelopoulosBates2022` | [A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification](https://arxiv.org/abs/2107.07511) | Corrected rank and exchangeability assumptions. The [rolling trial](../Docs/25-Adaptive-Selection-and-Uncertainty.md) measures coverage empirically. |
 | `GneitingRaftery2007` | [Strictly Proper Scoring Rules, Prediction, and Estimation](https://doi.org/10.1198/016214506000001437) | Section 6.2 gives the interval score and the penalty for missing the interval. |
+| `AiolfiTimmermann2006` | [Persistence in forecasting performance and conditional combination strategies](https://doi.org/10.1016/j.jeconom.2005.07.015) | Prior work on persistence, grouping by model performance and shrinkage. Compare with the [trial grouped by observed change](../Docs/27-Forecast-Comparisons-and-Regimes.md). |
 | `GibbsCandes2021` | [Adaptive Conformal Inference Under Distribution Shift](https://proceedings.neurips.cc/paper/2021/hash/0d441de75945e5acbc865406fc9a2559-Abstract.html) | Section 2 motivates updating the error quantile after observing misses. [Our implementation](../Docs/26-Adaptive-Calibration.md) bounds the update and uses delayed, rolling outcomes. |
 | `LaddhaQuarterly2026` | [NSE quarterly archive, revision 7b5e4ff](https://github.com/avinashladdha/nse100_quarterly_data/tree/7b5e4ff262559279dbd5bfa0c428f7556f2b35c5/data) | May 2026 roster and archived Yahoo Finance fields used in the isolated [70-company scenario](../reports/Adaptive-Calibration.md). Reporting dates are simulated. |
 | `Raftery2010` | [Online Prediction Under Model Uncertainty via Dynamic Model Averaging: Application to a Cold Rolling Mill](https://doi.org/10.1198/TECH.2009.08104) | Compare probabilistic model averaging and forgetting with weights based on observed absolute errors. |

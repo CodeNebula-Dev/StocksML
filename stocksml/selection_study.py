@@ -23,7 +23,10 @@ def replay(rows, pool, name, short=False):
                 models["shared"] = row["shared"]
             if name == "revenue":
                 models["drift"] = row["drift"]
-        call = selection.issue(name, symbol, base, origin, models, scores, row["issue"])
+        recent = None
+        if name != "margin":
+            recent = [row["last"]] if short else selection.recent_values(pool[symbol], base, row["issue"])
+        call = selection.issue(name, symbol, base, origin, models, scores, row["issue"], recent=recent)
         fact = pool[symbol][target]
         if (fact["eligible"] != row["grade"] or origin["eligible"] != row["issue"]
                 or (name != "margin" and (D(fact["value"]) != row["actual"] or D(origin["value"]) != row["last"]))):

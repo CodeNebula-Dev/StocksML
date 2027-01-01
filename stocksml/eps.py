@@ -14,6 +14,7 @@ from .learn import IST, last_cutoff
 from .market import nse_symbol
 from .selection import LABELS
 from .targets import METHODS, Observation, Target, advance
+from .transfer import comparable
 
 EPS = Target("diluted_eps", "INR_per_share", D(1))
 SEED = Path(__file__).with_name("eps-filings.csv")
@@ -111,6 +112,10 @@ def describe(summary, key=None):
     reported = summary.get("latest")
     if reported:
         lines.append(f"Reported · {reported['period']} · ₹{D(reported['value']):,.2f} {unit}")
+    main = next((c for c in summary["history"] if not c["score"]), None)
+    if main:
+        lines.append(f"Main forecast · Four-quarter model · Predicted · {main['target']} · "
+                     f"₹{D(main['prediction']):,.2f} {unit}")
     study = summary.get("selection", {})
     if study.get("history"):
         trial = study["history"][0]
@@ -118,9 +123,17 @@ def describe(summary, key=None):
         lines.append(f"{label} · Adaptive blend trial · {trial['target']} · ₹{D(trial['prediction']):,.2f} {unit}")
         lines.append(" / ".join(f"{LABELS[k]} {D(w):.1%}" for k, w in
                                 sorted(trial["weights"].items(), key=lambda pair: -D(pair[1]))))
+        condition = trial.get("regime")
+        if condition:
+            lines.append(f"Recent change trial · {condition['label']} · {condition['matches']} earlier matches · "
+                         f"₹{D(condition['prediction']):,.2f} {unit} for {trial['target']}")
+            if condition["interval"]:
+                interval = condition["interval"]
+                lines.append(f"Recent change trial range · ₹{D(interval['lower']):,.2f} to "
+                             f"₹{D(interval['upper']):,.2f} {unit} · 80% target")
         band = trial["interval"]
         if band:
-            lines.append(f"80% target range · ₹{D(band['lower']):,.2f} to ₹{D(band['upper']):,.2f} {unit}"
+            lines.append(f"Blend 80% target range · ₹{D(band['lower']):,.2f} to ₹{D(band['upper']):,.2f} {unit}"
                          f" · {trial['support']} prior errors, {trial['archived']} from replay · experimental")
             calibration = trial.get("calibration")
             if calibration and calibration["interval"]:
@@ -129,7 +142,7 @@ def describe(summary, key=None):
                              f"{unit} · {calibration['misses']} misses in {calibration['tested']} earlier "
                              f"adaptive ranges · same 80% target")
         else:
-            lines.append(f"Range pending · {trial['support']} of {trial['minimum']} prior errors.")
+            lines.append(f"Blend range pending · {trial['support']} of {trial['minimum']} prior errors.")
         if study["graded"]:
             lines.append(f"Blend MAE ₹{study['mae']:,.3f} on {study['graded']} results · "
                          f"{study['hits']} of {study['ranges']} original ranges contained the actual result.")
@@ -140,10 +153,16 @@ def describe(summary, key=None):
     if shared.get("history"):
         trial = shared["history"][0]
         label = "Previously predicted" if trial["score"] else "Predicted"
+        if not trial["score"]:
+            label = "Comparison only" if main else "Main forecast · Limited history"
         lines.append(f"{label} · Shared model · {trial['target']} · ₹{D(trial['prediction']):,.2f} {unit}")
         own = "1 company quarter" if trial["quarters"] == 1 else f"{trial['quarters']} company quarters"
         sector = f"{len(trial['related'])} peers in {trial['sector']}" if trial["sector"] else "No sector match"
         lines.append(f"{own} · {len(trial['peers'])} other companies · {sector}")
+        if (main and not trial["score"] and (main["base"], main["target"]) == (trial["base"], trial["target"])
+                and comparable(main, trial) and D(main["experts"][0]) == D(trial["last"])):
+            lines.append("Same quarter, different methods. The main forecast combines this company's levels. "
+                         "Shared applies typical changes to the latest amount. The filing will grade both.")
         lines.append(" / ".join(f"{name.title()} {D(weight):.1%}"
                                 for name, weight in trial["weights"].items()))
         if shared["graded"]:
@@ -158,7 +177,8 @@ def describe(summary, key=None):
     if summary["history"]:
         call = summary["history"][0]
         label = "Predicted" if call["score"] is None else "Previously predicted"
-        lines.append(f"{label} · {call['target']} · ₹{D(call['prediction']):,.2f} {unit}")
+        if call is not main:
+            lines.append(f"{label} · {call['target']} · ₹{D(call['prediction']):,.2f} {unit} · Four-quarter model")
         if "trend" in call:
             lines.append(f"Trend benchmark · ₹{D(call['trend']):,.2f} {unit} · comparison only")
         if "patterns" in call:

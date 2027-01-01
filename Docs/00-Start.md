@@ -38,6 +38,7 @@ These are simulated decisions reconstructed from filings. We did not publish pre
 | [24 · Shared forecasts](24-Shared-Forecasts.md) | Can a new company get an estimate with one quarter? | Work through the global, sector and company estimates, then compare their errors on unseen companies. |
 | [25 · Model selection and uncertainty](25-Adaptive-Selection-and-Uncertainty.md) | Which forecast deserves the most influence, and how big could the miss be? | Calculate the weights, build an 80% range and compare actual coverage across six companies. |
 | [26 · Adaptive calibration](26-Adaptive-Calibration.md) | When should a prediction range widen or narrow? | Recalculate an HCLTECH revenue range, then weigh extra hits against extra width on 70 additional companies. |
+| [27 · Comparing forecasts](27-Forecast-Comparisons-and-Regimes.md) | Why do two estimates disagree? | Recreate ₹15.94 and ₹19.24, then test what earlier errors after similar changes can teach us. |
 
 ## What actually runs
 

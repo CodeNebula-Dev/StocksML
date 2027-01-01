@@ -72,7 +72,14 @@ def _advance(conn, name, entries, shared, now):
             continue
         seed = selection_study.archive()[name, len(models) == 2]
         history = [r["score"] for r in seed] + list(scores.values())
-        call = selection.issue(name, symbol, source["base"], source, models, history, cutoff)
+        # Restrict to the original issue snapshot even when installing on an open call.
+        facts = {end: json.loads(raw) for end, raw in conn.execute(
+            "SELECT period,payload FROM numeric_events WHERE name=? AND symbol=? AND kind='fact' "
+            "AND period<=? ORDER BY period DESC LIMIT 4", (name, symbol, source["base"]))}
+        available = {end: fact for end, fact in facts.items() if fact["captured"] <= source["captured"]}
+        recent = selection.recent_values(available, source["base"], source["cutoff"])
+        call = selection.issue(name, symbol, source["base"], source, models, history, cutoff,
+                               recent=recent or None)
         calls[key] = save(dict(call, source=source["source"], shared_captured=source["captured"]), "call")
 
     histories = defaultdict(list)
