@@ -1,5 +1,7 @@
 # StocksML model card · owner-margin-v1
 
+**Adaptive model selection.** The separate `quarterly-selector-v1` trial learns a different mixture of forecasts for EPS, revenue and owner profit. Recent errors and comparable prior results from the same issuer carry more influence. Historical errors initialise new forecasts, while prospective grades remain separate in the ledger. The 80% range needs nine earlier errors. Read the [algorithm and worked example](../Docs/25-Adaptive-Selection-and-Uncertainty.md) and [six-company results](../reports/Adaptive-Selection.md).
+
 **Proposed name · StocksML Adaptive Margin Ensemble.** See the [working manuscript](../research/Manuscript.md), [learning-rate sensitivity study](../reports/Learning-Rates.md) and [dashboard walkthrough](../Docs/13-Forward-Trial.md).
 
 **Trend and seasonality trial.** [Quarterly patterns](../Docs/23-Trend-and-Seasonality.md) combines a median trend, the latest result and an adjusted seasonal estimate. It learns separately on new EPS, revenue and owner-profit outcomes. The [six-company replay](../reports/Trend-and-Seasonality.md) also tests numerical owner margin. Live margin direction keeps its existing rules.

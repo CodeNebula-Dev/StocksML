@@ -78,6 +78,7 @@ def main():
                 for key in NUMERICAL:
                     if review.symbol in state[key]:
                         target = dict(state[key][review.symbol],
+                                      selection=state.get("selection", {}).get(key, {}).get(review.symbol, {}),
                                       shared=state.get("shared", {}).get(key, {}).get(review.symbol, {}))
                         print("\n" + describe(target, key))
                         if target["history"] and "speed" in target["history"][0]:

@@ -233,6 +233,14 @@ In the [cold-start replay](../reports/Shared-Forecasts.md), holding out all but 
 
 An exploratory check using [Fliar Research’s public sample](https://github.com/Busineessfree/india-quarterly-results) yielded 31 codes with at least one scoreable revenue pair. At the first scoreable origin per code the shared method achieved ₹362.16 crore MAE against ₹365.53 crore for repetition, with 14 wins and 17 losses. The sample relies heavily on news reports and approximate release dates. We kept it separate from the reviewed study and operational training. The separate 30-company online check measured availability only. No live accuracy is claimed.
 
+### 5.9 · Adaptive model selection and prediction uncertainty
+
+We assessed a [measure-specific ensemble](../Docs/25-Adaptive-Selection-and-Uncertainty.md) with a rolling window of up to 40 matched forecasts. A bounded relative penalty compares absolute errors within each company-quarter. We discount older outcomes, double the weight of the target issuer's own comparable results and shrink differences toward equal influence. Exponential normalisation and a 10% uniform component yield the next forecast weights. A separate comparator uses only the least penalised method, averaging ties.
+
+For each method, we formed 80% target ranges from prior scaled absolute errors using a corrected order statistic after nine eligible results. The rank is motivated by [Angelopoulos and Bates](https://arxiv.org/abs/2107.07511). Evolving models and dependent observations preclude a simple exchangeability argument. We report empirical coverage, width and the [interval score](https://doi.org/10.1198/016214506000001437).
+
+On the [six-company replay](../reports/Adaptive-Selection.md), 52 matched forecasts per measure gave blend MAEs of ₹1.5050 per diluted share, ₹2,161.23 crore for revenue and ₹622.06 crore for owner profit. Each improved over the fixed-rate comparator. Equal averaging gave lower EPS and profit MAEs, and endpoint trend gave the lowest revenue MAE. The corresponding blend ranges covered 30, 29 and 30 of 40 eligible outcomes. The separate numerical margin trial increased MAE from 1.3810 to 1.4011 percentage points against Fixed. With only one level available, revenue coverage fell to 34 of 51. These development results motivate prospective testing with simple controls and separate reporting by history length.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
@@ -248,6 +256,7 @@ python3 -m stocksml.speed_study
 python3 -m stocksml.sectors
 python3 -m stocksml.season_study
 python3 -m stocksml.transfer_study
+python3 -m stocksml.selection_study
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

@@ -68,7 +68,8 @@ def held_out(pool, groups, *, revenue=False):
             score = transfer.settle(call, actual)
             rows.append(dict(symbol=symbol, sector=groups[symbol], target=call["target"],
                              issue=origin["eligible"], grade=actual["eligible"], peers=len(call["peers"]),
-                             matched=len(call["related"]), baseline=score["baseline"],
+                             matched=len(call["related"]), baseline=score["baseline"], actual=score["actual"],
+                             last=call["last"], shared_prediction=call["prediction"],
                              universal=score["errors"]["universal"], shared=score["absolute"], scale=call["scale"]))
     return rows, skipped
 

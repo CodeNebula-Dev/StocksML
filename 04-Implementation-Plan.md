@@ -32,7 +32,8 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 18. Trace news impact | [Scenario and duration methods](Docs/22-Sectors-and-News-Impact.md) | Estimate delivery scenarios and track changes in subsequent margins. | Four retrospective disclosure examples. Prospective event attribution remains open. |
 | 19. Model trends and seasonality | [Methods and examples](Docs/23-Trend-and-Seasonality.md) | Save a separate adaptive estimate. Compare both existing learners, simple controls and trials with each new input disabled. | [Six-company replay](reports/Trend-and-Seasonality.md) complete. New outcomes pending. |
 | 20. Improve coverage | [Cold starts and shared learning](Docs/24-Shared-Forecasts.md) | Use one original level and eligible peer changes. Learn sector and company influence. Explain missing measures and revisions separately. | 30 live filing checks, six reviewed histories and an exploratory [31-issuer test](reports/Shared-Forecasts.md). |
-| 21. Test transfer prospectively | [Evaluation plan](research/Paper-Plan.md) | Check sector labels, lead time, comparison to simple baselines and errors on new issuers. | Awaiting prospective outcomes. |
+| 21. Learn model influence by measure | [Adaptive selection and uncertainty](Docs/25-Adaptive-Selection-and-Uncertainty.md) | Save weights and ranges before the release. Score the blend, individual methods and controls. | [Replay complete](reports/Adaptive-Selection.md). Ranges fell short of the 80% target for all three live measures. |
+| 22. Test transfer and selection prospectively | [Evaluation plan](research/Paper-Plan.md) | Check sector labels, lead time, simple baselines, interval coverage and errors on new issuers. | Awaiting prospective outcomes. |
 
 ### First automated research experiment
 

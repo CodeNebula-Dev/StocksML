@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from .data import shift_quarter
 from .learn import IST, last_cutoff
 from .market import nse_symbol
+from .selection import LABELS
 from .targets import METHODS, Observation, Target, advance
 
 EPS = Target("diluted_eps", "INR_per_share", D(1))
@@ -110,6 +111,22 @@ def describe(summary, key=None):
     reported = summary.get("latest")
     if reported:
         lines.append(f"Reported · {reported['period']} · ₹{D(reported['value']):,.2f} {unit}")
+    study = summary.get("selection", {})
+    if study.get("history"):
+        trial = study["history"][0]
+        label = "Previously predicted" if trial["score"] else "Predicted"
+        lines.append(f"{label} · Adaptive blend trial · {trial['target']} · ₹{D(trial['prediction']):,.2f} {unit}")
+        lines.append(" / ".join(f"{LABELS[k]} {D(w):.1%}" for k, w in
+                                sorted(trial["weights"].items(), key=lambda pair: -D(pair[1]))))
+        band = trial["interval"]
+        if band:
+            lines.append(f"80% target range · ₹{D(band['lower']):,.2f} to ₹{D(band['upper']):,.2f} {unit}"
+                         f" · {trial['support']} prior errors, {trial['archived']} from replay · experimental")
+        else:
+            lines.append(f"Range pending · {trial['support']} of {trial['minimum']} prior errors.")
+        if study["graded"]:
+            lines.append(f"Blend MAE ₹{study['mae']:,.3f} on {study['graded']} results · "
+                         f"{study['hits']} of {study['ranges']} ranges contained the actual result.")
     shared = summary.get("shared", {})
     if shared.get("history"):
         trial = shared["history"][0]

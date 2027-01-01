@@ -62,6 +62,8 @@ News gains influence because it called the decline correctly. **With the same vo
 
 Open **Forecasts** or use `python3 -m stocksml MARUTI --track` to save eligible forecasts. Run `python3 -m stocksml.coverage MARUTI NESTLEIND COFORGE` for a temporary filing-only test with a configured results account. Omitting the symbols tests a 30-company panel. These live checks consume API quota. Run `python3 -m stocksml.transfer_study` for the offline replay.
 
+**Which model should I trust?** In **Forecasts → Adaptive blend**, check the influence of each model, its estimate and the 80% target range. EPS, revenue and owner profit learn separately. Choose **Learning example → Forecasts → Reveal result** to see a miss change future weights. [How it works](Docs/25-Adaptive-Selection-and-Uncertainty.md) · [Matched results](reports/Adaptive-Selection.md)
+
 ## 5. How does everything connect?
 
 ```mermaid
@@ -88,6 +90,7 @@ flowchart TD
 | **Available with source limits** | All eight measures from [Pre](Pre.md) in **Parameters**. Provider figures and proxies are labelled. Reviewed inputs support the filing-based formulas. Recognised financing companies are excluded from this set. |
 | **Available with source limits** | [Eight bank measures](Docs/17-Banking-and-Forecasts.md) with separate reporting dates and missing-input explanations. Banks receive a descriptive review only. |
 | **Experimental** | Separate next-quarter EPS, revenue and net profit estimates after four comparable reports. Compare the [initial study](reports/Quarterly-Comparison.md) and [expanded historical results](reports/Sector-Comparison.md). |
+| **Research trial** | The [adaptive blend](Docs/25-Adaptive-Selection-and-Uncertainty.md) beat the fixed-rate model on all three numerical measures in replay. Simpler alternatives still won. Its ranges contained 72.5–75% of outcomes against an 80% target. |
 | **Available for research** | Conditional sales schedules for orders with a clear term, charge scenarios and [margin changes after reviewed announcements](Docs/22-Sectors-and-News-Impact.md). |
 | **Available with verified results** | Tracking saved forecasts, scoring outcomes and automatically updating each company's weights |
 | **Experiment** | [A second prediction based on similar news conditions](Docs/15-Context-and-Forward-Pilot.md) alongside each new forecast. The original prediction stays fixed. |
@@ -159,6 +162,8 @@ The [automated review](Docs/08-Automated-Data-and-News.md) compares quarterly sa
 The lookup sends the symbol to Screener and TejHQ and the verified name and aliases to Google News. Use it for personal viewing under the [source conditions](01-Source.md). It keeps responses in memory. Current tables and headlines never enter historical training.
 
 ## Try the quarterly forecasts
+
+Run `python3 -m stocksml.selection_study` for the offline comparison. The [report](reports/Adaptive-Selection.md) includes one-filing starts, full histories and the historical owner-margin test. New verified outcomes update future weights and ranges automatically when the tracker checks results.
 
 Enter **INFY**, choose **Review stock → Forecasts → Revenue**, then **Refresh latest**. This requests the public company table, daily close and recent headlines again. With a results key it also requests the selected issuer’s filings immediately. Each card separates **Reported** from **Predicted** with the quarter and unit. Check the dates because market closes and quarterly disclosures update at different times.
 

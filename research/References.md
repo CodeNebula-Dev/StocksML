@@ -2,7 +2,7 @@
 
 [Paper plan](Paper-Plan.md) · [Quarter guide](../06-Quarters.md) · [BibTeX library on GitHub](https://github.com/CodeNebula-Dev/StocksML/blob/main/research/references.bib)
 
-The local file `research/references.bib` contains 132 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
+The local file `research/references.bib` contains 134 citation records. Use the keys below when writing the paper. For example, `\cite{Asarin2012,Bakhirkin2018}` points to earlier work on calculating the set of thresholds that satisfy a rule.
 
 **First search · 28 December 2026.** This is a starting bibliography. We checked DOI metadata against Crossref for 14 records and used publisher records, abstracts, research papers and official documents for scope. A full-text review and forward citation search are still needed before claiming originality. The final column gives our intended research use.
 
@@ -92,6 +92,8 @@ For automated coverage see [TejHQ results](https://tejhq.dev/results), [schema](
 | --- | --- | --- |
 | `FreundSchapire1997` | [A Decision-Theoretic Generalization of On-Line Learning and an Application to Boosting](https://doi.org/10.1006/jcss.1997.1504) | Exponential loss updates for experts. Compare the bounded learning loss with the uncapped margin errors we report. |
 | `HerbsterWarmuth1998` | [Tracking the Best Expert](https://doi.org/10.1023/A:1007424614876) | Figure 1 and section 3 give the fixed-share rule. Translate between sharing to the other experts and mixing uniformly over all three. |
+| `AngelopoulosBates2022` | [A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification](https://arxiv.org/abs/2107.07511) | Corrected rank and exchangeability assumptions. The [rolling trial](../Docs/25-Adaptive-Selection-and-Uncertainty.md) measures coverage empirically. |
+| `GneitingRaftery2007` | [Strictly Proper Scoring Rules, Prediction, and Estimation](https://doi.org/10.1198/016214506000001437) | Section 6.2 gives the interval score and the penalty for missing the interval. |
 | `Raftery2010` | [Online Prediction Under Model Uncertainty via Dynamic Model Averaging: Application to a Cold Rolling Mill](https://doi.org/10.1198/TECH.2009.08104) | Compare probabilistic model averaging and forgetting with weights based on observed absolute errors. |
 | `Joulani2013` | [Online Learning under Delayed Feedback](https://proceedings.mlr.press/v28/joulani13.html) | Formalises delayed feedback. Our per-company updates use first eligible targets. Check assumptions before comparing any regret guarantees. |
 | `Gama2013` | [On Evaluating Stream Learning Algorithms](https://doi.org/10.1007/s10994-012-5320-9) | Explains prequential evaluation and weighting recent observations. Distinguish evaluation memory from the parameters that change predictions. |

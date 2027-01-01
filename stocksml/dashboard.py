@@ -16,7 +16,7 @@ from threading import Event, Thread
 import webbrowser
 
 from .adaptive import INITIAL
-from . import amounts, eps, sectors, targets
+from . import amounts, eps, sectors, selection_live, targets, transfer_live
 from .banking import reviewed as reviewed_bank
 from .feedback import CONFIG, ROOT, advance, combine, context_forecast, learn, sign
 from .judgement import IST, Review, _growth, _periods, _profit_change, persistence, research, synthesis
@@ -181,13 +181,19 @@ def example(revealed=False):
                 forecasts[spec.name] = targets.advance(Path(folder) / "walkthrough.sqlite3", spec,
                                                         "HARBOUR", now, inputs, minimum=dates[4 + step],
                                                         compare_trend=spec == amounts.REVENUE)
+            # Use the same feedback path in an isolated database. The fictional
+            # issuer can see only archive outcomes eligible at this demo step.
+            db = Path(folder) / "walkthrough.sqlite3"
+            entries = {k: {"HARBOUR": v} for k, v in forecasts.items()}
+            shared = transfer_live.advance(db, now, entries, NUMERICAL, {}, {})
+            demo_selection = selection_live.advance(db, now, entries, NUMERICAL, shared)
         if revealed:
             # Two alternative outcomes for the same frozen second prediction.
             call = earnings["history"][0]
             earnings["rate_examples"] = [
                 dict(actual=value, rate=targets.evaluate(eps.EPS, call, value)["speed"]["rate"])
                 for value in (D(5), D(6))]
-        return dict(present(view, None, company, True), **forecasts)
+        return dict(present(view, None, company, True), demo_selection=demo_selection, **forecasts)
 
 
 def bank_example():

@@ -192,6 +192,9 @@ glossary.push(["Quarterly forecasts",[
   ["EPS weights","Each rule’s share of the estimate. A smaller error relative to the other rules earns more influence. These weights are separate from the owner-margin votes."],
   ["Equal weights","The average of the three estimates, giving each one third of the influence. It is a comparison for learning."],
   ["Shared forecast","A separate estimate that can start with one verified result. It applies typical changes observed at other companies to this company’s latest amount. We score it separately from the four-quarter model."],
+  ["Adaptive blend","A trial that learns which models to trust separately for each measure. It multiplies each forecast by its share and adds the results. A higher weight gives that estimate more influence. It does not measure the probability of being right."],
+  ["Prediction range","An estimate of where the next reported figure might fall. The trial aims to cover 80 out of 100 results using earlier forecast misses. Actual coverage can be lower, particularly after a sudden change."],
+  ["Range coverage","The number of actual results inside the saved ranges divided by the number of ranges checked. Results without a range are left out."],
   ["Universal model","Each other company contributes one typical quarterly change. We take the middle of those changes and move halfway from the last amount toward the implied value."],
   ["Sector model","A second estimate based only on companies in the same research group. These companies also contribute to the universal model. A missing group or no usable peers disables this estimate."],
   ["Company model","Once two consecutive comparable quarters are available, the company’s own changes also inform its prediction. This share can grow with history and changes with forecast errors."],
@@ -353,6 +356,44 @@ function sharedPanel(r,key,unit){
         ${link(x.score.source,"Filing")}</p></details>`).join("")}
   </div>`;
 }
+function selectionPanel(r,key,unit){
+  const study=(r.demo?r.demo_selection:r.state?.selection)?.[key]?.[r.symbol], call=study?.history?.[0];
+  if(!call)return "";
+  const labels={last:"Repeat last",fixed:"Fixed rate",variable:"Variable rate",combined:"Trend and seasonality",shared:"Shared",drift:"Revenue trend"};
+  const order=Object.keys(call.weights).sort((a,b)=>Number(call.weights[b])-Number(call.weights[a]));
+  const range=call.interval, display=v=>epsMoney(v)+" "+unit;
+  const leader=call.leaders.map(k=>labels[k]).join(" and ");
+  const explain=call.leaders.length===order.length?"All models have equal influence.":
+    call.leaders.length===1?`${leader} has the most influence.`:`${leader} share the lead.`;
+  return `<div class="split selection-panel"><div class="card">
+    <div class="row"><div class="eyebrow">${call.score?"Previously predicted":"Predicted"} · ${day(call.target)}</div>${tag(r.demo?"Fictional example":"Research trial","wait")}</div>
+    <h2>${term("Adaptive blend")} · ${forecastTypes[key].short}</h2>
+    <div class="eps-amount">${epsMoney(call.prediction)} <small>${unit}</small></div>
+    <div class="benchmark">${term("Prediction range")} · 80% target<br>
+      ${range?`<b>${epsMoney(range.lower)} to ${display(range.upper)}</b>`:
+        `Waiting for more results · ${call.support} of ${call.minimum} earlier errors.`}</div>
+    <p class="small">${call.prior_ranges?`Earlier ranges contained ${call.prior_hits} of ${call.prior_ranges} results in this sample (${pct(call.prior_hits/call.prior_ranges)}). `:""}Actual coverage can fall below 80%.</p>
+    <details><summary>Where did this range come from?</summary>
+      <p>We use up to 40 earlier misses for this measure and set of models. We scale each miss by the size of the previous result, then scale back to this company.</p>
+      <p>Earlier outcomes · ${call.support} total, including ${call.archived} historical simulations. This company contributed ${call.local}.</p>
+      ${order.length===2?"<p>The shorter history uses one-filing simulations. These may be less representative as more quarters arrive.</p>":""}
+      <p class="small">Frozen ${stamp(call.captured)} · ${term("Range coverage")}</p>
+    </details>
+    ${study.graded?`<p>${r.demo?"Example":"Tracked here"} · Average miss ${display(study.mae)} over ${study.graded} ${study.graded===1?"result":"results"}. ${study.ranges?`Inside the range · ${study.hits} of ${study.ranges}.`:""}</p>`:""}
+    ${study.history.filter(x=>x.score).map(x=>`<details><summary>${day(x.target)} · Blend result</summary>
+      <p>${x.score.excluded?escapeHTML(x.score.excluded):`Predicted ${display(x.prediction)} · Reported ${display(x.score.actual)} · Miss ${display(x.score.absolute)}.
+        ${x.interval?`${x.score.interval.hit?"Inside":"Outside"} the saved range of ${epsMoney(x.interval.lower)} to ${display(x.interval.upper)}.`:"No range issued."}`}
+        ${r.demo?"":link(x.score.source,"Filing")}</p>
+        ${x.score.errors?table(["Model","Weight at issue","Absolute miss"],Object.keys(x.weights).map(k=>[labels[k],pct(x.weights[k]),epsMoney(x.score.errors[k],3)])):""}
+      </details>`).join("")}
+  </div><div class="card">
+    <h3>Which model carries the most weight?</h3>
+    <p class="small">${explain} Smaller recent misses earn more weight. The percentages show influence.</p>
+    ${order.map(k=>`<div class="eps-rule"><div class="row"><b>${labels[k]}</b><span>${epsMoney(call.estimates[k],3)} × ${pct(call.weights[k])}</span></div>
+      <div class="eps-bar"><i style="width:${Number(call.weights[k])*100}%"></i></div></div>`).join("")}
+    <p class="small">Equal influence would give ${display(call.equal)}. The next comparable filing updates future forecasts only.</p>
+  </div></div>`;
+}
 function forecastPanel(r){
   const key=r.measure||"eps", {name,short,unit}=forecastTypes[key];
   const e=r[key], p=e?.history?.[0], last=e?.history?.find(x=>x.score);
@@ -367,10 +408,11 @@ function forecastPanel(r){
     <p class="small">For local coverage, use ${source}</p></details>`;
   const past=e.history?.filter(x=>x.score&&x!==last)||[];
   return picker+`${e.failed?strip(escapeHTML(e.note),"alert"):""}
+    ${selectionPanel(r,key,unit)}
     ${early?shared:""}
     ${p&&!p.score?`<div class="split eps-panel">
     <div class="card"><div class="row"><div class="eyebrow">Predicted · ${day(p.target)}</div>${tag("Awaiting result","wait")}</div>
-      <h2>${title}</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>${unit}</small></div>
+      <h2>${title} · Fixed rate</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>${unit}</small></div>
       <p>Reported for ${link(p.inputs.at(-1).source,day(p.base))} · <b>${epsMoney(p.inputs.at(-1).value)} ${unit}</b>. With ${term("equal weights")}, the prediction would be ${epsMoney(p.equal)}.</p>
       ${r.quarters.at(-1)?.end>=p.target?strip("The public table includes a newer quarter. The saved prediction still needs a matching eligible filing."):""}
       ${key==="revenue"?salesNote(r,p):key==="owner_profit"&&r.quarters.at(-1)?.end===p.base&&Number(r.quarters.at(-1).profit)!==Number(p.inputs.at(-1).value)?
@@ -1010,7 +1052,7 @@ panel.addEventListener("change",event=>{
   byId("forecast-details").innerHTML=forecastDetails(p);
 });
 function renderReview(r){
-  const outdated=r.insight&&"revenue" in r&&(r.demo||r.state?.shared)?"":strip("An earlier dashboard is running. Press Ctrl+C in its terminal, run python3 -m stocksml.dashboard and review the stock again to load the updated forecasts and filing history.","info");
+  const outdated=r.insight&&"revenue" in r&&(r.demo||r.state?.selection)?"":strip("An earlier dashboard is running. Press Ctrl+C in its terminal, run python3 -m stocksml.dashboard and review the stock again to load the updated forecasts and filing history.","info");
   const demo=r.demo&&isBank(r)?strip('<span><b>Fictional bank</b> · Explore eight measures from sample statements.</span><button id="back-example">Return to forecast example</button>'):r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
   const tabs=["Overview","Financials","Parameters",...(isBank(r)?[]:["EPS"]),"News","Feedback","Model"];
@@ -1101,6 +1143,7 @@ async function sync(){
     if(data&&!data.demo){
       if(JSON.stringify(data.state?.event_cases?.[data.symbol])!==JSON.stringify(state.event_cases?.[data.symbol]))changed=true;
       if(Object.keys(forecastTypes).some(key=>JSON.stringify(sharedForecast(data,key))!==JSON.stringify(state.shared?.[key]?.[data.symbol])))changed=true;
+      if(Object.keys(forecastTypes).some(k=>JSON.stringify(data.state?.selection?.[k]?.[data.symbol])!==JSON.stringify(state.selection?.[k]?.[data.symbol])))changed=true;
       data.state=state;
       for(const key of Object.keys(forecastTypes)){
         const forecast=state[key]?.[data.symbol];
