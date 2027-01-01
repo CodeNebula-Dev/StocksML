@@ -122,11 +122,20 @@ def describe(summary, key=None):
         if band:
             lines.append(f"80% target range · ₹{D(band['lower']):,.2f} to ₹{D(band['upper']):,.2f} {unit}"
                          f" · {trial['support']} prior errors, {trial['archived']} from replay · experimental")
+            calibration = trial.get("calibration")
+            if calibration and calibration["interval"]:
+                adjusted = calibration["interval"]
+                lines.append(f"Adaptive range · ₹{D(adjusted['lower']):,.2f} to ₹{D(adjusted['upper']):,.2f} "
+                             f"{unit} · {calibration['misses']} misses in {calibration['tested']} earlier "
+                             f"adaptive ranges · same 80% target")
         else:
             lines.append(f"Range pending · {trial['support']} of {trial['minimum']} prior errors.")
         if study["graded"]:
             lines.append(f"Blend MAE ₹{study['mae']:,.3f} on {study['graded']} results · "
-                         f"{study['hits']} of {study['ranges']} ranges contained the actual result.")
+                         f"{study['hits']} of {study['ranges']} original ranges contained the actual result.")
+            if study.get("calibrated_ranges"):
+                lines.append(f"Adaptive coverage · {study['calibrated_hits']} of "
+                             f"{study['calibrated_ranges']} tracked outcomes inside.")
     shared = summary.get("shared", {})
     if shared.get("history"):
         trial = shared["history"][0]

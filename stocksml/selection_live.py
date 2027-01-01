@@ -84,8 +84,11 @@ def _advance(conn, name, entries, shared, now):
             continue
         graded = [r["score"] for r in history if r["score"] and "absolute" in r["score"]]
         intervals = [s["interval"] for s in graded if s["interval"]]
+        calibrated = [s["calibrated"] for s in graded if s.get("calibrated")
+                      and s["calibrated"]["version"] == selection.CALIBRATION]
         n = len(graded)
         snapshots[symbol] = dict(history=history, graded=n, ranges=len(intervals),
+                                 calibrated_ranges=len(calibrated), calibrated_hits=sum(i["hit"] for i in calibrated),
                                  hits=sum(i["hit"] for i in intervals),
                                  mae=sum(D(s["absolute"]) for s in graded)/n if n else None)
     return snapshots

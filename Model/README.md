@@ -1,5 +1,7 @@
 # StocksML model card · owner-margin-v1
 
+**Adaptive uncertainty.** The `rolling-coverage-v1` trial uses previous adaptive range misses to change the error rank for the next range. The 80% target, point forecast and original interval stay unchanged. [Worked example](../Docs/26-Adaptive-Calibration.md) · [Matched comparison across the two studies](../reports/Adaptive-Calibration.md). The larger historical scenario is isolated from tracked learning.
+
 **Adaptive model selection.** The separate `quarterly-selector-v1` trial learns a different mixture of forecasts for EPS, revenue and owner profit. Recent errors and comparable prior results from the same issuer carry more influence. Historical errors initialise new forecasts, while prospective grades remain separate in the ledger. The 80% range needs nine earlier errors. Read the [algorithm and worked example](../Docs/25-Adaptive-Selection-and-Uncertainty.md) and [six-company results](../reports/Adaptive-Selection.md).
 
 **Proposed name · StocksML Adaptive Margin Ensemble.** See the [working manuscript](../research/Manuscript.md), [learning-rate sensitivity study](../reports/Learning-Rates.md) and [dashboard walkthrough](../Docs/13-Forward-Trial.md).

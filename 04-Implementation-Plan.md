@@ -33,7 +33,8 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 19. Model trends and seasonality | [Methods and examples](Docs/23-Trend-and-Seasonality.md) | Save a separate adaptive estimate. Compare both existing learners, simple controls and trials with each new input disabled. | [Six-company replay](reports/Trend-and-Seasonality.md) complete. New outcomes pending. |
 | 20. Improve coverage | [Cold starts and shared learning](Docs/24-Shared-Forecasts.md) | Use one original level and eligible peer changes. Learn sector and company influence. Explain missing measures and revisions separately. | 30 live filing checks, six reviewed histories and an exploratory [31-issuer test](reports/Shared-Forecasts.md). |
 | 21. Learn model influence by measure | [Adaptive selection and uncertainty](Docs/25-Adaptive-Selection-and-Uncertainty.md) | Save weights and ranges before the release. Score the blend, individual methods and controls. | [Replay complete](reports/Adaptive-Selection.md). Ranges fell short of the 80% target for all three live measures. |
-| 22. Test transfer and selection prospectively | [Evaluation plan](research/Paper-Plan.md) | Check sector labels, lead time, simple baselines, interval coverage and errors on new issuers. | Awaiting prospective outcomes. |
+| 22. Calibrate forecast ranges | [Algorithm and examples](Docs/26-Adaptive-Calibration.md) | Adjust the error rank after hits and misses. Compare coverage, width and interval score. | [70 additional companies](reports/Adaptive-Calibration.md) with 877 historical cases. Only 20 firms provided full-model cases. Coverage remains below target. |
+| 23. Test transfer and selection prospectively | [Evaluation plan](research/Paper-Plan.md) | Check sector labels, lead time, simple baselines, interval coverage and errors on new issuers. | Awaiting prospective outcomes. |
 
 ### First automated research experiment
 

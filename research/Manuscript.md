@@ -241,6 +241,14 @@ For each method, we formed 80% target ranges from prior scaled absolute errors u
 
 On the [six-company replay](../reports/Adaptive-Selection.md), 52 matched forecasts per measure gave blend MAEs of ₹1.5050 per diluted share, ₹2,161.23 crore for revenue and ₹622.06 crore for owner profit. Each improved over the fixed-rate comparator. Equal averaging gave lower EPS and profit MAEs, and endpoint trend gave the lowest revenue MAE. The corresponding blend ranges covered 30, 29 and 30 of 40 eligible outcomes. The separate numerical margin trial increased MAE from 1.3810 to 1.4011 percentage points against Fixed. With only one level available, revenue coverage fell to 34 of 51. These development results motivate prospective testing with simple controls and separate reporting by history length.
 
+### 5.10 · Feedback on interval misses
+
+The [adaptive range trial](../Docs/26-Adaptive-Calibration.md) changes the residual rank while preserving the point forecast and the original interval. Let $M$ count misses among $m$ previously graded adaptive intervals in the recent matched window. The requested quantile is $0.80+0.01(M-0.20m)$, bounded between 0.60 and 0.95. We compare both intervals at the same nominal 80% coverage. The bounded, delayed, rolling feedback rule draws on [Gibbs and Candès](https://proceedings.neurips.cc/paper/2021/hash/0d441de75945e5acbc865406fc9a2559-Abstract.html). We claim no formal coverage guarantee.
+
+In the [reviewed comparisons](../reports/Adaptive-Calibration.md), the three full-history measures retained the same hit counts, with small improvements to interval scores. One-filing revenue coverage rose from 34 to 37 of 51. Separately, a [quarterly snapshot](https://github.com/avinashladdha/nse100_quarterly_data/tree/7b5e4ff262559279dbd5bfa0c428f7556f2b35c5/data) provided 877 matched cases from 70 additional NSE companies over seven target quarters. We simulated availability 60 days after quarter end, rolling forward to a weekday. The snapshot cannot establish historical first-release availability or remove survivorship, currency and revision effects.
+
+Pooled hits increased from 623 to 650 of 877. The 782 short-history cases showed higher coverage but worse scaled interval scores on each measure. Only 20 companies contributed the other 95 full-model cases. Full-history revenue coverage increased from 20 to 25 of 42 and its scaled interval score fell from 0.6647 to 0.5708. The wider simulation uses common shareholder income as a proxy for owner profit and contributes no training data to the live system. These results support retaining the original interval as the reference.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
@@ -257,6 +265,7 @@ python3 -m stocksml.sectors
 python3 -m stocksml.season_study
 python3 -m stocksml.transfer_study
 python3 -m stocksml.selection_study
+python3 -m stocksml.calibration_study
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

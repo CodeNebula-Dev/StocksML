@@ -270,6 +270,14 @@ dt{font-weight:650}dd{margin:3px 0 15px;color:#445e55;font-size:14px}
 .reported-heading{margin-bottom:-6px}
 .benchmark{background:#f4f8f6;border-radius:10px;padding:12px 14px;margin-top:14px;color:var(--muted);font-size:14px}
 .benchmark b{color:var(--ink)}
+.selection-panel .benchmark .row{flex-wrap:wrap;margin-top:8px;gap:4px 12px}
+.selection-panel .benchmark .row b{font-variant-numeric:tabular-nums}
+@media(max-width:580px){
+  .selection-panel .benchmark .row{display:grid;gap:1px}
+  .selection-panel .benchmark .term{justify-self:start}
+  .selection-panel table{white-space:normal;font-size:13px}
+  .selection-panel th,.selection-panel td{padding:8px 4px;overflow-wrap:anywhere}
+}
 .forecast-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .forecast-picker-grid button{display:grid;gap:3px;padding:16px 20px;text-align:left;color:var(--muted);background:white;border:1px solid var(--border);border-radius:13px}
 .forecast-picker-grid button:hover{border-color:var(--green)}

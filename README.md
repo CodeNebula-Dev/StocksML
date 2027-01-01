@@ -64,6 +64,8 @@ Open **Forecasts** or use `python3 -m stocksml MARUTI --track` to save eligible 
 
 **Which model should I trust?** In **Forecasts → Adaptive blend**, check the influence of each model, its estimate and the 80% target range. EPS, revenue and owner profit learn separately. Choose **Learning example → Forecasts → Reveal result** to see a miss change future weights. [How it works](Docs/25-Adaptive-Selection-and-Uncertainty.md) · [Matched results](reports/Adaptive-Selection.md)
 
+**How does uncertainty adapt?** The [calibration trial](Docs/26-Adaptive-Calibration.md) changes future range widths based on earlier hits and misses. Open **Forecasts** to compare the two ranges. In a [historical study of 70 additional NSE firms](reports/Adaptive-Calibration.md), coverage increased from 71.0% to 74.1%. The target was 80%. Wider ranges hurt the score on short histories. Only 20 firms had outcomes for the full model set. The original range remains the reference.
+
 ## 5. How does everything connect?
 
 ```mermaid
@@ -162,6 +164,8 @@ The [automated review](Docs/08-Automated-Data-and-News.md) compares quarterly sa
 The lookup sends the symbol to Screener and TejHQ and the verified name and aliases to Google News. Use it for personal viewing under the [source conditions](01-Source.md). It keeps responses in memory. Current tables and headlines never enter historical training.
 
 ## Try the quarterly forecasts
+
+Run `python3 -m stocksml.calibration_study` for the reviewed range comparison. Add `--download` for the separate pinned public archive. This wider simulation uses estimated reporting dates and keeps its results out of the live tracker.
 
 Run `python3 -m stocksml.selection_study` for the offline comparison. The [report](reports/Adaptive-Selection.md) includes one-filing starts, full histories and the historical owner-margin test. New verified outcomes update future weights and ranges automatically when the tracker checks results.
 

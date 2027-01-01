@@ -13,6 +13,9 @@ DECAY = D("0.8")
 RATE = D(3)
 SHARE = D("0.10")
 ALPHA = D("0.20")
+CALIBRATION = "rolling-coverage-v1"
+GAIN = D("0.01")
+LOW, HIGH = D("0.60"), D("0.95")
 LABELS = {"last": "Repeat last", "fixed": "Fixed rate", "variable": "Variable rate",
           "combined": "Trend and seasonality", "shared": "Shared", "drift": "Revenue trend"}
 
@@ -64,17 +67,33 @@ def _weights(history, models, symbol, base):
     return risk, weights
 
 
-def _interval(history, point, scale, name, method):
+def _interval(history, point, scale, name, method, quantile=1-ALPHA):
     if len(history) < MINIMUM:
         return None
     residuals = sorted(D(row["errors"][method] if method in LABELS else row[method])
                        / D(row["scale"]) for row in history)
-    rank = ceil((len(history)+1)*(1-ALPHA))
+    rank = min(len(history), ceil((len(history)+1)*quantile))
     radius = scale * residuals[rank-1]
     lower, upper = point - radius, point + radius
     if name == "revenue":
         lower, upper = max(D(0), lower), max(D(0), upper)
     return dict(lower=lower, upper=upper, rank=rank, nominal=1-ALPHA)
+
+
+def calibrate(history, point, scale, name):
+    """Adjust the residual rank from earlier, actually issued adaptive ranges.
+
+    History already enforces the measurement, candidate set, dates and window.
+    Recompute from grades so a refresh or restart cannot apply a miss twice.
+    """
+    tested = [r["calibrated"] for r in history if r.get("calibrated")
+              and r["calibrated"]["version"] == CALIBRATION]
+    n = len(tested)
+    misses = sum(not r["hit"] for r in tested)
+    requested = 1-ALPHA + GAIN*(misses-ALPHA*n)
+    quantile = min(HIGH, max(LOW, requested))
+    band = _interval(history, point, scale, name, "absolute", quantile)
+    return dict(version=CALIBRATION, tested=n, misses=misses, quantile=quantile, interval=band)
 
 
 def issue(name, symbol, base, origin, estimates, scores, cutoff):
@@ -104,7 +123,7 @@ def issue(name, symbol, base, origin, estimates, scores, cutoff):
                 support=len(history), local=sum(r["symbol"] == symbol for r in history),
                 archived=sum(bool(r.get("archive")) for r in history), minimum=MINIMUM,
                 prior_hits=sum(i["hit"] for i in tested), prior_ranges=len(tested),
-                interval=interval, benchmarks=benchmarks)
+                interval=interval, benchmarks=benchmarks, calibration=calibrate(history, point, scale, name))
 
 
 def assess(interval, actual):
@@ -126,6 +145,9 @@ def settle(call, result):
     actual = D(result["actual"])
     errors = {key: abs(D(v)-actual) for key, v in call["estimates"].items()}
     interval = assess(call["interval"], actual) if call["interval"] else None
+    calibration = call.get("calibration")
+    if calibration and calibration["interval"]:
+        score["calibrated"] = dict(assess(calibration["interval"], actual), version=calibration["version"])
     return dict(score, actual=actual, errors=errors, absolute=abs(D(call["prediction"])-actual),
                 equal=abs(D(call["equal"])-actual), leading=abs(D(call["leading"])-actual),
                 interval=interval)

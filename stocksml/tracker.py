@@ -16,6 +16,7 @@ from .market import nse_symbol
 from . import amounts, eps, events, selection_live, targets, transfer_live
 from .learn import last_cutoff
 from .outcomes import ResultBatch, local_batches, provider_batch
+from .selection import CALIBRATION
 from .trial import cohort
 
 
@@ -245,7 +246,7 @@ class Tracker:
             connection = ("Disconnected" if not self.key else "Check connection" if self.errors else
                           "Verified" if self.results_checked else "Awaiting first request")
             self.state = dict(companies={k: v for k, v in summary.items() if v["history"]}, **forecasts,
-                              event_cases=followups, shared=shared, selection=selection,
+                              event_cases=followups, shared=shared, selection=selection, calibration_version=CALIBRATION,
                               pilot=cohort(summary, now), collect_pilot=self.trial,
                               warnings=warnings + list(self.errors.values()), api=bool(self.key),
                               connection=dict(status=connection, source=self.key_source,
