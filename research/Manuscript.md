@@ -257,6 +257,16 @@ For $m$ comparable prior cases in the same group, the trial allocates $m/(m+8)$ 
 
 In the [reviewed replay](../reports/Regime-Comparison.md), trial MAEs were ₹1.4977 per diluted share, ₹2,178.70 crore in revenue and ₹615.41 crore in owner profit on 52 matched cases each. EPS and profit improved slightly relative to the ordinary blend, while revenue worsened. Equal weighting produced lower EPS MAE. In the separate 70-firm simulation the trial covered 627 of 877 outcomes, compared with 623 for the original range and 650 for the adaptive range. Only 95 cases involved the full candidate set. Point and scale changes were tested together, which limits attribution of interval performance. These exploratory results leave the reference forecasts unchanged.
 
+### 5.12 · A unified estimate with feedback on uncertainty
+
+The [unified forecast](../Docs/28-Unified-Forecast.md) builds on past-error combination strategies. [Bates and Granger (1969)](https://doi.org/10.1057/jors.1969.103) examine the use of past forecast errors to determine weights. We use two binary applications of the earlier discounted softmax. One learns the share $b$ of the recent-change strategy within the adaptive component. The other learns the share $a$ of that saved component relative to uniform weighting. For $K$ compatible forecasts, ordinary weights $w_j$ and change-conditioned weights $v_j$, the effective weights are $W_j=(1-a)/K+a[(1-b)w_j+bv_j]$. Each method appears once in the final sum. Related methods can still have correlated errors.
+
+We add the weighted mean absolute distance from the combined forecast to the median-floor scale of section 5.11. The resulting scale normalises each frozen unified error. The rank rule of section 5.10 uses this strategy's own interval outcomes. The range is withheld until nine comparable unified errors are available. All three monetary targets are learned and evaluated separately.
+
+In the [matched replay](../reports/Unified-Forecast.md), 52 full-history outcomes per target yielded MAE of ₹1.49549 per diluted share, ₹2,305.70 crore for revenue and ₹617.36 crore for owner profit. Relative to the ordinary adaptive blend, average errors fell for EPS and profit and rose for revenue. The unified approach lost 39 of 52 revenue comparisons with four ties. Equal averaging, revenue trend and the recent-change strategy respectively had lower observed errors for the three targets. In one-filing simulations the ordinary blend had lower MAE on all three.
+
+Unified ranges included 91 of 120 reviewed full-history outcomes and 654 of 877 in the external simulation. Both fell below 80%. Only 95 external cases involved the full model set. The improvement of four hits relative to adaptive intervals in the external simulation coincided with worse interval scores in some groups. This experiment supports an interpretable combined output. It leaves prospective predictive advantage and calibration unresolved.
+
 ## 6 · Limits and reproducibility
 
 The sampled firms share industry exposure and reporting dates. The historical sample is small and was used during development. We cannot infer generalisation to other firms, causal event effects or stock-return predictability. The prospective pilot uses user-selected companies, and publication timestamps, revised results and missing data require audit. A confirmatory study should specify eligible firms, cadence, forecast lead times, missing-data treatment and evaluation horizon in advance, then account for dependence across reporting quarters.
@@ -275,6 +285,7 @@ python3 -m stocksml.transfer_study
 python3 -m stocksml.selection_study
 python3 -m stocksml.calibration_study
 python3 -m stocksml.regime_study
+python3 -m stocksml.unified_study
 python3 -m unittest discover -s tests
 python3 -m stocksml.readiness
 python3 -m stocksml.trial

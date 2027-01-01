@@ -16,6 +16,7 @@ SHARE = D("0.10")
 ALPHA = D("0.20")
 CALIBRATION = "rolling-coverage-v1"
 REGIME = "quarterly-change-v1"
+UNIFIED = "unified-quarterly-v1"
 SHRINK = D(8)
 CONDITIONS = {"unknown": "One quarter only", "steady": "Little change", "rise": "Rise",
               "fall": "Fall", "sharp_rise": "Sharp rise", "sharp_fall": "Sharp fall"}
@@ -99,10 +100,14 @@ def calibrate(history, point, scale, name):
               and r["calibrated"]["version"] == CALIBRATION]
     n = len(tested)
     misses = sum(not r["hit"] for r in tested)
-    requested = 1-ALPHA + GAIN*(misses-ALPHA*n)
-    quantile = min(HIGH, max(LOW, requested))
+    quantile = _quantile(n, misses)
     band = _interval(history, point, scale, name, "absolute", quantile)
     return dict(version=CALIBRATION, tested=n, misses=misses, quantile=quantile, interval=band)
+
+
+def _quantile(tested, misses):
+    requested = 1-ALPHA + GAIN*(misses-ALPHA*tested)
+    return min(HIGH, max(LOW, requested))
 
 
 def recent_values(series, base, cutoff):
@@ -155,6 +160,46 @@ def _regime(name, symbol, base, models, weights, history, recent):
                 support=len(past), interval=_bounds(residuals, point, scale, name))
 
 
+def _unified(call, history):
+    """Learn two binary choices and collapse them to one weight per underlying method.
+
+    Both choices and the error quantile use previously frozen unified outcomes.
+    Sharing a single adaptive allocation avoids giving an extra vote to the
+    ordinary blend whenever the change model has no distinct evidence.
+    """
+    past = [r for r in history if r.get("unified", {}).get("version") == UNIFIED]
+
+    def share(first, second):
+        pairs = [dict(row, errors={k: row["unified"]["errors"][k] for k in (first, second)})
+                 for row in past]
+        _, fractions = _weights(pairs, (first, second), call["symbol"], call["base"])
+        return fractions[second]
+
+    # The second decision is trained on the actual adaptive branch as issued
+    # at each earlier date, never on a reconstruction with today's fractions.
+    change = share("blend", "change")
+    adaptive = share("equal", "adaptive")
+    models, weights, trial = call["estimates"], call["weights"], call["regime"]
+    branch = {k: w + change*(trial["weights"][k]-w) for k, w in weights.items()}
+    uniform = D(1)/len(models)
+    effective = {k: uniform + adaptive*(v-uniform) for k, v in branch.items()}
+    point = _point(call["name"], models, effective)
+    disagreement = sum(effective[k]*abs(x-point) for k, x in models.items())
+    scale = trial["scale"] + disagreement
+    residuals = sorted(D(r["unified"]["absolute"])/D(r["unified"]["scale"]) for r in past)
+    bands = [r["unified"]["interval"] for r in past if r["unified"]["interval"]]
+    hits = sum(b["hit"] for b in bands)
+    quantile = _quantile(len(bands), len(bands)-hits)
+    return dict(version=UNIFIED, prediction=point, weights=effective,
+                adaptive_share=adaptive, change_share=change,
+                adaptive_prediction=_point(call["name"], models, branch),
+                disagreement=disagreement, scale=scale, quantile=quantile,
+                support=len(past), archived=sum(bool(r.get("archive")) for r in past),
+                local=sum(r["symbol"] == call["symbol"] for r in past),
+                tested=len(bands), hits=hits,
+                interval=_bounds(residuals, point, scale, call["name"], quantile))
+
+
 def issue(name, symbol, base, origin, estimates, scores, cutoff, *, recent=None):
     """Return a self-contained snapshot. No outcomes from the target quarter are inputs."""
     models = {k: D(v) for k, v in estimates.items()}
@@ -182,6 +227,7 @@ def issue(name, symbol, base, origin, estimates, scores, cutoff, *, recent=None)
                   interval=interval, benchmarks=benchmarks, calibration=calibrate(history, point, scale, name))
     if recent is not None:
         result["regime"] = _regime(name, symbol, base, models, weights, history, list(map(D, recent)))
+        result["unified"] = _unified(result, history)
     return result
 
 
@@ -212,6 +258,14 @@ def settle(call, result):
         score["regime"] = dict(version=trial["version"], state=trial["state"], scale=trial["scale"],
                                absolute=abs(D(trial["prediction"])-actual),
                                interval=assess(trial["interval"], actual) if trial["interval"] else None)
+    if call.get("unified"):
+        final = call["unified"]
+        # Freeze the error of each alternative for the next pair of decisions.
+        alternative = dict(equal=abs(D(call["equal"])-actual), blend=abs(D(call["prediction"])-actual),
+                           change=score["regime"]["absolute"], adaptive=abs(D(final["adaptive_prediction"])-actual))
+        score["unified"] = dict(version=final["version"], scale=final["scale"], errors=alternative,
+                                absolute=abs(D(final["prediction"])-actual),
+                                interval=assess(final["interval"], actual) if final["interval"] else None)
     return dict(score, actual=actual, errors=errors, absolute=abs(D(call["prediction"])-actual),
                 equal=abs(D(call["equal"])-actual), leading=abs(D(call["leading"])-actual),
                 interval=interval)

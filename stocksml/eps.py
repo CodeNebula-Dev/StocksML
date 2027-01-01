@@ -101,6 +101,26 @@ def replay(rows, spec=EPS):
         return summary
 
 
+def _unified_lines(call, unit):
+    final = call["unified"]
+    lines = [f"Main forecast · Unified · Predicted · {call['target']} · "
+             f"₹{D(final['prediction']):,.2f} {unit} · experimental"]
+    band = final["interval"]
+    if band:
+        lines.append(f"Unified 80% target range · ₹{D(band['lower']):,.2f} to ₹{D(band['upper']):,.2f} "
+                     f"{unit} · {final['support']} prior errors. Actual results may fall outside.")
+    else:
+        lines.append(f"Unified range pending · {final['support']} of {call['minimum']} prior errors.")
+    if final["tested"]:
+        lines.append(f"Earlier unified ranges contained {final['hits']} of {final['tested']} results.")
+    lines.append(f"Weighted model disagreement · ₹{D(final['disagreement']):,.2f} {unit}. "
+                 "The range also reflects earlier forecast errors.")
+    lines.append("Final influence · " + " / ".join(f"{LABELS[k]} {D(w):.1%}"
+                 for k, w in sorted(final["weights"].items(), key=lambda pair: -D(pair[1]))))
+    lines.append("Component estimates and research comparisons")
+    return lines
+
+
 def describe(summary, key=None):
     key = key or summary.get("target", EPS.name)
     if key == EPS.name:
@@ -113,10 +133,22 @@ def describe(summary, key=None):
     if reported:
         lines.append(f"Reported · {reported['period']} · ₹{D(reported['value']):,.2f} {unit}")
     main = next((c for c in summary["history"] if not c["score"]), None)
-    if main:
+    study = summary.get("selection", {})
+    current = next(iter(study.get("history", [])), None)
+    shared = summary.get("shared", {})
+    reference = main or next(iter(shared.get("history", [])), None)
+    unified = (current and current.get("unified") and not current["score"] and not summary.get("failed")
+               and reference and not reference["score"] and comparable(reference, current)
+               and (reference["base"], reference["target"]) == (current["base"], current["target"])
+               and D(main["experts"][0] if main else reference["last"]) == D(current["estimates"]["last"]))
+    if unified:
+        lines.extend(_unified_lines(current, unit))
+    elif main:
         lines.append(f"Main forecast · Four-quarter model · Predicted · {main['target']} · "
                      f"₹{D(main['prediction']):,.2f} {unit}")
-    study = summary.get("selection", {})
+    if study.get("unified", {}).get("graded"):
+        results = study["unified"]
+        lines.append(f"Unified MAE · ₹{D(results['mae']):,.3f} {unit} on {results['graded']} results.")
     if study.get("history"):
         trial = study["history"][0]
         label = "Previously predicted" if trial["score"] else "Predicted"
@@ -149,19 +181,18 @@ def describe(summary, key=None):
             if study.get("calibrated_ranges"):
                 lines.append(f"Adaptive coverage · {study['calibrated_hits']} of "
                              f"{study['calibrated_ranges']} tracked outcomes inside.")
-    shared = summary.get("shared", {})
     if shared.get("history"):
         trial = shared["history"][0]
         label = "Previously predicted" if trial["score"] else "Predicted"
         if not trial["score"]:
-            label = "Comparison only" if main else "Main forecast · Limited history"
+            label = "Component" if unified else "Comparison only" if main else "Main forecast · Limited history"
         lines.append(f"{label} · Shared model · {trial['target']} · ₹{D(trial['prediction']):,.2f} {unit}")
         own = "1 company quarter" if trial["quarters"] == 1 else f"{trial['quarters']} company quarters"
         sector = f"{len(trial['related'])} peers in {trial['sector']}" if trial["sector"] else "No sector match"
         lines.append(f"{own} · {len(trial['peers'])} other companies · {sector}")
         if (main and not trial["score"] and (main["base"], main["target"]) == (trial["base"], trial["target"])
                 and comparable(main, trial) and D(main["experts"][0]) == D(trial["last"])):
-            lines.append("Same quarter, different methods. The main forecast combines this company's levels. "
+            lines.append("Same quarter, different methods. The four-quarter model combines this company's levels. "
                          "Shared applies typical changes to the latest amount. The filing will grade both.")
         lines.append(" / ".join(f"{name.title()} {D(weight):.1%}"
                                 for name, weight in trial["weights"].items()))
@@ -177,16 +208,16 @@ def describe(summary, key=None):
     if summary["history"]:
         call = summary["history"][0]
         label = "Predicted" if call["score"] is None else "Previously predicted"
-        if call is not main:
+        if unified or call is not main:
             lines.append(f"{label} · {call['target']} · ₹{D(call['prediction']):,.2f} {unit} · Four-quarter model")
         if "trend" in call:
-            lines.append(f"Trend benchmark · ₹{D(call['trend']):,.2f} {unit} · comparison only")
+            lines.append(f"Trend benchmark · ₹{D(call['trend']):,.2f} {unit}")
         if "patterns" in call:
             trial = call["patterns"]
             _, trend, seasonal = trial["votes"]
             value = f"₹{D(seasonal):,.2f}" if seasonal is not None else "needs five quarters"
             lines.append(f"Trend and seasonality trial · ₹{D(trial['trial']['prediction']):,.2f} {unit} · "
-                         f"trend ₹{D(trend):,.2f} · adjusted seasonal {value} · comparison only")
+                         f"trend ₹{D(trend):,.2f} · adjusted seasonal {value}")
         lines.append(" / ".join(f"{name} ₹{D(v):.2f} ({D(w):.1%})" for name, v, w in zip(
             ("Last", "Year ago", "Mean"), call["experts"], call["weights"])))
         if "learning_effect" in call:

@@ -35,7 +35,8 @@ The first milestone is a report another reader can reproduce. The first pass is 
 | 21. Learn model influence by measure | [Adaptive selection and uncertainty](Docs/25-Adaptive-Selection-and-Uncertainty.md) | Save weights and ranges before the release. Score the blend, individual methods and controls. | [Replay complete](reports/Adaptive-Selection.md). Ranges fell short of the 80% target for all three live measures. |
 | 22. Calibrate forecast ranges | [Algorithm and examples](Docs/26-Adaptive-Calibration.md) | Adjust the error rank after hits and misses. Compare coverage, width and interval score. | [70 additional companies](reports/Adaptive-Calibration.md) with 877 historical cases. Only 20 firms provided full-model cases. Coverage remains below target. |
 | 23. Compare forecasts after similar changes | [Worked examples](Docs/27-Forecast-Comparisons-and-Regimes.md) | Separate the main estimate from trials. Learn from earlier errors after a similar change and test a more stable scale. | [Historical comparison](reports/Regime-Comparison.md) complete. Mixed results. |
-| 24. Test transfer and selection prospectively | [Evaluation plan](research/Paper-Plan.md) | Check sector labels, lead time, simple baselines, interval coverage and errors on new issuers. Isolate changes to model weights from changes to scale. | Awaiting prospective outcomes. |
+| 24. Combine numerical methods | [One estimate and an uncertainty range](Docs/28-Unified-Forecast.md) | Learn two weighting decisions per measure. Score the frozen point and range. | [Paired historical tests](reports/Unified-Forecast.md) show mixed errors and coverage below 80%. |
+| 25. Test transfer and selection prospectively | [Evaluation plan](research/Paper-Plan.md) | Check sector labels, lead time, simple baselines, interval coverage and errors on new issuers. Isolate changes to model weights from changes to scale. | Awaiting prospective outcomes. |
 
 ### First automated research experiment
 

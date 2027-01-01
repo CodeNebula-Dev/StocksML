@@ -190,10 +190,12 @@ glossary.push(["Quarterly forecasts",[
   ["Quarterly diluted EPS","Earnings per share for three months, allowing for eligible potential ordinary shares. ₹5 means ₹5 of earnings per diluted share. This forecast uses consolidated statements."],
   ["MAE · mean absolute error","Average size of a miss in the selected measure’s units, ignoring its sign. Lower is better on the same quarters. A ₹1 overestimate and a ₹3 underestimate average to ₹2."],
   ["EPS weights","Each rule’s share of the estimate. A smaller error relative to the other rules earns more influence. These weights are separate from the owner-margin votes."],
-  ["Main forecast","The figure on the measure button. With four comparable quarters it uses the company’s latest result, the same quarter last year and the four-quarter average. With less history the shared forecast can stand in."],
+  ["Main forecast","The figure on the measure button. A saved unified forecast takes priority. When unavailable, the four-quarter or shared forecast keeps its original value."],
+  ["Unified forecast","One estimate for this measure and quarter. Earlier errors determine how much to lean on equal weights, the adaptive blend and the recent change trial. Every underlying method has one final weight."],
+  ["Model disagreement","The weighted average distance between each model’s estimate and the final figure. It helps set the scale of the range. Even if the estimates agree, they can all miss together."],
   ["Recent change trial","A regime is a group of similar recent movements in this measure. The trial gives extra influence to methods that previously made smaller errors after a similar movement. The group describes past figures and cannot tell us the cause of a change."],
   ["Fixed rate","The speed of the weight update stays constant. The weights themselves still change when comparable results arrive."],
-  ["Equal weights","The average of the three estimates, giving each one third of the influence. It is a comparison for learning."],
+  ["Equal weights","Each available method has the same influence. Three methods get one third each. Five methods get 20% each."],
   ["Shared forecast","A separate estimate that can start with one verified result. It applies typical changes observed at other companies to this company’s latest amount. We score it separately from the four-quarter model."],
   ["Adaptive blend","A trial that learns which models to trust separately for each measure. It multiplies each forecast by its share and adds the results. A higher weight gives that estimate more influence. It does not measure the probability of being right."],
   ["Prediction range","An estimate of where the next reported figure might fall. The trial aims to cover 80 out of 100 results using earlier forecast misses. Actual coverage can be lower, particularly after a sudden change."],
@@ -222,18 +224,29 @@ function earlyCall(r,key){
   const study=sharedForecast(r,key),trial=study?.history?.[0]||study?.preview;
   return trial&&!trial.score&&!r[key]?.failed&&!r[key]?.pending?trial:null;
 }
+const modelNames={last:"Repeat last",fixed:"Fixed rate",variable:"Variable rate",combined:"Trend and seasonality",shared:"Shared",drift:"Revenue trend"};
+function unifiedCall(r,key){
+  const call=selectionStudy(r,key)?.history?.[0], e=r[key];
+  if(!call?.unified||call.score||!e||e.failed)return null;
+  const main=e.history?.find(p=>!p.score)||sharedForecast(r,key)?.history?.[0];
+  return main&&!main.score&&matchesUnified(main,call)?call:null;
+}
+function matchesUnified(base,call){
+  return call?.unified&&base.target===call.target&&base.base===call.base&&base.basis===call.basis&&
+    (!base.isin||!call.isin||base.isin===call.isin)&&Number(base.experts?.[0]??base.last)===Number(call.estimates.last);
+}
 function forecastPicker(r,key){
   return `<div class="forecast-picker-grid" role="group" aria-label="Forecast measure">
     ${Object.entries(forecastTypes).map(([id,t])=>{
       const e=r[id],p=e?.history?.[0],ready=p&&!p.score&&!e.failed;
-      const early=earlyCall(r,id);
+      const early=earlyCall(r,id), final=unifiedCall(r,id);
       const preview=!early&&id==="revenue"?salesPreview(r):null;
       const revised=sharedForecast(r,id)?.preview;
       const reported=preview||e?.latest||p?.inputs?.at(-1)||(revised?{period:revised.base,value:revised.last}:null);
       return `<button data-measure="${id}" aria-pressed="${id===key}">
         <span>${t.short}</span>
-        <small>${ready?"Main forecast · "+quarterLabel(p.target):early?(revised?"Preview · ":"Shared · ")+quarterLabel(early.target):preview?"Preview · "+quarterLabel(preview.target):"Prediction"}</small>
-        <strong>${ready||preview||early?epsMoney((early||preview||p).prediction):e?.failed?"Check data":"On hold"}</strong>
+        <small>${final?"Unified · "+quarterLabel(final.target):ready?"Main forecast · "+quarterLabel(p.target):early?(revised?"Preview · ":"Shared · ")+quarterLabel(early.target):preview?"Preview · "+quarterLabel(preview.target):"Prediction"}</small>
+        <strong>${final?epsMoney(final.unified.prediction):ready||preview||early?epsMoney((early||preview||p).prediction):e?.failed?"Check data":"On hold"}</strong>
         <small>₹ ${t.unit}</small>
         ${reported?`<small class="reported-value">Reported · ${quarterLabel(reported.period)}<b>${epsMoney(reported.value)}</b></small>`:""}
         </button>`;
@@ -244,6 +257,8 @@ const epsNames=["Last quarter","Same quarter last year","Four-quarter mean"];
 function epsLink(r){
   const e=r.eps, early=earlyCall(r,"eps");
   if(!e)return "";
+  const final=unifiedCall(r,"eps");
+  if(final)return `<div class="eps-link"><span><small>Unified forecast · Diluted EPS</small><b>${epsMoney(final.unified.prediction)} · ${day(final.target)}</b></span>${button("EPS","See forecasts")}</div>`;
   if(early)return `<div class="eps-link"><span><small>${sharedForecast(r,"eps").preview?"Preview only":"Shared forecast"} · Diluted EPS</small><b>${epsMoney(early.prediction)} · ${day(early.target)}</b></span>${button("EPS","See forecasts")}</div>`;
   const p=e.history?.[0];
   const headline=e.failed?"Check data":p&&!p.score?epsMoney(p.prediction)+" · "+day(p.target):"On hold";
@@ -331,10 +346,10 @@ function sharedPanel(r,key,unit){
   const names={universal:"Universal model",sector:"Sector model",company:"Company model"};
   const count=call.related.length;
   const who=call.sector?escapeHTML(call.sector):"No sector match";
-  const early=!!earlyCall(r,key);
+  const early=!!earlyCall(r,key)&&!unifiedCall(r,key);
   return `<div class="card shared-model">
     <div class="row"><div class="eyebrow">${call.score?"Previously predicted":"Predicted"} · ${day(call.target)}</div>
-      ${tag(call.score?"Result received":early?"Main forecast · Limited history":"Comparison only","wait")}</div>
+      ${tag(call.score?"Result received":early?"Main forecast · Limited history":unifiedCall(r,key)?"Component":"Comparison only","wait")}</div>
     <h2>${term("Shared forecast")} · ${forecastTypes[key].short}</h2>
     <div class="eps-amount">${epsMoney(call.prediction)} <small>${unit}</small></div>
     <p>Latest input · ${link(call.source,day(call.base))} · <b>${epsMoney(call.last)} ${unit}</b></p>
@@ -367,7 +382,7 @@ function selectionStudy(r,key){
 function selectionPanel(r,key,unit){
   const study=selectionStudy(r,key), call=study?.history?.[0];
   if(!call)return "";
-  const labels={last:"Repeat last",fixed:"Fixed rate",variable:"Variable rate",combined:"Trend and seasonality",shared:"Shared",drift:"Revenue trend"};
+  const labels=modelNames;
   const order=Object.keys(call.weights).sort((a,b)=>Number(call.weights[b])-Number(call.weights[a]));
   const range=call.interval, display=v=>epsMoney(v)+" "+unit;
   const calibration=call.calibration, adjusted=calibration?.interval;
@@ -435,13 +450,57 @@ function changeTrial(call,labels,unit){
     ${table(["Model","Blend","Trial"],Object.keys(trial.weights).map(k=>[labels[k],pct(call.weights[k]),pct(trial.weights[k])]))}
   </details>`;
 }
+function unifiedPanel(r,key,call,unit){
+  const u=call.unified, band=u.interval, last=Number(call.estimates.last);
+  const delta=Number(u.prediction)-last, title=forecastTypes[key].name;
+  const change=Math.abs(delta)<.005?"About the same as":epsMoney(Math.abs(delta))+(delta>0?" above":" below");
+  const weights=Object.entries(u.weights).sort((a,b)=>Number(b[1])-Number(a[1]));
+  const position=band&&Number(band.upper)>Number(band.lower)?
+    100*(Number(u.prediction)-Number(band.lower))/(Number(band.upper)-Number(band.lower)):50;
+  return `<div class="card unified-panel">
+    <div class="row"><div class="eyebrow">Predicted · ${day(call.target)}</div>${tag(r.demo?"Fictional example":"Experimental","wait")}</div>
+    <div class="split unified-summary"><div>
+      <h2>${term("Unified forecast")} · ${title}</h2>
+      <div class="eps-amount">${epsMoney(u.prediction)} <small>${unit}</small></div>
+      <p>${change} the ${quarterLabel(call.base)} result of <b>${epsMoney(last)}</b>.</p>
+      <p class="small">${weights.length} methods · ${u.support} earlier unified outcomes, including ${u.archived} replays. ${u.local} from this company.</p>
+      ${weights.length===2?"<p class='small'>Limited history. We combine the latest result with the shared forecast until four comparable quarters are available.</p>":""}
+    </div><div class="unified-range">
+      <h3>${term("Prediction range")} · 80% target</h3>
+      ${band?`<div class="row"><b>${epsMoney(band.lower)}</b><b>${epsMoney(band.upper)}</b></div>
+       <div class="range-line" aria-hidden="true"><i style="left:${position}%"></i></div>
+       <p class="small">The dot marks the estimate. ${u.tested?`Earlier ranges included ${u.hits} of ${u.tested} results (${pct(u.hits/u.tested)}).`:"No earlier ranges have been checked yet."} The actual result can fall outside.</p>`:
+       `<p>Range pending · ${u.support} of ${call.minimum} earlier unified errors. The estimate can still be scored.</p>`}
+    </div></div>
+    <p>${term("Model disagreement")} · The methods differ from the final figure by <b>${epsMoney(u.disagreement)} ${unit}</b> on average, weighted by influence. They can all miss together.</p>
+    <details class="unified-weights"><summary>How did we get this number?</summary>
+      <p>Multiply each estimate by its influence and add the contributions. We round only for display.${key==="revenue"?" The final revenue estimate has a floor of zero.":""}</p>
+      ${table(["Method","Estimate","Influence","Contribution"],weights.map(([k,w])=>[modelNames[k],epsMoney(call.estimates[k],3),pct(w),epsMoney(Number(call.estimates[k])*Number(w),3)]))}
+      <p>Earlier errors gave ${pct(u.adaptive_share)} of the decision to learned weights and ${pct(1-u.adaptive_share)} to equal weights. Within the learned part, ${pct(u.change_share)} goes to the recent change trial.${!call.regime.matches?" With no matching changes, both learned methods use the same weights.":""}</p>
+      <p class="small">We scale past misses by recent financial amounts and model disagreement.${band?` We sorted ${u.support} scaled misses from smallest to largest and used the one at position ${band.rank}.`:""} Too many earlier misses outside the range raise the requested rank. Saved estimates stay frozen.</p>
+      <p class="small">Frozen ${stamp(call.captured)} · ${r.demo?"Example figures":link(call.source,"Latest input")} · ${escapeHTML(call.basis)}</p>
+    </details>
+  </div>`;
+}
+function unifiedResults(study,unit){
+  const stats=study?.unified;
+  const rows=study?.history?.filter(c=>c.unified&&c.score)||[];
+  if(!rows.length||!stats)return "";
+  return `<div class="card unified-history"><h3>How close was the unified forecast?</h3>
+    ${stats.graded?`<p>Average miss · <b>${epsMoney(stats.mae,3)} ${unit}</b> over ${stats.graded} graded. ${stats.ranges?`${stats.hits} of ${stats.ranges} ranges included the result.`:""}</p>`:""}
+    ${rows.map(c=>`<p>${day(c.target)} · ${c.score.excluded?escapeHTML(c.score.excluded):
+      `Predicted ${epsMoney(c.unified.prediction)} · Reported ${epsMoney(c.score.actual)} · Miss ${epsMoney(c.score.unified.absolute)} ${unit}.
+      ${c.score.unified.interval?`${c.score.unified.interval.hit?"Inside":"Outside"} the saved range of ${epsMoney(c.unified.interval.lower)} to ${epsMoney(c.unified.interval.upper)}.`:"No range issued."}`}</p>`).join("")}
+  </div>`;
+}
 function forecastComparison(r,key,main,unit){
   if(!main||main.score||r[key].failed)return "";
   const latest=main.experts?.[0]??main.last;
   const matches=call=>call&&!call.score&&call.target===main.target&&call.base===main.base&&
     call.basis===main.basis&&(!call.isin||!main.isin||call.isin===main.isin);
   const shared=sharedForecast(r,key)?.history?.[0], blend=selectionStudy(r,key)?.history?.[0];
-  const rows=[];
+  const rows=[], final=unifiedCall(r,key);
+  if(final)rows.push(["Unified forecast",final.unified.prediction,"Combines each available method with the influence shown above."]);
   if(main.experts)rows.push(["Four-quarter model",main.prediction,"Combines the latest result, the same quarter last year and the four-quarter mean."]);
   if(matches(shared)&&Number(shared.last)===Number(latest)){
     const parts=[["company","company history"],["universal","other companies"],["sector","sector"]]
@@ -458,7 +517,7 @@ function forecastComparison(r,key,main,unit){
     <p>Each method starts from the same reported figure of <b>${epsMoney(latest)} ${unit}</b>. We’ll compare their errors when the matching result arrives.</p>
     ${rows.map(([label,prediction,why],i)=>{
       const diff=Number(prediction)-Number(latest);
-      return `<div class="comparison-line"><div><b>${label}</b><small>${i?"Comparison only":"Main forecast"}</small></div>
+      return `<div class="comparison-line"><div><b>${label}</b><small>${i?(final?"Component":"Comparison only"):"Main forecast"}</small></div>
         <div><b>${epsMoney(prediction)}</b><small>${Math.abs(diff)<.005?"About the same":epsMoney(Math.abs(diff))+(diff>0?" above":" below")}</small></div>
         <span>${why}</span></div>`;
     }).join("")}
@@ -479,13 +538,13 @@ function forecastPanel(r){
     <p class="small">For local coverage, use ${source}</p></details>`;
   const past=e.history?.filter(x=>x.score&&x!==last)||[];
   const primary=early?(sharedForecast(r,key)?.preview?null:early):p;
+  const final=unifiedCall(r,key);
   const trials=[early?"":shared,selectionPanel(r,key,unit),ratePanel(p,e.speed_comparison,unit,e.rate_examples),
     patternPanel(p,e.pattern_comparison,unit)].join("");
-  return picker+`${e.failed?strip(escapeHTML(e.note),"alert"):""}
-    ${early?shared:""}
+  const original=`${early?shared:""}
     ${p&&!p.score?`<div class="split eps-panel">
     <div class="card"><div class="row"><div class="eyebrow">Predicted · ${day(p.target)}</div>${tag("Awaiting result","wait")}</div>
-      <h2>${title} · ${term("Main forecast")}</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>${unit}</small></div>
+      <h2>${title} · ${final?"Four-quarter model":term("Main forecast")}</h2><div class="eps-amount">${epsMoney(p.prediction)} <small>${unit}</small></div>
       <p>Reported for ${link(p.inputs.at(-1).source,day(p.base))} · <b>${epsMoney(p.inputs.at(-1).value)} ${unit}</b>.</p>
       <p>Four-quarter model · ${term("Fixed rate")}. ${p.weights.every(x=>x===p.weights[0])?"Each of the three rules has an equal vote.":`With ${term("equal weights")}, the prediction would be ${epsMoney(p.equal)}.`}</p>
       ${r.quarters.at(-1)?.end>=p.target?strip("The public table includes a newer quarter. The saved prediction still needs a matching eligible filing."):""}
@@ -499,7 +558,7 @@ function forecastPanel(r){
       ${epsNames.map((name,i)=>`<div class="eps-rule"><div class="row"><b>${name}</b><span>${epsMoney(p.experts[i],3)} × ${pct(p.weights[i])}</span></div>
       <div class="eps-bar"><i style="width:${100*Number(p.weights[i])}%"></i></div></div>`).join("")}
       <p class="small">${e.graded?"Weights reflect this company’s previous errors for this measure.":"Each rule starts with one third of the weight until the first comparable result arrives."}</p>
-      ${p.trend!=null?`<div class="benchmark">${term("Trend benchmark")} · <b>${epsMoney(p.trend)} crore</b><br>Comparison only. The model’s weights stay unchanged.</div>`:""}
+      ${p.trend!=null?`<div class="benchmark">${term("Trend benchmark")} · <b>${epsMoney(p.trend)} crore</b><br>${final?"Included in the unified estimate.":"Comparison only."}</div>`:""}
     </div></div>`:`${preview?`<div class="card sales-preview">
       <div class="row"><div class="eyebrow">Predicted · ${day(preview.target)}</div>${tag("Preview only","wait")}</div>
       <h2>${term("Sales preview")}</h2><div class="eps-amount">${epsMoney(preview.prediction)} <small>crore</small></div>
@@ -508,13 +567,17 @@ function forecastPanel(r){
       <div class="card"><h2>${early&&!sharedForecast(r,key)?.preview?"When does the four-quarter model start?":title+" · Tracking on hold"}</h2>
       ${e.feed?`<p class="small">Latest request · ${e.feed.received} filing rows returned · ${e.feed.accepted} usable for this measure · ${e.feed.rejected} rows outside filing rules.</p>`:""}
       <p>${escapeHTML(e.note)}</p>
-      ${connection}</div>`}
-    ${forecastComparison(r,key,primary,unit)}
+      ${connection}</div>`}`;
+  const comparison=forecastComparison(r,key,primary,unit);
+  return picker+`${e.failed?strip(escapeHTML(e.note),"alert"):""}
+    ${final?unifiedPanel(r,key,final,unit):original+comparison}
+    ${!final&&primary&&!primary.score&&!e.failed?strip("No matching unified forecast was saved for this quarter. The original estimate stays frozen.","info"):""}
+    ${unifiedResults(selectionStudy(r,key),unit)}
     ${trials?`<details class="forecast-trials" ${r.demo||!primary||primary.score?"open":""}>
       <summary>Compare models, weights and prediction ranges</summary>
-      <div class="trial-list">${trials}</div></details>`:""}
+      <div class="trial-list">${final?comparison+original:""}${trials}</div></details>`:""}
     ${early&&!p?"":`
-    <div class="card eps-learning"><h3>${last?"What changed after "+day(last.target)+"?":"How will the model learn?"}</h3>
+    <div class="card eps-learning"><h3>${final?"Four-quarter model · ":""}${last?"What changed after "+day(last.target)+"?":"How will the model learn?"}</h3>
       ${last?epsDetails(last,unit):`<p>After the matching result arrives, each rule is measured against the reported result. Smaller misses earn more influence. The original estimate stays frozen.</p>`}
       ${e.trend_comparison?`<p>Average miss on ${e.trend_comparison.count} matched revenue ${e.trend_comparison.count===1?"result":"results"} · Adaptive <b>${epsMoney(e.trend_comparison.adaptive)} crore</b> · Trend <b>${epsMoney(e.trend_comparison.trend)} crore</b>.</p>`:""}
       ${p?.learning_effect!=null?`<div class="eps-effect">
@@ -539,7 +602,10 @@ function forecastTrack(key){
     ${table(["Company","Latest target","Predicted","Graded","MAE"],saved.map(e=>{
       const shared=state?.shared?.[key]?.[e.symbol], early=!e.pending&&shared?.history?.length;
       const p=early?shared.history[0]:e.history[0];
-      return [`<button data-eps-symbol="${escapeHTML(e.symbol)}" data-target-key="${key}">${escapeHTML(e.symbol)} ↗</button>`+(early?" · Shared":""),day(p.target),epsMoney(p.prediction),early?shared.graded:e.graded,epsMoney(early?shared.mae:e.mae.adaptive,3)];
+      const study=state?.selection?.[key]?.[e.symbol], call=study?.history?.[0];
+      const final=matchesUnified(p,call)&&!e.failed;
+      const stats=final?study.unified:early?shared:e;
+      return [`<button data-eps-symbol="${escapeHTML(e.symbol)}" data-target-key="${key}">${escapeHTML(e.symbol)} ↗</button>`+(final?" · Unified":early?" · Shared":""),day(p.target),epsMoney(final?call.unified.prediction:p.prediction),stats.graded,epsMoney(final||early?stats.mae:e.mae.adaptive,3)];
     }))}</div>`;
 }
 function outlook(r){
@@ -1127,7 +1193,7 @@ panel.addEventListener("change",event=>{
   byId("forecast-details").innerHTML=forecastDetails(p);
 });
 function renderReview(r){
-  const outdated=r.insight&&"revenue" in r&&(r.demo||r.state?.regime_version)?"":strip("An earlier dashboard is running. Press Ctrl+C in its terminal, run python3 -m stocksml.dashboard and review the stock again to load the updated forecasts and filing history.","info");
+  const outdated=r.insight&&"revenue" in r&&(r.demo||r.state?.unified_version)?"":strip("An earlier dashboard is running. Press Ctrl+C in its terminal, run python3 -m stocksml.dashboard and review the stock again to load the updated forecasts and filing history.","info");
   const demo=r.demo&&isBank(r)?strip('<span><b>Fictional bank</b> · Explore eight measures from sample statements.</span><button id="back-example">Return to forecast example</button>'):r.demo?strip(`<span><b>Fictional example</b> · ${r.company.graded?"The first forecast missed. The new weights changed the next call.":"See how a forecast changes after the next quarter."}</span><button id="reveal">${r.company.graded?"Reset example":"Reveal result →"}</button>`):warning();
   const status=!r.demo&&r.company?.note?strip(escapeHTML(r.company.note)+(r.company?.history[0]&&!state.api?" Check Feedback for filing requirements.":""),"info"):"";
   const tabs=["Overview","Financials","Parameters",...(isBank(r)?[]:["EPS"]),"News","Feedback","Model"];

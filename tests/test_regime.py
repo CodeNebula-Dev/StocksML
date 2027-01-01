@@ -63,6 +63,7 @@ class ChangeTrial(unittest.TestCase):
         rows = matches + [grade(i, "fall", errors=dict(last=0, shared=9)) for i in range(8, 16)]
         call = issue([90, 100], rows)
         trial = call.pop("regime")
+        self.assertEqual(call.pop("unified")["version"], selection.UNIFIED)
         self.assertEqual(call, predict(rows))
         self.assertEqual((trial["matches"], trial["influence"], trial["change"]), (8, D(".5"), D(".1")))
         expected = (call["weights"]["shared"] + predict(matches)["weights"]["shared"])/2

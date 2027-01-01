@@ -4,6 +4,8 @@
 
 ## Which figure should I read?
 
+This example describes the original saved forecasts. New eligible calls now show a [unified forecast](28-Unified-Forecast.md) first. The comparison below remains available for earlier records.
+
 Start with **Main forecast**. The dashboard shows the established four-quarter model there when available. For a shorter usable history, a saved shared forecast can be the main figure. This is a display convention. The most accurate method for that quarter becomes known only after a comparable result arrives.
 
 Under **Forecasts → Why the estimates differ**, compare the same metric, quarter, reporting basis and starting value. Open **Compare models, weights and prediction ranges** for the calculations. A preview based on a revision or public table stays outside scoring.

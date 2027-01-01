@@ -93,8 +93,12 @@ def _advance(conn, name, entries, shared, now):
         intervals = [s["interval"] for s in graded if s["interval"]]
         calibrated = [s["calibrated"] for s in graded if s.get("calibrated")
                       and s["calibrated"]["version"] == selection.CALIBRATION]
+        final = [s["unified"] for s in graded if s.get("unified", {}).get("version") == selection.UNIFIED]
+        ranges = [s["interval"] for s in final if s["interval"]]
         n = len(graded)
         snapshots[symbol] = dict(history=history, graded=n, ranges=len(intervals),
+                                 unified=dict(graded=len(final), ranges=len(ranges), hits=sum(i["hit"] for i in ranges),
+                                              mae=sum(D(s["absolute"]) for s in final)/len(final) if final else None),
                                  calibrated_ranges=len(calibrated), calibrated_hits=sum(i["hit"] for i in calibrated),
                                  hits=sum(i["hit"] for i in intervals),
                                  mae=sum(D(s["absolute"]) for s in graded)/n if n else None)
